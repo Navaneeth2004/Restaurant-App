@@ -16,8 +16,8 @@ const sendLimit = limit({
 });
 
 // any logged-in staff member (the kitchen too)
-router.post('/', access.any, feature.of('support'), sendLimit, handle((req, res) => {
-  res.status(201).json(tickets.create(req.body || {}, ctx.get(), clientMeta(req)));
+router.post('/', access.any, feature.of('support'), sendLimit, handle(async (req, res) => {
+  res.status(201).json(await tickets.create(req.body || {}, ctx.get(), clientMeta(req)));
 }));
 
 module.exports = router;

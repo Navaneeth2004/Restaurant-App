@@ -24,17 +24,15 @@ export default function FloorMobile({ f, sym }: { f: FloorState; sym: string }) 
           <HourChart bars={f.hourly} /><StatusBreakdown b={m.breakdown} compact /><TopItemsPanel summary={f.summary} sym={sym} /><TodayGlance summary={f.summary} sym={sym} tableCount={m.dineIn.length} />
         </div>
       )}
-      <div className="flex-shrink-0 flex gap-2.5 overflow-x-auto no-scrollbar px-4 py-3" style={{ borderBottom: '1px solid var(--fl-border)' }}>
+      {/* All tables at once in two columns: nothing hides behind a sideways scroll, and the page ends where the content ends. */}
+      <div className="flex-shrink-0 grid grid-cols-2 gap-2.5 px-4 py-3">
         {f.tables.map(t => (
-          <div key={t.id} className="flex-shrink-0 w-[150px]">
-            <FloorTableCard table={t} sym={sym} nowMs={f.nowMs} selected={f.selectedId === t.id} order={f.activeOrders.find(o => o.table_id === t.id) ?? null} onClick={() => f.select(t.id)} />
-          </div>
+          <FloorTableCard key={t.id} table={t} sym={sym} nowMs={f.nowMs} selected={f.selectedId === t.id} order={f.activeOrders.find(o => o.table_id === t.id) ?? null} onClick={() => f.select(t.id)} />
         ))}
       </div>
-      <div className="flex-1 min-h-[200px]">
-        {f.selected ? <TableDetail table={f.selected} orders={f.selectedOrders} sym={sym} nowMs={f.nowMs} onClose={f.clear} />
-          : <p className="fl-sub text-[13px] text-center mt-8">Tap a table to see its order &amp; today's stats</p>}
-      </div>
+      {f.selected
+        ? <div className="flex-shrink-0"><TableDetail table={f.selected} orders={f.selectedOrders} sym={sym} nowMs={f.nowMs} onClose={f.clear} /></div>
+        : <p className="fl-sub text-[12px] text-center px-4 pb-4">Tap a table to see its order &amp; today's stats</p>}
     </div>
   );
 }

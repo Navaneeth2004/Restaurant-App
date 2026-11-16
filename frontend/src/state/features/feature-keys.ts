@@ -3,7 +3,7 @@ export const FEATURE = {
   waiter: 'waiter', kitchen: 'kitchen', support: 'support',
   adminFloor: 'admin.floor', adminRestaurant: 'admin.restaurant', adminTables: 'admin.tables', adminMenu: 'admin.menu',
   adminCategories: 'admin.categories', adminStaff: 'admin.staff', adminDevices: 'admin.devices',
-  reportsAnalytics: 'reports.analytics', reportsHistory: 'reports.history', reportsDeleted: 'reports.deleted',
+  reportsAnalytics: 'reports.analytics', reportsAnalyticsAdvanced: 'reports.analytics_advanced', reportsHistory: 'reports.history', reportsDeleted: 'reports.deleted',
   exportGstr1: 'export.gstr1', exportGstr3b: 'export.gstr3b', exportGstr9: 'export.gstr9', exportRevenue: 'export.revenue',
   backupDownload: 'backup.download', backupRestore: 'backup.restore', backupReset: 'backup.reset',
   kiosk: 'kiosk', parcel: 'parcel', menuTransfer: 'menu.transfer', paymentEdit: 'orders.payment_edit', deleteRecords: 'orders.delete_records',

@@ -1,5 +1,15 @@
 'use strict';
 /** Suite: tables, categories, menu */
+const sharp = require('sharp');
+
+const picture = (width, height) => sharp({ create: { width, height, channels: 3, background: { r: 200, g: 40, b: 40 } } }).png().toBuffer();
+const upload = (name, catId, blob, file) => {
+  const fd = new FormData();
+  fd.append('name', name); fd.append('price', '4.5'); fd.append('category_id', String(catId));
+  fd.append('image', blob, file);
+  return fd;
+};
+
 module.exports = async (t) => {
   const { A, anon, check, fs, path, DATA } = t;
   let r;
@@ -15,14 +25,20 @@ module.exports = async (t) => {
   check('duplicate category -> 409 (was a 500)', r.status === 409, r);
   r = await A.post('/api/categories', { name: 'Specials' });
   check('new category', r.status === 201);
-  const fd = new FormData();
-  fd.append('name', 'Soup'); fd.append('price', '4.5'); fd.append('category_id', String(r.data.id));
-  fd.append('image', new Blob([Buffer.from('89504e470d0a1a0a', 'hex')], { type: 'image/png' }), 'soup.png');
-  r = await A.call('POST', '/api/menu', fd);
-  check('menu item with photo', r.status === 201 && /^\/uploads\/[a-f0-9]{10}\/item_/.test(r.data.image_path), r);
+  const catId = r.data.id;
+
+  const big = await picture(2400, 1600);
+  r = await A.call('POST', '/api/menu', upload('Soup', catId, new Blob([big], { type: 'image/png' }), 'soup.png'));
+  check('menu item with photo', r.status === 201 && /^\/uploads\/[a-f0-9]{10}\/item_.*\.webp$/.test(r.data.image_path), r);
   const photo = r.data.image_path;
   r = await anon.get(photo);
   check('photo is publicly served', r.status === 200);
+  const meta = await sharp(r.data).metadata();
+  check('the photo was shrunk to at most 1024 px and saved as WebP', meta.format === 'webp' && meta.width <= 1024 && meta.height <= 1024 && r.data.length < big.length, meta);
+  r = await A.call('POST', '/api/menu', upload('Fake', catId, new Blob(['just text'], { type: 'image/png' }), 'fake.png'));
+  check('a file that is not a picture is refused', r.status === 400, r);
+  r = await A.call('POST', '/api/menu', upload('Huge', catId, new Blob([await picture(7000, 40)], { type: 'image/png' }), 'huge.png'));
+  check('a picture over 6000 px is refused', r.status === 400, r);
   r = await anon.get('/uploads/aaaaaaaaaa/x.png');
   check('unknown restaurant uploads -> 404, no folder created', r.status === 404 && !fs.existsSync(path.join(DATA, 'files', 'aaaaaaaaaa')));
   r = await A.put('/api/settings', { tax_percent: '999' });

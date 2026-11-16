@@ -19,24 +19,24 @@ const { newRestaurantId } = require('../../lib/ids');
 const { phoneVariants } = require('../../lib/phone');
 const { uuid } = require('../../lib/crypto');
 
-/** Re-homes photos and the logo from the old shared uploads folder. @returns number imported */
-function importPhotos(rid, uploadSource) {
+/** Re-homes photos and the logo from the old shared uploads folder (each one shrunk). @returns number imported */
+async function importPhotos(rid, uploadSource) {
   const copied = new Map();
   let imported = 0;
-  const copy = (imagePath, prefix, maxBytes) => {
+  const copy = async (imagePath, prefix, maxBytes) => {
     if (!imagePath || !uploadSource) return null;
     const name = path.basename(String(imagePath));
     const key = `${prefix}:${name}`;
     if (!copied.has(key)) {
-      const url = images.storeImageFile(rid, path.join(uploadSource, name), { prefix, maxBytes });
+      const url = await images.storeImageFile(rid, path.join(uploadSource, name), { prefix, maxBytes });
       if (url) imported++;
       copied.set(key, url);
     }
     return copied.get(key);
   };
-  for (const it of menu.imagePaths()) menu.setImage(it.id, copy(it.image_path, 'item', images.MAX_ITEM_IMAGE));
+  for (const it of menu.imagePaths()) menu.setImage(it.id, await copy(it.image_path, 'item', images.MAX_ITEM_IMAGE));
   const logo = settings.get('logo_url');
-  if (logo) settings.set('logo_url', copy(logo, 'logo', images.MAX_LOGO_IMAGE) || '');
+  if (logo) settings.set('logo_url', (await copy(logo, 'logo', images.MAX_LOGO_IMAGE)) || '');
   return imported;
 }
 
@@ -74,8 +74,8 @@ async function importLegacy({ dbPath, phone, password, name, uploadsPath }) {
   return finishImport({ id, restaurantName, phones, pinsConverted, uploadSource });
 }
 
-function finishImport({ id, restaurantName, phones, pinsConverted, uploadSource }) {
-  const photosImported = ctx.run({ restaurantId: id }, () => {
+async function finishImport({ id, restaurantName, phones, pinsConverted, uploadSource }) {
+  const photosImported = await ctx.run({ restaurantId: id }, () => {
     tables.clearAllTokens();            // old QR codes cannot be routed; they must be re-created
     sessions.removeAll();
     return importPhotos(id, uploadSource);

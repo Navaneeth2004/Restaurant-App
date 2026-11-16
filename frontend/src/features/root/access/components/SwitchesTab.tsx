@@ -16,6 +16,7 @@ export default function SwitchesTab() {
       <div>
         <h2 className="text-white font-bold text-sm">Screen switches</h2>
         <p className="text-zinc-500 text-xs mt-0.5 max-w-xl leading-relaxed">Switch a screen or feature off for every restaurant at once. It disappears from their app within seconds and the server refuses it. This beats every subscription and restaurant setting.</p>
+        <p className="text-zinc-500 text-xs mt-1.5 max-w-xl leading-relaxed">A switch here can only turn things off. What a restaurant gets is decided by its subscription (and its own override), minus whatever is switched off here. “Advanced analytics” also needs “Analytics”: with Analytics off, the whole tab is gone.</p>
       </div>
       {d.switches.length > 0 && <div role="status" className="px-3 py-2.5 rounded-lg bg-red-500/10 border border-red-500/25 text-red-400 text-xs">{d.switches.length} feature{d.switches.length === 1 ? ' is' : 's are'} switched off for everyone.</div>}
       <ErrorNotice error={catalog.error} onRetry={catalog.reload} fallback="Could not refresh the switches" />

@@ -7,19 +7,23 @@ const { fail } = require('../../lib/http');
 const { clip } = require('../../lib/input');
 const { randomHex } = require('../../lib/crypto');
 const tickets = require('../../repositories/central/tickets.repo');
+const { optimize } = require('../files/optimize');
 
 const SEVERITIES = ['low', 'medium', 'high', 'critical'];
 const STATUSES = ['open', 'in_progress', 'resolved', 'closed'];
 const MAX_SCREENSHOT = 4 * 1024 * 1024;
 
-function saveScreenshot(restaurantId, dataUrl) {
+/** The screenshot arrives as a data URL; it is shrunk (see optimize.js) and saved as WebP. A bad or oversized one is simply dropped. */
+async function saveScreenshot(restaurantId, dataUrl) {
   const m = typeof dataUrl === 'string' && dataUrl.match(/^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/);
   if (!m) return null;
   const buf = Buffer.from(m[2], 'base64');
   if (buf.length > MAX_SCREENSHOT) return null;
+  let data;
+  try { data = await optimize(buf, 'shot'); } catch (_) { return null; }
   fs.mkdirSync(cfg.TICKETS_DIR, { recursive: true });
-  const file = `${restaurantId}_${Date.now()}_${randomHex(4)}.${m[1] === 'png' ? 'png' : 'jpg'}`;
-  fs.writeFileSync(path.join(cfg.TICKETS_DIR, file), buf);
+  const file = `${restaurantId}_${Date.now()}_${randomHex(4)}.webp`;
+  fs.writeFileSync(path.join(cfg.TICKETS_DIR, file), data);
   return file;
 }
 
@@ -30,12 +34,13 @@ function cleanDiagnostics(d) {
 }
 
 /** @param who { restaurant, device, staff } from the request context */
-function create(body = {}, who, meta) {
+async function create(body = {}, who, meta) {
   const title = clip(body.title, 120), description = clip(body.description, 5000);
   if (!title || !description) fail(400, 'title and description are required');
 
   const steps = (Array.isArray(body.steps) ? body.steps : []).slice(0, 30).map(s => clip(s, 300)).filter(Boolean);
   const diagnostics = cleanDiagnostics(body.diagnostics);
+  const screenshotFile = await saveScreenshot(who.restaurant.id, body.screenshot);
   const id = tickets.insert({
     restaurantId: who.restaurant.id, restaurantName: who.restaurant.name, title, description,
     stepsJson: JSON.stringify(steps), severity: SEVERITIES.includes(body.severity) ? body.severity : 'medium',
@@ -43,7 +48,7 @@ function create(body = {}, who, meta) {
     submittedBy: who.staff ? who.staff.name : null, submittedRole: who.staff ? who.staff.role : null,
     deviceId: who.device.id, deviceName: who.device.name, ip: meta.ip, userAgent: clip(meta.userAgent, 200),
     diagnosticsJson: diagnostics ? JSON.stringify(diagnostics) : null,
-    screenshotFile: saveScreenshot(who.restaurant.id, body.screenshot), now: new Date().toISOString(),
+    screenshotFile, now: new Date().toISOString(),
   });
   return { success: true, email_sent: true, ticket_id: id };   // email_sent keeps the existing "Report sent!" screen
 }

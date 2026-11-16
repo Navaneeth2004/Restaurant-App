@@ -7,11 +7,12 @@ import SwitchesTab from '../access/components/SwitchesTab';
 import OverviewTab from '../overview/OverviewTab';
 import RestaurantsTab from '../restaurants/components/RestaurantsTab';
 import TicketsTab from '../tickets/components/TicketsTab';
+import TransferTab from '../transfer/components/TransferTab';
 
-type Tab = 'overview' | 'restaurants' | 'subscriptions' | 'switches' | 'tickets' | 'audit';
+type Tab = 'overview' | 'restaurants' | 'subscriptions' | 'switches' | 'tickets' | 'export' | 'audit';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'overview', label: 'Overview' }, { key: 'restaurants', label: 'Restaurants' }, { key: 'subscriptions', label: 'Subscriptions' },
-  { key: 'switches', label: 'Screen switches' }, { key: 'tickets', label: 'Tickets' }, { key: 'audit', label: 'Audit log' },
+  { key: 'switches', label: 'Screen switches' }, { key: 'tickets', label: 'Tickets' }, { key: 'export', label: 'Export' }, { key: 'audit', label: 'Audit log' },
 ];
 
 export default function RootShell({ phone, onLogout }: { phone: string; onLogout: () => void }) {
@@ -47,6 +48,7 @@ export default function RootShell({ phone, onLogout }: { phone: string; onLogout
         {tab === 'subscriptions' && <SubscriptionsTab />}
         {tab === 'switches' && <SwitchesTab />}
         {tab === 'tickets' && <TicketsTab restaurantId={ticketRestaurant} onClearRestaurant={() => setTicketRestaurant('')} onOpenRestaurant={openRestaurantTab} />}
+        {tab === 'export' && <TransferTab />}
         {tab === 'audit' && <AuditTab />}
       </main>
     </div>

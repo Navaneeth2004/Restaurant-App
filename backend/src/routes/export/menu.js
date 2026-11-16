@@ -22,8 +22,8 @@ router.get('/menu', access.admin, on, adminLock.guard, (req, res) => {
 });
 
 // a zip upload (field "menuzip") or a plain JSON body
-router.post('/menu/import', access.admin, on, adminLock.guard, upload.single('menuzip'), handle((req, res) => {
-  const results = importMenu(req.restaurantId, req.file ? { buffer: req.file.buffer } : { body: req.body });
+router.post('/menu/import', access.admin, on, adminLock.guard, upload.single('menuzip'), handle(async (req, res) => {
+  const results = await importMenu(req.restaurantId, req.file ? { buffer: req.file.buffer } : { body: req.body });
   req.io.emit('menu_updated');
   req.io.emit('categories_updated');
   res.json({ success: true, ...results });

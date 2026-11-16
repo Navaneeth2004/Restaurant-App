@@ -9,5 +9,6 @@ router.use(require('./restaurants'));
 router.use(require('./features'));
 router.use(require('./actions'));
 router.use(require('./tickets'));
+router.use(require('./transfer'));
 
 module.exports = router;

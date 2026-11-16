@@ -37,15 +37,17 @@ const topItems = (offset, day, limit = 5) => {
     GROUP BY oi.name ORDER BY total_qty DESC LIMIT ?`).all(lo, hi, limit);
 };
 
-/** Revenue per payment method, counted per VISIT (the method lives on one row of a multi-round visit). */
+/** Revenue per payment method between two UTC instants, counted per VISIT (the method lives on one row of a multi-round visit). */
+const paymentBreakdownRange = (lo, hi) => db.prepare(`
+  SELECT payment_method, COUNT(*) AS count, SUM(total) AS total FROM (
+    SELECT MAX(payment_method) AS payment_method, SUM(total) AS total
+    FROM orders WHERE status = 'closed' AND closed_at >= ? AND closed_at < ?
+    GROUP BY COALESCE(session_id, id)
+  ) GROUP BY payment_method`).all(lo, hi);
+
 const paymentBreakdown = (offset, day) => {
   const { lo, hi } = dayRangeUtc(day, day, offset);
-  return db.prepare(`
-    SELECT payment_method, COUNT(*) AS count, SUM(total) AS total FROM (
-      SELECT MAX(payment_method) AS payment_method, SUM(total) AS total
-      FROM orders WHERE status = 'closed' AND closed_at >= ? AND closed_at < ?
-      GROUP BY COALESCE(session_id, id)
-    ) GROUP BY payment_method`).all(lo, hi);
+  return paymentBreakdownRange(lo, hi);
 };
 
 function history({ from, to, limit, offset }) {
@@ -83,5 +85,5 @@ const closedBetween = (from, to, offset) => {
 };
 
 module.exports = {
-  todayTotals, activeCount, occupancy, topItems, paymentBreakdown, history, revenueByDay, tableDayOrders, closedBetween,
+  todayTotals, activeCount, occupancy, topItems, paymentBreakdown, paymentBreakdownRange, history, revenueByDay, tableDayOrders, closedBetween,
 };

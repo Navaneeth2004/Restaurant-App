@@ -6,10 +6,12 @@ interface Props {
   title: string; subtitle: string; headline: ReactNode; empty: boolean;
   days: ReadonlyArray<RevenueDay>; value: (d: RevenueDay) => number; hint: (d: RevenueDay) => string;
   color: string; pastColor: string; height: number; todayClass: string;
+  /** Text under the last bar. Default "Today"; a period that ends earlier shows its last date. */
+  endLabel?: string;
 }
 
-/** One bar per calendar day (days without orders are shown as empty slots). The last bar is today. */
-export default function DailyBars({ title, subtitle, headline, empty, days, value, hint, color, pastColor, height, todayClass }: Props) {
+/** One bar per calendar day (days without orders are shown as empty slots). The last bar is the newest day. */
+export default function DailyBars({ title, subtitle, headline, empty, days, value, hint, color, pastColor, height, todayClass, endLabel = 'Today' }: Props) {
   const max = Math.max(...days.map(value), 0.01);
   const bar = height - 4;
   return (
@@ -34,7 +36,7 @@ export default function DailyBars({ title, subtitle, headline, empty, days, valu
           </div>
           <div className="flex justify-between mt-2 text-[9px] font-mono text-zinc-600">
             <span>{formatDayLabel(days[0].day)}</span><span>{formatDayLabel(days[Math.floor(days.length / 2)].day)}</span>
-            <span className={`font-bold ${todayClass}`}>Today</span>
+            <span className={`font-bold ${todayClass}`}>{endLabel}</span>
           </div>
         </>
       )}

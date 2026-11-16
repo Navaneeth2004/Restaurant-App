@@ -2,14 +2,15 @@ import { formatMoney } from 'lib/format/money';
 import type { WeekdayStat } from 'lib/reports/revenue-insights';
 
 const NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+interface Props { stats: ReadonlyArray<WeekdayStat>; todayWeekday: number; sym: string; days: number }
 
-export default function WeekdayPanel({ stats, todayWeekday, sym }: { stats: ReadonlyArray<WeekdayStat>; todayWeekday: number; sym: string }) {
+export default function WeekdayPanel({ stats, todayWeekday, sym, days }: Props) {
   const max = Math.max(...stats.map(s => s.avgRevenue), 0.01);
   const any = stats.some(s => s.orders > 0);
   return (
-    <div className="rounded-xl border border-surface-border bg-surface-card p-4 sm:p-5">
+    <div className="h-full rounded-xl border border-surface-border bg-surface-card p-4 sm:p-5">
       <h3 className="font-bold text-white text-sm mb-1">Best Days of the Week</h3>
-      <p className="text-zinc-600 text-xs mb-4">Average daily revenue by weekday, before tax — last 30 days (days without orders count as 0)</p>
+      <p className="text-zinc-600 text-xs mb-4">Average daily revenue by weekday, before tax — last {days} days (days without orders count as 0)</p>
       <div className="space-y-3">
         {stats.map(s => {
           const isToday = s.weekday === todayWeekday;

@@ -18,6 +18,7 @@ const FEATURES = [
   { key: 'admin.devices', label: 'Devices and pairing codes', group: 'Admin' },
 
   { key: 'reports.analytics', label: 'Analytics', group: 'Reports' },
+  { key: 'reports.analytics_advanced', label: 'Advanced analytics (needs Analytics)', group: 'Reports' },
   { key: 'reports.history', label: 'History', group: 'Reports' },
   { key: 'reports.deleted', label: 'Deleted records log', group: 'Reports' },
 

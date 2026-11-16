@@ -20,7 +20,7 @@ class Client {
     const type = res.headers.get('content-type') || '';
     let data;
     if (type.includes('json')) data = await res.json();
-    else if (type.includes('zip') || type.includes('octet')) data = Buffer.from(await res.arrayBuffer());
+    else if (type.includes('zip') || type.includes('octet') || type.startsWith('image/')) data = Buffer.from(await res.arrayBuffer());
     else data = await res.text();
     return { status: res.status, data, headers: res.headers };
   }

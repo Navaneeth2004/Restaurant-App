@@ -15,8 +15,8 @@ const MAX_TOTAL = 100 * 1024 * 1024;
 const MAX_JSON = 5 * 1024 * 1024;
 const MAX_PRICE = 1000000;
 
-/** Reads the zip and stores ONLY the photos that an item refers to. @returns { categories, items, imageMap, imagesImported } */
-function readZip(rid, buffer) {
+/** Reads the zip and stores ONLY the photos that an item refers to (each shrunk). @returns { categories, items, imageMap, imagesImported } */
+async function readZip(rid, buffer) {
   let zip;
   try { zip = new AdmZip(buffer); } catch (_) { return fail(400, 'That is not a valid menu file.'); }
   const entries = zip.getEntries();
@@ -40,7 +40,7 @@ function readZip(rid, buffer) {
     if (e.header.size > images.MAX_ITEM_IMAGE) continue;
     const data = e.getData();
     if (data.length > images.MAX_ITEM_IMAGE) continue;
-    const url = images.storeImageBuffer(rid, original, data);
+    const url = await images.storeImageBuffer(rid, original, data);
     if (url) { imageMap[original] = url; imagesImported++; }
   }
   return { categories: parsed.categories, items: parsed.items, imageMap, imagesImported };
@@ -71,9 +71,9 @@ function insertAll({ categories: cats, items, imageMap }, results) {
 }
 
 /** @param source { buffer } for a zip upload, or { body } for JSON */
-function importMenu(rid, source) {
+async function importMenu(rid, source) {
   const data = source.buffer
-    ? readZip(rid, source.buffer)
+    ? await readZip(rid, source.buffer)
     : { categories: source.body && source.body.categories, items: source.body && source.body.items, imageMap: {}, imagesImported: 0 };
 
   if (!Array.isArray(data.categories) || !Array.isArray(data.items)) fail(400, 'Invalid menu file — missing categories or items.');
