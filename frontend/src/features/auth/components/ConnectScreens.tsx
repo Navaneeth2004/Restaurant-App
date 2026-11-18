@@ -1,23 +1,27 @@
 import { useState } from 'react';
 import { ROUTES } from 'config/routes';
 import ConnectShell from './ConnectShell';
+import ForgotForm from './forms/ForgotForm';
 import OwnerLoginForm from './forms/OwnerLoginForm';
 import PairForm from './forms/PairForm';
 import RegisterForm from './forms/RegisterForm';
+import VerifyForm from './forms/VerifyForm';
 
-type Mode = 'choose' | 'owner' | 'register' | 'pair';
+type Mode = 'choose' | 'owner' | 'register' | 'pair' | 'verify' | 'forgot';
 interface Props { registrationOpen: boolean; notice: string | null; onLinked: () => void }
 
 export default function ConnectScreens({ registrationOpen, notice, onLinked }: Props) {
   const onPairPage = window.location.pathname === ROUTES.pair;
   const initialCode = new URLSearchParams(window.location.search).get('code') ?? '';
   const [mode, setMode] = useState<Mode>(onPairPage ? 'pair' : 'choose');
+  const [verifyEmail, setVerifyEmail] = useState('');
 
   const done = (): void => {
     if (window.location.pathname === ROUTES.pair) window.history.replaceState(null, '', '/');
     onLinked();
   };
   const back = (): void => setMode('choose');
+  const verify = (email: string): void => { setVerifyEmail(email); setMode('verify'); };
 
   return (
     <ConnectShell notice={notice}>
@@ -33,8 +37,10 @@ export default function ConnectScreens({ registrationOpen, notice, onLinked }: P
           </p>
         </div>
       )}
-      {mode === 'owner' && <OwnerLoginForm onDone={done} onBack={back} />}
-      {mode === 'register' && <RegisterForm onDone={done} onBack={back} />}
+      {mode === 'owner' && <OwnerLoginForm onDone={done} onBack={back} onVerify={verify} onForgot={() => setMode('forgot')} />}
+      {mode === 'register' && <RegisterForm onVerify={verify} onBack={back} />}
+      {mode === 'verify' && <VerifyForm email={verifyEmail} onDone={done} onBack={back} />}
+      {mode === 'forgot' && <ForgotForm onBack={() => setMode('owner')} />}
       {mode === 'pair' && <PairForm initialCode={initialCode} onDone={done} onBack={back} />}
     </ConnectShell>
   );

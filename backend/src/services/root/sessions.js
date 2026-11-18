@@ -21,7 +21,7 @@ function create(owner, meta) {
   return { token, maxAgeMs: cfg.ROOT_SESSION_HOURS * HOUR };
 }
 
-/** { sessionId, owner: {id, phone} } for a valid, non-idle session, else null. */
+/** { sessionId, owner: {id, phone, email} } for a valid, non-idle session, else null. */
 function find(cookieValue) {
   if (!cookieValue) return null;
   const id = sha256(cookieValue);
@@ -31,7 +31,7 @@ function find(cookieValue) {
   if (new Date(row.expires_at).getTime() < now) return null;
   if (now - new Date(row.last_seen_at).getTime() > cfg.ROOT_IDLE_HOURS * HOUR) return null;
   sessions.touch(id, new Date(now).toISOString());
-  return { sessionId: id, owner: { id: row.owner_id, phone: row.phone } };
+  return { sessionId: id, owner: { id: row.owner_id, phone: row.phone, email: row.email } };
 }
 
 function destroy(cookieValue) {

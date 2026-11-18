@@ -29,6 +29,13 @@ function activate(id) {
   restaurants.activate(id, now());
 }
 
+/** Root confirms the owner's email by hand (a sign-up that never got its code): the restaurant opens. */
+function verifyOwner(id) {
+  const r = requireRestaurant(id);
+  owners.markVerified(r.owner_id, now());
+  restaurants.activatePending(r.owner_id, now());
+}
+
 /** @returns how many devices were revoked */
 function revokeDevices(id) {
   requireRestaurant(id);
@@ -56,4 +63,4 @@ function deleteRestaurant(id) {
   return r;
 }
 
-module.exports = { requireRestaurant, suspend, activate, revokeDevices, setOwnerPassword, deleteRestaurant };
+module.exports = { requireRestaurant, suspend, activate, verifyOwner, revokeDevices, setOwnerPassword, deleteRestaurant };

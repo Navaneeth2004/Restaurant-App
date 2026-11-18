@@ -28,7 +28,7 @@ export default function AuditRow({ entry: a }: { entry: Row }) {
       </div>
       {text && <p className="text-zinc-300 text-xs mt-1 break-words">{text}</p>}
       <p className="text-zinc-600 text-[10px] font-mono mt-0.5 break-all">
-        {[a.owner_phone, a.target && `target ${a.target}`, a.ip].filter(Boolean).join(' · ') || '—'}
+        {[a.owner_email ?? a.owner_phone, a.target && `target ${a.target}`, a.ip].filter(Boolean).join(' · ') || '—'}
       </p>
     </li>
   );

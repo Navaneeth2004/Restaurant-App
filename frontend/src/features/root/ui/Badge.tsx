@@ -7,7 +7,8 @@ const TONES: Record<string, string> = {
 };
 export type Tone = 'green' | 'red' | 'amber' | 'blue' | 'indigo' | 'grey';
 
-export const statusTone = (s: string): Tone => (s === 'active' ? 'green' : s === 'suspended' ? 'red' : 'grey');
+/** pending = signed up, email not verified yet. */
+export const statusTone = (s: string): Tone => (s === 'active' ? 'green' : s === 'suspended' ? 'red' : s === 'pending' ? 'amber' : 'grey');
 export const ticketTone = (s: string): Tone => (s === 'open' ? 'red' : s === 'in_progress' ? 'amber' : s === 'resolved' ? 'green' : 'grey');
 export const severityTone = (s: string): Tone => (s === 'critical' ? 'red' : s === 'high' ? 'amber' : s === 'medium' ? 'blue' : 'grey');
 

@@ -10,10 +10,11 @@ export default function InfoSections({ d }: { d: RestaurantDetail }) {
   const c = d.counts;
   const s = d.settings;
   const last = d.activity.last_order_at;
+  const o = d.owner;
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <Section title="Owner & live status">
-        <KV rows={[['Owner phone', d.owner?.phone ?? '—'], ['Owner since', d.owner ? formatDateTime(d.owner.created_at) : '—'], ['Staff connected now', d.live.staff_sockets], ['Devices connected now', d.live.device_sockets]]} />
+        <KV rows={[['Owner email', o?.email ? `${o.email}${o.email_verified_at ? '' : ' (not verified)'}` : '—'], ['Owner phone', o?.phone ?? '—'], ['Owner since', o ? formatDateTime(o.created_at) : '—'], ['Staff connected now', d.live.staff_sockets], ['Devices connected now', d.live.device_sockets]]} />
       </Section>
       <Section title="Storage & database">
         <KV rows={[['Database', formatBytes(d.storage.db_bytes)], ['Photos', `${d.storage.uploads_count} files · ${formatBytes(d.storage.uploads_bytes)}`], ['Schema version', d.database.schema_version ?? '—'], ['DB file', d.storage.db_file], ...(d.database.error ? [['Error', d.database.error] as const] : [])]} />

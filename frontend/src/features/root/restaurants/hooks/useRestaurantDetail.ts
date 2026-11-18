@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  activateRestaurant, deleteRestaurant, getRestaurant, patchRestaurant, resetOwnerPassword, revokeRestaurantDevices, suspendRestaurant,
+  activateRestaurant, deleteRestaurant, getRestaurant, patchRestaurant, resetOwnerPassword, revokeRestaurantDevices, suspendRestaurant, verifyRestaurantOwner,
 } from 'api/platform/root.api';
 import { useAsync } from 'hooks/async/useAsync';
 import { useToastAction } from 'hooks/async/useToastAction';
@@ -27,6 +27,7 @@ export function useRestaurantDetail(id: string, config: RootConfig, onChanged: (
     saveFeatures: (features: Record<string, boolean>) => act(() => patchRestaurant(id, { features }), 'Feature settings saved.', 'Could not save the feature settings'),
     suspend: (reason: string) => act(() => suspendRestaurant(id, reason), 'Suspended.', 'Could not suspend'),
     activate: () => act(() => activateRestaurant(id), 'Activated.', 'Could not activate'),
+    verifyOwner: () => act(() => verifyRestaurantOwner(id), 'Owner verified. The restaurant is open.', 'Could not verify the owner'),
     revokeAll: () => run(async () => { const r = await revokeRestaurantDevices(id); after(); return r.revoked; }, { success: 'Devices revoked.', failure: 'Could not revoke devices' }),
     resetPassword: (pw: string) => run(async () => { const r = await resetOwnerPassword(id, pw.trim() || undefined); if (r.temp_password) setSecret(r.temp_password); after(); }, { success: 'Owner password changed.', failure: 'Could not reset the password' }),
     remove: (name: string, password: string) => run(async () => { await deleteRestaurant(id, name, password); onChanged(); }, { success: 'Restaurant deleted.', failure: 'Could not delete' }),

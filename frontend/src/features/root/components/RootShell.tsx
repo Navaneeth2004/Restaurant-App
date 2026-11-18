@@ -15,7 +15,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'switches', label: 'Screen switches' }, { key: 'tickets', label: 'Tickets' }, { key: 'export', label: 'Export' }, { key: 'audit', label: 'Audit log' },
 ];
 
-export default function RootShell({ phone, onLogout }: { phone: string; onLogout: () => void }) {
+export default function RootShell({ email, onLogout }: { email: string; onLogout: () => void }) {
   const [tab, setTab] = useState<Tab>('overview');
   const [openRestaurant, setOpenRestaurant] = useState<string | null>(null);
   const [ticketRestaurant, setTicketRestaurant] = useState('');
@@ -25,7 +25,7 @@ export default function RootShell({ phone, onLogout }: { phone: string; onLogout
   return (
     <div className="min-h-screen bg-surface">
       {confirming && (
-        <ConfirmDialog title="Log Out" message="Log out of the root console? You will need your phone number and password to get back in."
+        <ConfirmDialog title="Log Out" message="Log out of the root console? You will need your email, password and a new emailed code to get back in."
           confirmLabel="Log Out" cancelLabel="Stay Logged In"
           onConfirm={() => { setConfirming(false); onLogout(); }} onCancel={() => setConfirming(false)} />
       )}
@@ -37,7 +37,7 @@ export default function RootShell({ phone, onLogout }: { phone: string; onLogout
               className={`flex-shrink-0 px-3 py-1.5 rounded-lg text-sm font-medium border whitespace-nowrap transition-all ${tab === t.key ? 'bg-brand-500/15 text-brand-400 border-brand-500/30' : 'text-zinc-400 hover:text-white border-transparent'}`}>{t.label}</button>)}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <span className="text-zinc-500 text-xs hidden sm:block">{phone}</span><ThemeToggle />
+            <span className="text-zinc-500 text-xs hidden sm:block">{email}</span><ThemeToggle />
             <button type="button" onClick={() => setConfirming(true)} className="text-xs text-zinc-500 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-surface-raised whitespace-nowrap">Log out</button>
           </div>
         </div>

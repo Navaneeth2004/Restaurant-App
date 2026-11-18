@@ -1,5 +1,5 @@
 'use strict';
-/** Root console: suspend / activate / revoke devices / reset owner password / delete a restaurant. */
+/** Root console: suspend / activate / verify owner / revoke devices / reset owner password / delete a restaurant. */
 const express = require('express');
 const access = require('../../middleware/access');
 const { handle, fail } = require('../../lib/http');
@@ -22,6 +22,13 @@ router.post('/restaurants/:id/activate', access.root, handle((req, res) => {
   const r = restaurantOr404(req);
   lifecycle.activate(r.id);
   audit.record(actorOf(req), 'restaurant.activate', r.id);
+  res.json({ success: true });
+}));
+
+router.post('/restaurants/:id/verify-owner', access.root, handle((req, res) => {
+  const r = restaurantOr404(req);
+  lifecycle.verifyOwner(r.id);
+  audit.record(actorOf(req), 'owner.verify_manually', r.owner_id, { restaurant: r.id });
   res.json({ success: true });
 }));
 

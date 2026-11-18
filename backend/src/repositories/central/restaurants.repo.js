@@ -18,10 +18,11 @@ const accessRow = (id) => central.prepare(`
   FROM restaurants WHERE id = ?`).get(id);
 const planRow = (id) => central.prepare('SELECT plan, limits_json FROM restaurants WHERE id = ?').get(id);
 
+/** `status` is 'pending' for a sign-up whose owner has not verified the email yet. */
 const insert = (r) => central.prepare(`
-  INSERT INTO restaurants (id, owner_id, name, db_file, plan, trial_ends_at, notes, created_at, updated_at)
-  VALUES (?,?,?,?,?,?,?,?,?)`)
-  .run(r.id, r.ownerId, r.name, r.dbFile, r.plan || 'trial', r.trialEndsAt || null, r.notes || null, r.now, r.now);
+  INSERT INTO restaurants (id, owner_id, name, db_file, status, plan, trial_ends_at, notes, created_at, updated_at)
+  VALUES (?,?,?,?,?,?,?,?,?,?)`)
+  .run(r.id, r.ownerId, r.name, r.dbFile, r.status || 'active', r.plan || 'trial', r.trialEndsAt || null, r.notes || null, r.now, r.now);
 
 /** Dynamic update limited to a whitelist of columns. */
 function update(id, fields, now) {
@@ -37,6 +38,9 @@ const suspend = (id, reason, now) =>
 const activate = (id, now) =>
   central.prepare("UPDATE restaurants SET status = 'active', suspended_reason = NULL, suspended_at = NULL, updated_at = ? WHERE id = ?")
     .run(now, id).changes;
+/** The owner verified the email: their waiting restaurants open. */
+const activatePending = (ownerId, now) =>
+  central.prepare("UPDATE restaurants SET status = 'active', updated_at = ? WHERE owner_id = ? AND status = 'pending'").run(now, ownerId).changes;
 
 /** Removes the restaurant's central rows (devices, pairing codes, the restaurant). Tickets are kept as history. */
 const deleteCentral = (id) => central.transaction(() => {
@@ -48,8 +52,8 @@ const deleteCentral = (id) => central.transaction(() => {
 /** Atomically creates the owner (if new) and the restaurant. */
 const createWithOwner = ({ owner, restaurant }) => central.transaction(() => {
   if (owner) {
-    central.prepare('INSERT INTO owners (id, phone, password_hash, role, created_at, updated_at) VALUES (?,?,?,?,?,?)')
-      .run(owner.id, owner.phone, owner.passwordHash, 'owner', restaurant.now, restaurant.now);
+    central.prepare('INSERT INTO owners (id, phone, email, email_verified_at, password_hash, role, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)')
+      .run(owner.id, owner.phone, owner.email || null, owner.verified ? restaurant.now : null, owner.passwordHash, 'owner', restaurant.now, restaurant.now);
   }
   insert(restaurant);
 })();
@@ -68,6 +72,6 @@ const idsAndFiles = () => central.prepare('SELECT id FROM restaurants').all();
 const idsOnPlan = (slug) => central.prepare('SELECT id FROM restaurants WHERE plan = ?').all(slug).map(r => r.id);
 
 module.exports = {
-  byId, withOwner, listWithOwner, listForCli, activeForOwner, accessRow, planRow, insert, update, suspend, activate,
+  byId, withOwner, listWithOwner, listForCli, activeForOwner, accessRow, planRow, insert, update, suspend, activate, activatePending,
   deleteCentral, createWithOwner, countByStatus, trialEndingBefore, recentlyActive, countAll, idsAndFiles, idsOnPlan,
 };

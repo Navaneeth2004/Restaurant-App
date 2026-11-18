@@ -5,6 +5,7 @@ require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env'), quiet
 
 const bool = (v, d) => (v === undefined || v === '' ? d : String(v).toLowerCase() === 'true');
 const IS_PROD = process.env.NODE_ENV === 'production';
+const IS_TEST = process.env.NODE_ENV === 'test';
 const DATA_DIR = process.env.DATA_DIR
   ? path.resolve(process.env.DATA_DIR)
   : path.join(__dirname, '..', '..', 'data');
@@ -12,6 +13,7 @@ const tp = process.env.TRUST_PROXY;
 
 module.exports = {
   IS_PROD,
+  IS_TEST,
   PORT: process.env.PORT || 4000,
   DEPLOYMENT: process.env.DEPLOYMENT || 'cloud',
 
@@ -32,6 +34,15 @@ module.exports = {
   DEFAULT_COUNTRY_CODE: process.env.DEFAULT_COUNTRY_CODE || '91',
   MAX_OPEN_TENANTS: parseInt(process.env.MAX_OPEN_TENANTS || '100', 10),
   ENFORCE_TRIAL: bool(process.env.ENFORCE_TRIAL, false),
+
+  // Email (sign-up codes, password reset, root login). Without SMTP_HOST the codes are only printed to the console (development).
+  SMTP_HOST: process.env.SMTP_HOST || '',
+  SMTP_PORT: parseInt(process.env.SMTP_PORT || '587', 10),
+  SMTP_USER: process.env.SMTP_USER || '',
+  SMTP_PASS: process.env.SMTP_PASS || '',
+  MAIL_FROM: process.env.MAIL_FROM || '',
+  OTP_MINUTES: 10,
+  OTP_RESEND_MS: IS_TEST ? 0 : 60 * 1000,
 
   ROOT_SESSION_HOURS: 8,
   ROOT_IDLE_HOURS: 2,

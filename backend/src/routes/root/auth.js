@@ -1,5 +1,5 @@
 'use strict';
-/** Root console login/logout. The session cookie is only sent to /api/root and is SameSite=Strict. */
+/** Root console login (email + password, then the emailed code) and logout. The session cookie is only sent to /api/root and is SameSite=Strict. */
 const express = require('express');
 const cfg = require('../../config/env');
 const access = require('../../middleware/access');
@@ -16,10 +16,16 @@ const router = express.Router();
 
 router.post('/login', access.public, handle(async (req, res) => {
   const owner = await rootAuth.login(req.body || {}, ipKey(req.ip));
+  await rootAuth.sendCode(owner);
+  res.json({ needs_code: true, email: owner.email });
+}));
+
+router.post('/login/verify', access.public, handle(async (req, res) => {
+  const owner = await rootAuth.verifyCode(req.body || {}, ipKey(req.ip));
   const { token, maxAgeMs } = rootSessions.create(owner, clientMeta(req));
   res.cookie(ROOT_COOKIE, token, { httpOnly: true, secure: cfg.COOKIE_SECURE, sameSite: 'strict', path: '/api/root', maxAge: maxAgeMs });
-  audit.record({ ip: req.ip, owner: { id: owner.id, phone: owner.phone } }, 'root.login');
-  res.json({ phone: owner.phone });
+  audit.record({ ip: req.ip, owner: { id: owner.id, phone: owner.phone, email: owner.email } }, 'root.login');
+  res.json({ email: owner.email });
 }));
 
 router.post('/logout', access.root, (req, res) => {
@@ -29,7 +35,7 @@ router.post('/logout', access.root, (req, res) => {
   res.json({ success: true });
 });
 
-router.get('/me', access.root, (req, res) => res.json({ phone: req.root.owner.phone }));
+router.get('/me', access.root, (req, res) => res.json({ email: req.root.owner.email }));
 router.get('/config', access.root, (req, res) => res.json(consoleConfig()));
 
 module.exports = router;

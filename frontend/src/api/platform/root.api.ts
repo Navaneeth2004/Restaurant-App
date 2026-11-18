@@ -10,9 +10,11 @@ import type { TicketStatus } from 'types/office/support';
 const get = <T>(path: string, query?: Record<string, string>, signal?: AbortSignal) => request<T>(`/root${path}`, { scope: 'root', query, signal });
 const send = <T>(path: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', json?: unknown) => request<T>(`/root${path}`, { scope: 'root', method, json });
 
-export const rootLogin = (phone: string, password: string) => send<{ phone: string }>('/login', 'POST', { phone, password });
+/** Sign-in has two steps: email + password (a code is emailed), then the code. */
+export const rootLogin = (email: string, password: string) => send<{ needs_code: boolean; email: string }>('/login', 'POST', { email, password });
+export const rootVerify = (email: string, code: string) => send<{ email: string }>('/login/verify', 'POST', { email, code });
 export const rootLogout = () => send<{ success: boolean }>('/logout', 'POST');
-export const rootMe = (signal?: AbortSignal) => get<{ phone: string }>('/me', undefined, signal);
+export const rootMe = (signal?: AbortSignal) => get<{ email: string }>('/me', undefined, signal);
 export const rootConfig = (signal?: AbortSignal) => get<RootConfig>('/config', undefined, signal);
 export const rootOverview = (signal?: AbortSignal) => get<RootOverview>('/overview', undefined, signal);
 export const rootAudit = (f: AuditFilter, signal?: AbortSignal) =>
@@ -24,6 +26,8 @@ export const createRestaurant = (body: NewRestaurantInput) => send<CreatedRestau
 export const patchRestaurant = (id: string, body: RestaurantPatch) => send<RestaurantDetail>(`/restaurants/${id}`, 'PATCH', body);
 export const suspendRestaurant = (id: string, reason: string) => send<{ success: boolean }>(`/restaurants/${id}/suspend`, 'POST', { reason });
 export const activateRestaurant = (id: string) => send<{ success: boolean }>(`/restaurants/${id}/activate`, 'POST');
+/** Confirms the owner's email by hand (a sign-up that never got its code): the restaurant opens. */
+export const verifyRestaurantOwner = (id: string) => send<{ success: boolean }>(`/restaurants/${id}/verify-owner`, 'POST');
 export const revokeRestaurantDevices = (id: string) => send<{ success: boolean; revoked: number }>(`/restaurants/${id}/revoke-devices`, 'POST');
 /** Empty password = the server generates one and returns it (shown once). */
 export const resetOwnerPassword = (id: string, password?: string) => send<{ success: boolean; temp_password: string | null }>(`/restaurants/${id}/owner-password`, 'POST', password ? { password } : {});

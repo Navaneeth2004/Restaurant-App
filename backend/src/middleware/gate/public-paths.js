@@ -3,7 +3,7 @@
 const PUBLIC = [
   /^\/health$/,
   /^\/auth\/config$/,
-  /^\/auth\/owner\/(register|login)$/,
+  /^\/auth\/owner\/(register|login|verify|resend|forgot|reset)$/,
   /^\/auth\/device\/(pair|status)$/,
 ];
 

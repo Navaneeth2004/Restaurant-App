@@ -12,9 +12,11 @@ export interface DeviceStatus {
   restaurant?: RestaurantBrief;
   device?: { id: string; name: string; role_lock: string | null };
 }
+/** Owner login: pick a restaurant, enter the emailed code (account not verified yet), or the device is linked. */
 export type OwnerLoginResponse =
-  | { needs_restaurant: true; restaurants: { id: string; name: string }[] }
-  | { linked: true; restaurant: RestaurantBrief; needs_restaurant?: undefined };
+  | { needs_restaurant: true; restaurants: { id: string; name: string }[]; needs_verification?: undefined; linked?: undefined }
+  | { needs_verification: true; email: string; needs_restaurant?: undefined; linked?: undefined }
+  | { linked: true; restaurant: RestaurantBrief; needs_restaurant?: undefined; needs_verification?: undefined };
 
 export interface Device {
   id: string; name: string; role_lock: string | null; created_via: string | null;
@@ -22,5 +24,5 @@ export interface Device {
 }
 export interface PairingCode { code: string; expires_at: string; pair_url: string; role_lock: string | null }
 export interface RegisterInput {
-  restaurant_name: string; admin_name: string; phone: string; password: string; admin_pin: string; device_name?: string;
+  restaurant_name: string; admin_name: string; email: string; phone: string; password: string; admin_pin: string; device_name?: string;
 }

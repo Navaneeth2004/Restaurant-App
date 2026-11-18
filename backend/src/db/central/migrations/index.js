@@ -5,4 +5,5 @@ module.exports = [
   require('./003-upgrade-old-schema'),
   require('./004-legacy-token-hash'),
   require('./005-subscriptions-and-features'),
+  require('./006-email-login'),
 ];

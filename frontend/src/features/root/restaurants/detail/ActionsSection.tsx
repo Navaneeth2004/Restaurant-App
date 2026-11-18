@@ -16,10 +16,11 @@ export default function ActionsSection({ d, a, onDeleted }: { d: RestaurantDetai
 
   return (
     <Section title="Actions">
+      {d.status === 'pending' && <p className="text-amber-400 text-xs mb-3">The owner has not verified the email yet, so this restaurant cannot be used. If they cannot get the code, verify them by hand after checking who they are.</p>}
       <div className="flex flex-wrap gap-2">
-        {d.status === 'active'
-          ? <button type="button" className="btn btn-sm btn-danger" onClick={() => setDialog('suspend')}>Suspend</button>
-          : <button type="button" className="btn btn-sm btn-success" disabled={a.busy} onClick={() => void a.activate()}>Activate</button>}
+        {d.status === 'active' && <button type="button" className="btn btn-sm btn-danger" onClick={() => setDialog('suspend')}>Suspend</button>}
+        {d.status === 'suspended' && <button type="button" className="btn btn-sm btn-success" disabled={a.busy} onClick={() => void a.activate()}>Activate</button>}
+        {d.status === 'pending' && <button type="button" className="btn btn-sm btn-brand" disabled={a.busy} onClick={() => ask({ title: 'Verify this owner by hand?', message: `${d.owner?.email ?? 'The owner'} will be marked as verified and the restaurant opens, without the emailed code.`, confirmLabel: 'Verify owner', action: async () => { await a.verifyOwner(); } })}>Verify owner manually</button>}
         <button type="button" className="btn btn-sm" disabled={a.busy} onClick={() => ask({ title: 'Revoke all devices?', message: 'Every device of this restaurant is disconnected. They must link again.', confirmLabel: 'Revoke all', danger: true, action: async () => { await a.revokeAll(); } })}>Revoke all devices</button>
         <button type="button" className="btn btn-sm" onClick={() => setDialog('password')}>Reset owner password</button>
         <button type="button" className="btn btn-sm btn-danger ml-auto" onClick={() => setDialog('delete')}>Delete restaurant…</button>

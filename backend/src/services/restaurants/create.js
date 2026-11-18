@@ -5,11 +5,12 @@ const restaurants = require('../../repositories/central/restaurants.repo');
 const { newRestaurantId } = require('../../lib/ids');
 
 /**
- * @param newOwner  { id, phone, passwordHash } to create the owner in the same transaction, OR
+ * @param newOwner  { id, phone, email, passwordHash, verified } to create the owner in the same transaction, OR
  * @param ownerId   an existing owner's id
+ * @param status    'pending' while the owner still has to verify the email, otherwise 'active'
  * @returns { id }
  */
-function createRestaurant({ newOwner, ownerId, name, adminName, adminPinHash, plan = 'trial', trialDays = 30, notes = null }) {
+function createRestaurant({ newOwner, ownerId, name, adminName, adminPinHash, plan = 'trial', trialDays = 30, notes = null, status = 'active' }) {
   const id = newRestaurantId();
   let dbFile = null;
   try {
@@ -17,7 +18,7 @@ function createRestaurant({ newOwner, ownerId, name, adminName, adminPinHash, pl
     restaurants.createWithOwner({
       owner: newOwner || null,
       restaurant: {
-        id, ownerId: newOwner ? newOwner.id : ownerId, name, dbFile, plan, notes,
+        id, ownerId: newOwner ? newOwner.id : ownerId, name, dbFile, plan, notes, status,
         trialEndsAt: plan === 'trial' ? new Date(Date.now() + trialDays * 86400000).toISOString() : null,
         now: new Date().toISOString(),
       },

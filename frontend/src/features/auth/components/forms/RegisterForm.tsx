@@ -6,10 +6,10 @@ import { digitsOnly } from 'lib/input/input';
 import { useBusy } from 'hooks/async/useBusy';
 import { BackLink, SubmitButton } from './FormBits';
 
-interface Props { onDone: () => void; onBack: () => void }
-const EMPTY = { restaurant_name: '', admin_name: '', phone: '', password: '', password2: '', admin_pin: '', admin_pin2: '' };
+interface Props { onVerify: (email: string) => void; onBack: () => void }
+const EMPTY = { restaurant_name: '', admin_name: '', email: '', phone: '', password: '', password2: '', admin_pin: '', admin_pin2: '' };
 
-export default function RegisterForm({ onDone, onBack }: Props) {
+export default function RegisterForm({ onVerify, onBack }: Props) {
   const [f, setF] = useState(EMPTY);
   const [error, setError] = useState('');
   const [busy, run] = useBusy();
@@ -22,8 +22,9 @@ export default function RegisterForm({ onDone, onBack }: Props) {
     void run(async () => {
       setError('');
       try {
-        await ownerRegister({ restaurant_name: f.restaurant_name, admin_name: f.admin_name, phone: f.phone, password: f.password, admin_pin: f.admin_pin });
-        onDone();
+        const email = f.email.trim();
+        await ownerRegister({ restaurant_name: f.restaurant_name, admin_name: f.admin_name, email, phone: f.phone, password: f.password, admin_pin: f.admin_pin });
+        onVerify(email);
       } catch (err) { setError(errorMessage(err, 'Could not create the account.')); }
     });
   };
@@ -35,8 +36,11 @@ export default function RegisterForm({ onDone, onBack }: Props) {
         <input id="r-name" className="input" value={f.restaurant_name} onChange={e => set('restaurant_name', e.target.value)} maxLength={LIMITS.restaurantName} autoFocus /></div>
       <div><label className="label" htmlFor="r-admin">Your name</label>
         <input id="r-admin" className="input" value={f.admin_name} onChange={e => set('admin_name', e.target.value)} maxLength={40} /></div>
-      <div><label className="label" htmlFor="r-phone">Phone number (your login)</label>
-        <input id="r-phone" className="input" type="tel" inputMode="tel" autoComplete="username" value={f.phone} onChange={e => set('phone', e.target.value)} /></div>
+      <div><label className="label" htmlFor="r-email">Email (your login)</label>
+        <input id="r-email" className="input" type="email" inputMode="email" autoComplete="username" value={f.email} onChange={e => set('email', e.target.value)} maxLength={120} /></div>
+      <p className="text-zinc-600 text-[10px] -mt-1">We email a code to verify it before you can use the app.</p>
+      <div><label className="label" htmlFor="r-phone">Phone number</label>
+        <input id="r-phone" className="input" type="tel" inputMode="tel" autoComplete="tel" value={f.phone} onChange={e => set('phone', e.target.value)} /></div>
       <div className="grid grid-cols-2 gap-2">
         <div><label className="label" htmlFor="r-pw">Password</label>
           <input id="r-pw" className="input" type="password" autoComplete="new-password" value={f.password} onChange={e => set('password', e.target.value)} /></div>
@@ -52,7 +56,7 @@ export default function RegisterForm({ onDone, onBack }: Props) {
       </div>
       <p className="text-zinc-600 text-[10px] -mt-1">4–6 digits. This is what you type to open the app each day.</p>
       {error && <p role="alert" className="px-3 py-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs">{error}</p>}
-      <SubmitButton busy={busy} label="Create restaurant" />
+      <SubmitButton busy={busy} label="Create account" />
     </form>
   );
 }

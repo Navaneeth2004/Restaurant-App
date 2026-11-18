@@ -34,6 +34,7 @@ export interface Subscription {
 }
 export interface SubscriptionInput { name: string; description: string; limits: Record<string, number | null>; disabled: string[] }
 
+/** `status` is active, suspended, or pending (the owner has not verified the email yet). */
 export interface RestaurantSummary {
   id: string; name: string; status: string; plan: string; trial_ends_at: string | null; created_at: string;
   owner_phone: string; owner_id: string; devices: number; last_seen_at: string | null; open_tickets: number; db_bytes: number;
@@ -57,7 +58,7 @@ export interface RestaurantDetail {
   /** This restaurant's own on/off exceptions to its subscription. */
   feature_overrides: Record<string, boolean>;
   features_effective: Record<string, { on: boolean; source: FeatureSource }>;
-  owner: { id: string; phone: string; disabled: number; created_at: string } | undefined;
+  owner: { id: string; phone: string; email: string | null; email_verified_at: string | null; disabled: number; created_at: string } | undefined;
   devices: RootDevice[];
   live: { staff_sockets: number; device_sockets: number };
   storage: { db_bytes: number; db_file: string; uploads_bytes: number; uploads_count: number };
@@ -69,11 +70,11 @@ export interface RestaurantDetail {
 }
 
 export interface NewRestaurantInput {
-  restaurant_name: string; owner_phone: string; owner_password?: string; admin_name?: string; admin_pin?: string;
+  restaurant_name: string; owner_email: string; owner_phone: string; owner_password?: string; admin_name?: string; admin_pin?: string;
   plan: string; trial_days?: string; notes?: string;
 }
 /** `temp_owner_password` and `admin_pin` are shown ONCE (null when the operator typed them). */
-export interface CreatedRestaurant { id: string; name: string; owner_phone: string; temp_owner_password: string | null; admin_pin: string | null }
+export interface CreatedRestaurant { id: string; name: string; owner_email: string; owner_phone: string; temp_owner_password: string | null; admin_pin: string | null }
 
 export interface RestaurantPatch {
   name?: string; plan?: string; notes?: string; trial_ends_at?: string | null; limits?: Record<string, number | null>;
@@ -94,4 +95,4 @@ export interface TicketDetail extends Omit<TicketRow, 'has_screenshot'> {
   restaurant: { id: string; name: string; status: string; plan: string } | null;
 }
 
-export interface AuditRow { id: number; at: string; owner_id: string | null; owner_phone: string | null; action: string; target: string | null; detail: string | null; ip: string | null }
+export interface AuditRow { id: number; at: string; owner_id: string | null; owner_phone: string | null; owner_email: string | null; action: string; target: string | null; detail: string | null; ip: string | null }
