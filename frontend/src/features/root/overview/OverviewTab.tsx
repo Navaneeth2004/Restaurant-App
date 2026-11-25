@@ -18,7 +18,7 @@ export default function OverviewTab({ onOpen, onTickets }: { onOpen: (id: string
     <div className="space-y-5">
       <ErrorNotice error={error} onRetry={reload} fallback="Could not refresh the overview" />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat label="Restaurants" value={d.restaurants.total} sub={`${by.active ?? 0} active · ${by.suspended ?? 0} suspended`} />
+        <Stat label="Restaurants" value={d.restaurants.total} sub={`${by.active ?? 0} active · ${by.suspended ?? 0} suspended · ${by.closed ?? 0} closed`} />
         <Stat label="Linked devices" value={d.devices} sub={`${d.connected_sockets ?? '—'} connected now`} />
         <Stat label="Open tickets" value={d.tickets.open} sub={d.tickets.critical_open ? `${d.tickets.critical_open} critical` : 'none critical'} tone={d.tickets.critical_open ? 'red' : undefined} />
         <Stat label="Owner accounts" value={d.owners} />
@@ -42,7 +42,7 @@ export default function OverviewTab({ onOpen, onTickets }: { onOpen: (id: string
         </div>
         {d.trial_ending_soon.length > 0 && (
           <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4">
-            <p className={`${HEAD} text-amber-400`}>Trials ending within 7 days</p>
+            <p className={`${HEAD} text-amber-400`}>Plans ending within 7 days</p>
             <ul className="space-y-2">{d.trial_ending_soon.map(r => { const left = daysLeft(r.trial_ends_at) ?? 0; return (
               <li key={r.id}><button type="button" onClick={() => onOpen(r.id)} className="w-full flex items-center justify-between text-xs hover:bg-surface-raised rounded-lg px-2 py-1.5 text-left"><span className="text-zinc-200">{r.name}</span><span className="text-amber-400">{left <= 0 ? 'ended' : `${left}d left`}</span></button></li>); })}</ul>
           </div>

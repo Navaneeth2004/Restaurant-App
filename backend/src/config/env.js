@@ -34,6 +34,10 @@ module.exports = {
   DEFAULT_COUNTRY_CODE: process.env.DEFAULT_COUNTRY_CODE || '91',
   MAX_OPEN_TENANTS: parseInt(process.env.MAX_OPEN_TENANTS || '100', 10),
   ENFORCE_TRIAL: bool(process.env.ENFORCE_TRIAL, false),
+  // Days after "Plan ends" before a restaurant turns read-only (only when ENFORCE_TRIAL=true).
+  PLAN_GRACE_DAYS: Math.max(0, parseInt(process.env.PLAN_GRACE_DAYS || '0', 10) || 0),
+  // Shown on the "Your plan ended" screen (an email address, phone number or link).
+  SUPPORT_CONTACT: process.env.SUPPORT_CONTACT || '',
 
   // Email (sign-up codes, password reset, root login). Without SMTP_HOST the codes are only printed to the console (development).
   SMTP_HOST: process.env.SMTP_HOST || '',

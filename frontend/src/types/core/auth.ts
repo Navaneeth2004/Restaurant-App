@@ -11,6 +11,8 @@ export interface DeviceStatus {
   registration_open?: boolean;
   restaurant?: RestaurantBrief;
   device?: { id: string; name: string; role_lock: string | null };
+  /** Present while the plan has ended and the restaurant is read-only. */
+  plan_ended?: { ended_at: string; contact: string };
 }
 /** Owner login: pick a restaurant, enter the emailed code (account not verified yet), or the device is linked. */
 export type OwnerLoginResponse =

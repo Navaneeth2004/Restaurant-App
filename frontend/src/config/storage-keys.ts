@@ -5,4 +5,5 @@ export const STORAGE = {
   staffUser: 'pos_user',
   staffStartedAt: 'pos_session_started_at',
   staffSession: 'pos_session_token',
+  planEndedSeen: 'pos_plan_ended_seen',
 } as const;

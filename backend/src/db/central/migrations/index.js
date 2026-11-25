@@ -6,4 +6,5 @@ module.exports = [
   require('./004-legacy-token-hash'),
   require('./005-subscriptions-and-features'),
   require('./006-email-login'),
+  require('./007-notifications-and-closing'),
 ];

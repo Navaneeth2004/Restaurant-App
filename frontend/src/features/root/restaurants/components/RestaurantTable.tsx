@@ -5,13 +5,14 @@ import Badge, { statusTone } from '../../ui/Badge';
 
 /** `wide` columns are hidden on phones (their facts show under the name instead). */
 const COLS: ReadonlyArray<{ label: string; wide?: boolean }> = [
-  { label: 'Restaurant' }, { label: 'Owner', wide: true }, { label: 'Status' }, { label: 'Plan' }, { label: 'Trial', wide: true },
+  { label: 'Restaurant' }, { label: 'Owner', wide: true }, { label: 'Status' }, { label: 'Plan' }, { label: 'Plan ends', wide: true },
   { label: 'Devices', wide: true }, { label: 'Last seen', wide: true }, { label: 'Tickets' }, { label: 'DB', wide: true },
 ];
 const WIDE = 'hidden md:table-cell';
 
-function trial(r: RestaurantSummary): string | JSX.Element {
-  if (r.plan !== 'trial' || !r.trial_ends_at) return '—';
+/** "Plan ends" belongs to every plan; no date means it never ends. */
+function planEnds(r: RestaurantSummary): string | JSX.Element {
+  if (!r.trial_ends_at) return '—';
   const left = daysLeft(r.trial_ends_at) ?? 0;
   return left <= 0 ? <span className="text-red-400">ended</span> : `${left}d left`;
 }
@@ -34,7 +35,7 @@ export default function RestaurantTable({ rows, onOpen }: { rows: ReadonlyArray<
               <td className={`px-4 py-3 text-zinc-300 font-mono ${WIDE}`}>{r.owner_phone}</td>
               <td className="px-3 md:px-4 py-3"><Badge tone={statusTone(r.status)}>{r.status}</Badge></td>
               <td className="px-3 md:px-4 py-3 text-zinc-300">{r.plan}</td>
-              <td className={`px-4 py-3 text-zinc-400 whitespace-nowrap ${WIDE}`}>{trial(r)}</td>
+              <td className={`px-4 py-3 text-zinc-400 whitespace-nowrap ${WIDE}`}>{planEnds(r)}</td>
               <td className={`px-4 py-3 text-zinc-300 font-mono ${WIDE}`}>{r.devices}</td>
               <td className={`px-4 py-3 text-zinc-400 whitespace-nowrap ${WIDE}`}>{timeAgo(r.last_seen_at)}</td>
               <td className="px-3 md:px-4 py-3">{r.open_tickets ? <Badge tone="amber">{`${r.open_tickets} open`}</Badge> : <span className="text-zinc-600">—</span>}</td>

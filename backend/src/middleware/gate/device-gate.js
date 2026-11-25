@@ -5,13 +5,14 @@ const { DEVICE_COOKIE } = require('../../lib/cookies');
 const { clientMeta } = require('../../lib/http');
 const devices = require('../../services/devices/devices');
 const access = require('../../services/restaurants/access');
+const readOnly = require('../../services/restaurants/read-only');
 const attachStaff = require('./staff-context');
 
 const HEARTBEAT = '/staff/session/validate';
 
-function suspendedMessage(reason) {
-  if (reason === 'trial_expired') return 'The free trial has ended. Please contact support.';
-  if (reason && reason !== 'suspended') return `This account is suspended: ${reason}`;
+function blockedMessage(state) {
+  if (state.closed) return 'This restaurant account was closed. Please contact support to reopen it.';
+  if (state.reason && state.reason !== 'suspended') return `This account is suspended: ${state.reason}`;
   return 'This restaurant account is not active. Please contact support.';
 }
 
@@ -21,10 +22,13 @@ module.exports = (req, res, next) => {
 
   const info = access.accessInfo(device.restaurant_id);
   if (!info || !info.state.allowed) {
-    const reason = info && info.state.reason;
-    return res.status(403).json({ error: suspendedMessage(reason), code: 'restaurant_suspended', reason: reason || 'suspended' });
+    const state = info ? info.state : {};
+    return res.status(403).json({ error: blockedMessage(state), code: 'restaurant_suspended', reason: state.reason || 'suspended' });
   }
   devices.touch(device, clientMeta(req));
+  if (info.state.readOnly && !readOnly.allows(req.method, req.path)) {
+    return res.status(403).json({ error: readOnly.MESSAGE, code: 'subscription_ended' });
+  }
 
   const store = { restaurantId: info.row.id, restaurant: info.row, device, staff: null };
   req.restaurantId = info.row.id;       // plain copy for code that runs outside the async context (e.g. multer)

@@ -13,9 +13,10 @@ const router = express.Router();
 
 router.get('/features', access.root, (req, res) => res.json({ features: FEATURES, switches: switches.list() }));
 
+// `notify` (default true): also tell every restaurant with a notification
 router.put('/features/:feature', access.root, handle((req, res) => {
-  const { off, message } = req.body || {};
-  switches.set(req.params.feature, off === true, message);
+  const { off, message, notify } = req.body || {};
+  switches.set(req.params.feature, off === true, message, notify !== false);
   audit.record(actorOf(req), off === true ? 'feature.switch_off' : 'feature.switch_on', req.params.feature, off === true ? { message } : undefined);
   res.json({ success: true });
 }));

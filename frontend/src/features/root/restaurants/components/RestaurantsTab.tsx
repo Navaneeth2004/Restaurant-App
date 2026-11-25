@@ -9,7 +9,10 @@ import RestaurantTable from './RestaurantTable';
 
 interface Props { openId: string | null; onOpenId: (id: string | null) => void; onViewTickets: (restaurantId: string) => void }
 
-const STATUSES = [{ value: 'all', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'pending', label: 'Unverified' }, { value: 'suspended', label: 'Suspended' }];
+const STATUSES = [
+  { value: 'all', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'pending', label: 'Unverified' }, { value: 'suspended', label: 'Suspended' },
+  { value: 'closed', label: 'Closed' }, { value: 'inactive', label: 'Inactive (60+ days)' },
+];
 
 export default function RestaurantsTab({ openId, onOpenId, onViewTickets }: Props) {
   const r = useRestaurants();

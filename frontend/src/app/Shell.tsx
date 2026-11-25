@@ -3,6 +3,8 @@ import TopBar from 'components/layout/TopBar';
 import EmptyState from 'components/ui/feedback/EmptyState';
 import PageSpinner from 'components/ui/feedback/PageSpinner';
 import LoginScreen from 'features/auth/components/LoginScreen';
+import WelcomePopup from 'features/notifications/components/WelcomePopup';
+import PlanEndedScreen from 'features/subscription/PlanEndedScreen';
 import { useAdminLock } from 'state/admin-lock/useAdminLock';
 import { useAuth } from 'state/auth/useAuth';
 import { useFeatures } from 'state/features/useFeatures';
@@ -44,6 +46,8 @@ export default function Shell() {
           <EmptyState title="No screens are available for your account right now" hint="Some screens are switched off for this restaurant. Contact support if this is a mistake." />
         )}
       </main>
+      <WelcomePopup />
+      <PlanEndedScreen />
     </div>
   );
 }

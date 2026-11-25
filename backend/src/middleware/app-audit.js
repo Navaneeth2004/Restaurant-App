@@ -12,6 +12,7 @@ const RULES = [
   ['POST', /^\/auth\/device\/pair\/?$/, 'app.device.pair', true],
   ['POST', /^\/auth\/device\/unlink\/?$/, 'app.device.unlink', true],
   ['POST', /^\/auth\/pairing-code\/?$/, 'app.device.pairing_code', false],
+  ['POST', /^\/auth\/close-account\/?$/, 'app.account.close', true],
   ['DELETE', /^\/auth\/devices\/([^/]+)\/?$/, 'app.device.remove', false],
   ['POST', /^\/staff\/verify\/?$/, 'app.staff.login', true],
   ['POST', /^\/staff\/check-pin\/?$/, 'app.staff.check_pin', true],

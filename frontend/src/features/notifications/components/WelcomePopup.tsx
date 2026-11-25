@@ -1,0 +1,22 @@
+import Modal from 'components/ui/base/Modal';
+import { popupFor } from 'lib/notifications/notifications';
+import { useAuth } from 'state/auth/useAuth';
+import { useNotifications } from 'state/notifications/useNotifications';
+
+/** The first time an admin opens the app, a pop-up notice (for example the welcome message) fills the screen until it is read. */
+export default function WelcomePopup() {
+  const { user } = useAuth();
+  const { items, markRead } = useNotifications();
+  const item = popupFor(items, user?.role === 'admin');
+  if (!item) return null;
+  return (
+    <Modal title={item.title} className="max-w-md" sheet z={75}>
+      <div className="min-h-[50vh] sm:min-h-0 flex flex-col justify-center">
+        <p className="text-brand-400 text-[10px] font-bold uppercase tracking-widest mb-2">From Developer</p>
+        <h3 className="font-bold text-white text-xl mb-3">{item.title}</h3>
+        <p className="text-zinc-300 text-sm leading-relaxed whitespace-pre-wrap">{item.body}</p>
+        <button type="button" className="btn btn-brand w-full mt-6 py-3" onClick={() => { void markRead([item.id]); }}>Got it</button>
+      </div>
+    </Modal>
+  );
+}

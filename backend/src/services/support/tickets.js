@@ -8,6 +8,7 @@ const { clip } = require('../../lib/input');
 const { randomHex } = require('../../lib/crypto');
 const tickets = require('../../repositories/central/tickets.repo');
 const { optimize } = require('../files/optimize');
+const auto = require('../notifications/auto');
 
 const SEVERITIES = ['low', 'medium', 'high', 'critical'];
 const STATUSES = ['open', 'in_progress', 'resolved', 'closed'];
@@ -86,7 +87,8 @@ function screenshotPath(id) {
 }
 
 function rootUpdate(id, body = {}) {
-  if (!tickets.byId(id)) fail(404, 'Ticket not found');
+  const ticket = tickets.byId(id);
+  if (!ticket) fail(404, 'Ticket not found');
   const sets = [], vals = [], changed = {};
   const now = new Date().toISOString();
   if (body.status !== undefined) {
@@ -98,6 +100,7 @@ function rootUpdate(id, body = {}) {
   if (!sets.length) fail(400, 'Nothing to update.');
   sets.push('updated_at = ?'); vals.push(now);
   tickets.update(id, sets, vals);
+  if (body.status === 'resolved' && ticket.status !== 'resolved') auto.ticketResolved(ticket);   // the private root note is never sent
   return changed;
 }
 

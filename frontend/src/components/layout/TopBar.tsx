@@ -3,8 +3,11 @@ import ConfirmDialog from 'components/ui/base/ConfirmDialog';
 import Icon from 'components/ui/base/Icon';
 import ThemeToggle from 'components/ui/base/ThemeToggle';
 import { API_ORIGIN } from 'config/env';
+import NotificationBell from 'features/notifications/components/NotificationBell';
 import { useAdminLock } from 'state/admin-lock/useAdminLock';
 import { useAuth } from 'state/auth/useAuth';
+import { FEATURE } from 'state/features/feature-keys';
+import { useFeatures } from 'state/features/useFeatures';
 import { useSettings } from 'state/settings/useSettings';
 
 export interface NavEntry { key: string; label: string; locked: boolean }
@@ -14,6 +17,7 @@ export default function TopBar({ items, active, onSelect }: Props) {
   const { user, logout } = useAuth();
   const settings = useSettings();
   const { isLocked } = useAdminLock();
+  const { isOn } = useFeatures();
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -46,6 +50,7 @@ export default function TopBar({ items, active, onSelect }: Props) {
               <div className="text-[10px] text-zinc-500 capitalize">{user?.role}</div>
             </div>
           </div>
+          {isOn(FEATURE.notifications) && <NotificationBell />}
           <ThemeToggle />
           <button type="button" onClick={() => setConfirming(true)} className="text-xs text-zinc-500 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-surface-raised transition-colors border border-transparent hover:border-surface-border">Log out</button>
         </div>

@@ -8,21 +8,22 @@
  * public / device / root routes are never switchable (login, PIN screen, heartbeat, root console); the gate decides.
  */
 const FEATURES = [
-  ['/auth',       require('./auth')],
-  ['/root',       require('./root')],
-  ['/settings',   require('./catalog/settings')],
-  ['/categories', require('./catalog/categories')],
-  ['/menu',       require('./catalog/menu')],
-  ['/tables',     require('./catalog/tables')],
-  ['/parcel',     require('./catalog/parcel')],
-  ['/orders',     require('./orders')],
-  ['/staff',      require('./staff')],
-  ['/reports',    require('./reports')],
-  ['/export',     require('./export')],
-  ['/bug-report', require('./bug-report')],
-  ['/kiosk',      require('./kiosk')],
-  ['/backup',     require('./backup')],
-  ['/reset',      require('./reset')],
+  ['/auth',          require('./auth')],
+  ['/root',          require('./root')],
+  ['/settings',      require('./catalog/settings')],
+  ['/categories',    require('./catalog/categories')],
+  ['/menu',          require('./catalog/menu')],
+  ['/tables',        require('./catalog/tables')],
+  ['/parcel',        require('./catalog/parcel')],
+  ['/orders',        require('./orders')],
+  ['/staff',         require('./staff')],
+  ['/reports',       require('./reports')],
+  ['/export',        require('./export')],
+  ['/bug-report',    require('./bug-report')],
+  ['/notifications', require('./notifications')],
+  ['/kiosk',         require('./kiosk')],
+  ['/backup',        require('./backup')],
+  ['/reset',         require('./reset')],
 ];
 
 const NEEDS_FEATURE = new Set(['any', 'floor', 'admin']);

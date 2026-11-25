@@ -5,6 +5,7 @@ const { KEYS } = require('../../config/features');
 const restaurants = require('../../repositories/central/restaurants.repo');
 const features = require('../../repositories/central/features.repo');
 const { notify } = require('../features/notify');
+const auto = require('../notifications/auto');
 const limits = require('./limits');
 
 const MAX_META = 8000;
@@ -35,11 +36,11 @@ function buildPatch(body = {}) {
     if (!features.subscriptionBySlug(body.plan)) fail(400, 'Unknown plan.');
     set('plan', body.plan);
   }
-  if (body.trial_ends_at !== undefined) {
+  if (body.trial_ends_at !== undefined) {   // the column behind "Plan ends": any plan, empty = never ends
     if (body.trial_ends_at === null || body.trial_ends_at === '') set('trial_ends_at', null);
     else {
       const d = new Date(body.trial_ends_at);
-      if (Number.isNaN(d.getTime())) fail(400, 'Invalid trial end date.');
+      if (Number.isNaN(d.getTime())) fail(400, 'Invalid plan end date.');
       set('trial_ends_at', d.toISOString());
     }
   }
@@ -61,8 +62,10 @@ function buildPatch(body = {}) {
 
 function applyPatch(id, body) {
   const { fields, changed } = buildPatch(body);
+  const before = restaurants.byId(id);
   restaurants.update(id, fields, new Date().toISOString());
   if ('plan' in changed || 'features' in changed) notify([id]);
+  if ('plan' in changed && before && before.plan !== changed.plan) auto.planChanged(restaurants.byId(id));
   return changed;
 }
 

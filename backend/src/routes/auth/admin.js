@@ -1,5 +1,5 @@
 'use strict';
-/** Admin screens: pairing codes and the list of linked devices. */
+/** Admin screens: pairing codes, the list of linked devices, and closing the account. */
 const express = require('express');
 const access = require('../../middleware/access');
 const feature = require('../../middleware/feature');
@@ -8,6 +8,7 @@ const { handle, fail } = require('../../lib/http');
 const { createCode } = require('../../services/devices/pairing');
 const deviceService = require('../../services/devices/devices');
 const sessions = require('../../services/staff/sessions');
+const { closeAccount } = require('../../services/restaurants/close');
 
 const router = express.Router();
 const on = feature.of('admin.devices');
@@ -29,6 +30,13 @@ router.delete('/devices/:id', access.admin, on, handle((req, res) => {
   if (!deviceService.revoke(req.params.id, restaurantId)) fail(404, 'Device not found.');
   if (req.params.id === device.id && staff) sessions.end(staff.id);
   res.json({ success: true });
+}));
+
+// Needs the owner's password AND an admin PIN. The data is kept; root can reopen the account.
+router.post('/close-account', access.admin, feature.of('admin.restaurant'), handle(async (req, res) => {
+  const { restaurantId, device } = ctx.get();
+  const { password, pin } = req.body || {};
+  res.json({ success: true, ...(await closeAccount({ restaurantId, deviceId: device.id, password, pin })) });
 }));
 
 module.exports = router;

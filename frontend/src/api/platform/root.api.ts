@@ -25,6 +25,7 @@ export const getRestaurant = (id: string, signal?: AbortSignal) => get<Restauran
 export const createRestaurant = (body: NewRestaurantInput) => send<CreatedRestaurant>('/restaurants', 'POST', body);
 export const patchRestaurant = (id: string, body: RestaurantPatch) => send<RestaurantDetail>(`/restaurants/${id}`, 'PATCH', body);
 export const suspendRestaurant = (id: string, reason: string) => send<{ success: boolean }>(`/restaurants/${id}/suspend`, 'POST', { reason });
+/** Also reopens a closed account. */
 export const activateRestaurant = (id: string) => send<{ success: boolean }>(`/restaurants/${id}/activate`, 'POST');
 /** Confirms the owner's email by hand (a sign-up that never got its code): the restaurant opens. */
 export const verifyRestaurantOwner = (id: string) => send<{ success: boolean }>(`/restaurants/${id}/verify-owner`, 'POST');
@@ -35,7 +36,9 @@ export const deleteRestaurant = (id: string, confirmName: string, password: stri
 
 /** Subscriptions and feature switches: what each kind of customer may use. */
 export const getFeatureAdmin = (signal?: AbortSignal) => get<FeatureAdmin>('/features', undefined, signal);
-export const setFeatureSwitch = (feature: string, off: boolean, message: string) => send<{ success: boolean }>(`/features/${encodeURIComponent(feature)}`, 'PUT', { off, message });
+/** `notify` (default on) also writes a notification for every restaurant. */
+export const setFeatureSwitch = (feature: string, off: boolean, message: string, notify = true) =>
+  send<{ success: boolean }>(`/features/${encodeURIComponent(feature)}`, 'PUT', { off, message, notify });
 export const listSubscriptions = (signal?: AbortSignal) => get<Subscription[]>('/subscriptions', undefined, signal);
 export const createSubscription = (body: SubscriptionInput) => send<Subscription>('/subscriptions', 'POST', body);
 export const updateSubscription = (slug: string, body: SubscriptionInput) => send<Subscription>(`/subscriptions/${encodeURIComponent(slug)}`, 'PUT', body);

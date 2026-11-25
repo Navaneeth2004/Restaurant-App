@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ConfirmDialog from 'components/ui/base/ConfirmDialog';
 import Spinner from 'components/ui/feedback/Spinner';
+import { useReadOnly } from 'state/device/useReadOnly';
 
 interface Props {
   busy: boolean; hasCart: boolean; hasTable: boolean; hasBillable: boolean; hasActiveRound: boolean;
@@ -10,6 +11,7 @@ interface Props {
 export default function ActionButtons({ busy, hasCart, hasTable, hasBillable, hasActiveRound, onSend, onBill, onClear }: Props) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmBill, setConfirmBill] = useState(false);
+  const readOnly = useReadOnly();
   const base = 'w-full py-2.5 rounded-xl text-sm font-semibold transition-all active:scale-95 border disabled:opacity-35 disabled:cursor-not-allowed';
 
   return (
@@ -26,11 +28,12 @@ export default function ActionButtons({ busy, hasCart, hasTable, hasBillable, ha
             : 'This will open the bill for this table so you can review items and take payment.'}
           onConfirm={() => { setConfirmBill(false); onBill(); }} onCancel={() => setConfirmBill(false)} />
       )}
-      <button type="button" onClick={onSend} disabled={busy || !hasCart || !hasTable}
+      {readOnly && <p role="status" className="text-amber-400 text-[11px] text-center">Plan ended: orders and bills are read-only.</p>}
+      <button type="button" onClick={onSend} disabled={busy || readOnly || !hasCart || !hasTable}
         className={`${base} bg-brand-500 hover:bg-brand-600 text-white border-brand-600 disabled:bg-surface-raised disabled:border-surface-border disabled:text-zinc-600`}>
         {busy ? <span className="inline-flex items-center gap-2"><Spinner />Working…</span> : hasActiveRound ? 'Add to Order' : 'Send to Kitchen'}
       </button>
-      <button type="button" onClick={() => setConfirmBill(true)} disabled={busy || !hasBillable}
+      <button type="button" onClick={() => setConfirmBill(true)} disabled={busy || readOnly || !hasBillable}
         className={`${base} bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border-emerald-500/30 disabled:bg-surface-raised disabled:border-surface-border disabled:text-zinc-600`}>
         Generate Bill
       </button>

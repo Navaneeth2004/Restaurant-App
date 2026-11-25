@@ -8,6 +8,7 @@ const FEATURES = [
   { key: 'waiter', label: 'Waiter screen', group: 'Staff screens' },
   { key: 'kitchen', label: 'Kitchen display', group: 'Staff screens' },
   { key: 'support', label: 'Ticket (bug report) screen', group: 'Staff screens' },
+  { key: 'notifications', label: 'Notifications (bell)', group: 'Staff screens' },
 
   { key: 'admin.floor', label: 'Floor view', group: 'Admin' },
   { key: 'admin.restaurant', label: 'Restaurant settings', group: 'Admin' },

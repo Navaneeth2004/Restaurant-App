@@ -8,6 +8,7 @@ const devices = require('../../repositories/central/devices.repo');
 const catalog = require('../features/catalog');
 
 const LIMIT_MSG = 'This restaurant has reached the number of devices its plan allows. Remove an old device first (Admin → Devices) or contact support.';
+const DAY_MS = 86400000;
 
 const parse = (json) => parseJson(json, {});
 
@@ -24,11 +25,22 @@ function check(r, key, current) {
   return { ok: current < Number(lim), limit: Number(lim) };
 }
 
+/** "Plan ends" (column trial_ends_at, any plan; empty = never) is over, counting the grace days. Only matters when ENFORCE_TRIAL is on. */
+function planEnded(r) {
+  if (!cfg.ENFORCE_TRIAL || !r.trial_ends_at) return false;
+  const end = Date.parse(r.trial_ends_at);
+  return !Number.isNaN(end) && end + cfg.PLAN_GRACE_DAYS * DAY_MS < Date.now();
+}
+
+/**
+ * { allowed: false, closed? } the restaurant cannot be used at all (suspended or closed);
+ * { allowed: true, readOnly: true, endedAt } the plan ended: login works but writes are refused;
+ * { allowed: true } normal.
+ */
 function accessState(r) {
+  if (r.status === 'closed') return { allowed: false, closed: true, reason: 'closed' };
   if (r.status !== 'active') return { allowed: false, reason: r.suspended_reason || 'suspended' };
-  if (cfg.ENFORCE_TRIAL && r.plan === 'trial' && r.trial_ends_at && new Date(r.trial_ends_at) < new Date()) {
-    return { allowed: false, reason: 'trial_expired' };
-  }
+  if (planEnded(r)) return { allowed: true, readOnly: true, endedAt: r.trial_ends_at };
   return { allowed: true };
 }
 

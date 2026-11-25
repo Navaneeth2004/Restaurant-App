@@ -15,7 +15,7 @@ function subscriptionInfo() {
   const current = subs.get(r.plan);
   return {
     plan: { slug: r.plan, name: current ? current.name : r.plan, description: current ? current.description : '' },
-    trial_ends_at: r.plan === 'trial' ? r.trial_ends_at || null : null,
+    trial_ends_at: r.trial_ends_at || null,      // "Plan ends": any plan can have one; empty = never
     enforce_trial: cfg.ENFORCE_TRIAL,
     limits: limits.limitsFor(r),
     plans: [...subs.values()].map(s => ({

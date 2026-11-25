@@ -1,6 +1,6 @@
 /** Mirror of backend config/features.js. Root switches these on/off per subscription, per restaurant or for everyone. */
 export const FEATURE = {
-  waiter: 'waiter', kitchen: 'kitchen', support: 'support',
+  waiter: 'waiter', kitchen: 'kitchen', support: 'support', notifications: 'notifications',
   adminFloor: 'admin.floor', adminRestaurant: 'admin.restaurant', adminTables: 'admin.tables', adminMenu: 'admin.menu',
   adminCategories: 'admin.categories', adminStaff: 'admin.staff', adminDevices: 'admin.devices',
   reportsAnalytics: 'reports.analytics', reportsAnalyticsAdvanced: 'reports.analytics_advanced', reportsHistory: 'reports.history', reportsDeleted: 'reports.deleted',
@@ -13,7 +13,7 @@ export type FeatureKey = typeof FEATURE[keyof typeof FEATURE];
 
 const some = (...keys: FeatureKey[]): ReadonlyArray<FeatureKey> => keys;
 
-/** The features behind each top-level screen: the screen is shown while ANY of them is on. */
+/** The features behind each top-level screen: the screen is shown while ANY of them is on. (Notifications are a bell, not a screen.) */
 export const SCREEN_FEATURES = {
   waiter: some(FEATURE.waiter),
   kitchen: some(FEATURE.kitchen),

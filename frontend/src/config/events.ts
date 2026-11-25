@@ -12,6 +12,7 @@ export const EVENTS = {
   categoriesUpdated: 'categories_updated',
   settingsUpdated: 'settings_updated',
   featuresUpdated: 'features_updated',
+  notificationsUpdated: 'notifications_updated',
   billRequested: 'bill_requested',
 } as const;
 
@@ -26,4 +27,5 @@ export const WINDOW_EVENTS = {
   rootAuthLost: 'root-auth-lost',
   forbidden: 'pos-forbidden',
   featureDisabled: 'pos-feature-disabled',
+  subscriptionEnded: 'pos-subscription-ended',
 } as const;

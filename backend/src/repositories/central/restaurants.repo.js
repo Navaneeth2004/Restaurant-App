@@ -35,17 +35,25 @@ function update(id, fields, now) {
 const suspend = (id, reason, now) =>
   central.prepare("UPDATE restaurants SET status = 'suspended', suspended_reason = ?, suspended_at = ?, updated_at = ? WHERE id = ?")
     .run(reason, now, now, id).changes;
+/** Also reopens a CLOSED account. */
 const activate = (id, now) =>
-  central.prepare("UPDATE restaurants SET status = 'active', suspended_reason = NULL, suspended_at = NULL, updated_at = ? WHERE id = ?")
+  central.prepare("UPDATE restaurants SET status = 'active', suspended_reason = NULL, suspended_at = NULL, closed_at = NULL, updated_at = ? WHERE id = ?")
     .run(now, id).changes;
+/** The owner closed the account: blocked like a suspension, data kept until root purges it. */
+const close = (id, now) =>
+  central.prepare("UPDATE restaurants SET status = 'closed', closed_at = ?, updated_at = ? WHERE id = ?").run(now, now, id).changes;
 /** The owner verified the email: their waiting restaurants open. */
 const activatePending = (ownerId, now) =>
   central.prepare("UPDATE restaurants SET status = 'active', updated_at = ? WHERE owner_id = ? AND status = 'pending'").run(now, ownerId).changes;
 
-/** Removes the restaurant's central rows (devices, pairing codes, the restaurant). Tickets are kept as history. */
+/** Removes the restaurant's central rows (devices, pairing codes, notifications, the restaurant). Tickets are kept as history. */
 const deleteCentral = (id) => central.transaction(() => {
   central.prepare('DELETE FROM pairing_codes WHERE restaurant_id = ?').run(id);
   central.prepare('DELETE FROM devices WHERE restaurant_id = ?').run(id);
+  central.prepare('DELETE FROM announcement_reads WHERE restaurant_id = ?').run(id);
+  central.prepare('DELETE FROM poll_votes WHERE restaurant_id = ?').run(id);
+  central.prepare('DELETE FROM announcement_targets WHERE target = ?').run(`rest:${id}`);
+  central.prepare('DELETE FROM announcements WHERE automatic = 1 AND id NOT IN (SELECT announcement_id FROM announcement_targets)').run();
   central.prepare('DELETE FROM restaurants WHERE id = ?').run(id);
 })();
 
@@ -59,9 +67,10 @@ const createWithOwner = ({ owner, restaurant }) => central.transaction(() => {
 })();
 
 const countByStatus = () => central.prepare('SELECT status, COUNT(*) AS n FROM restaurants GROUP BY status').all();
+/** Active restaurants whose "Plan ends" date (any plan) is before `iso`. */
 const trialEndingBefore = (iso) => central.prepare(`
   SELECT id, name, trial_ends_at FROM restaurants
-  WHERE plan = 'trial' AND status = 'active' AND trial_ends_at IS NOT NULL AND trial_ends_at < ?
+  WHERE status = 'active' AND trial_ends_at IS NOT NULL AND trial_ends_at < ?
   ORDER BY trial_ends_at LIMIT 10`).all(iso);
 const recentlyActive = () => central.prepare(`
   SELECT r.id, r.name, MAX(d.last_seen_at) AS last_seen
@@ -72,6 +81,6 @@ const idsAndFiles = () => central.prepare('SELECT id FROM restaurants').all();
 const idsOnPlan = (slug) => central.prepare('SELECT id FROM restaurants WHERE plan = ?').all(slug).map(r => r.id);
 
 module.exports = {
-  byId, withOwner, listWithOwner, listForCli, activeForOwner, accessRow, planRow, insert, update, suspend, activate, activatePending,
+  byId, withOwner, listWithOwner, listForCli, activeForOwner, accessRow, planRow, insert, update, suspend, activate, close, activatePending,
   deleteCentral, createWithOwner, countByStatus, trialEndingBefore, recentlyActive, countAll, idsAndFiles, idsOnPlan,
 };
