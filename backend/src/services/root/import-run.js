@@ -2,36 +2,17 @@
 /** Imports a root export. Additive and repeatable: anything that already exists is skipped, nothing is overwritten. */
 const fs = require('fs');
 const path = require('path');
-const AdmZip = require('adm-zip');
 const cfg = require('../../config/env');
-const { fail } = require('../../lib/http');
 const { isRestaurantId } = require('../../lib/ids');
-const { decryptBuffer } = require('../../lib/pos-crypto');
 const owners = require('../../repositories/central/owners.repo');
 const restaurants = require('../../repositories/central/restaurants.repo');
 const transfer = require('../../repositories/central/transfer.repo');
 const catalog = require('../features/catalog');
 const { tidyRestoredData } = require('../backup/tidy');
-const { FORMAT, VERSION } = require('./export-archive');
+const { openExport, rowsOf } = require('./import-zip');
 const tenant = require('./import-tenant');
 
-const MAX_ENTRIES = 50000;
 const counter = () => ({ added: 0, skipped: 0 });
-
-function openZip(buffer) {
-  let zip;
-  try { zip = new AdmZip(buffer); } catch (_) { return fail(400, 'That is not a valid export file.'); }
-  if (zip.getEntries().length > MAX_ENTRIES) fail(400, 'The export has too many files.');
-  return zip;
-}
-
-function readJson(zip, name, fallback) {
-  const entry = zip.getEntry(name);
-  if (!entry) return fallback;
-  try { return JSON.parse(entry.getData().toString('utf8')); } catch (_) { return fail(400, `${name} is not valid.`); }
-}
-
-const rowsOf = (zip, name) => { const v = readJson(zip, name, []); return Array.isArray(v) ? v.filter(r => r && typeof r === 'object') : []; };
 
 function copyRows(table, list, count) {
   for (const row of list) { if (transfer.insertIgnore(table, row)) count.added++; else count.skipped++; }
@@ -77,9 +58,7 @@ function importTickets(zip, count) {
 
 /** @returns { subscriptions, switches, owners, restaurants, tickets, audit, new_admin_pins, errors } */
 async function runImport(buffer, passphrase) {
-  const zip = openZip(await decryptBuffer(buffer, passphrase));
-  const manifest = readJson(zip, 'manifest.json', null);
-  if (!manifest || manifest.format !== FORMAT || manifest.version !== VERSION) fail(400, 'That is not a POS export file (or it is from a newer version).');
+  const { zip } = await openExport(buffer, passphrase);
 
   const result = {
     subscriptions: counter(), switches: counter(), owners: counter(), restaurants: { ...counter(), data_restored: 0 },

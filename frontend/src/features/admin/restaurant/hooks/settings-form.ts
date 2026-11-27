@@ -39,6 +39,16 @@ export function validateSettings(f: FormShape): string | null {
   return null;
 }
 
+/** Mirror of the server's logo rules (JPG, PNG, WEBP or GIF, at most 2 MB), so a bad file is refused before any upload. */
+const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+const LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const LOGO_EXT = /\.(jpe?g|png|webp|gif)$/i;
+export function logoProblem(file: Pick<File, 'name' | 'type' | 'size'>): string | null {
+  if (!LOGO_TYPES.includes(file.type) || !LOGO_EXT.test(file.name)) return 'The logo must be a JPG, PNG, WEBP or GIF picture.';
+  if (file.size > LOGO_MAX_BYTES) return 'The logo is larger than 2 MB.';
+  return null;
+}
+
 export const toPatch = (f: FormShape): SettingsPatch => ({
   restaurant_name: f.restaurant_name.trim(), address: f.address.trim(), phone: f.phone.trim(), bill_footer: f.bill_footer.trim(),
   tax_percent: f.tax_percent.trim(), currency_symbol: f.currency_symbol.trim(), kitchen_overdue_mins: f.kitchen_overdue_mins.trim(),

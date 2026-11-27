@@ -10,6 +10,7 @@ interface Props { span: Span; onSpan: (s: Span) => void; custom: Range; onCustom
 export default function PeriodBar({ span, onSpan, custom, onCustom, error, loading, onRefresh }: Props) {
   const today = todayStr();
   const bad = error ? 'border-red-500/60' : '';
+  const field = `input w-full px-2.5 text-[13px] ${bad}`;
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2 flex-wrap">
@@ -17,9 +18,10 @@ export default function PeriodBar({ span, onSpan, custom, onCustom, error, loadi
         <RefreshButton onClick={onRefresh} loading={loading} />
       </div>
       {span === 'custom' && (
-        <div className="flex items-end gap-3 flex-wrap">
-          <div><label className="label" htmlFor="adv-from">From</label><input id="adv-from" type="date" className={`input w-44 ${bad}`} value={custom.from} max={today} onChange={e => onCustom({ ...custom, from: e.target.value })} /></div>
-          <div><label className="label" htmlFor="adv-to">To</label><input id="adv-to" type="date" className={`input w-44 ${bad}`} value={custom.to} max={today} onChange={e => onCustom({ ...custom, to: e.target.value })} /></div>
+        /* side by side on every width: one compact card instead of two full-width boxes */
+        <div className="grid grid-cols-2 gap-3 rounded-xl border border-surface-border bg-surface-card p-3 sm:w-fit sm:grid-cols-[11rem,11rem]">
+          <div className="min-w-0"><label className="label" htmlFor="adv-from">From</label><input id="adv-from" type="date" className={field} value={custom.from} max={today} onChange={e => onCustom({ ...custom, from: e.target.value })} /></div>
+          <div className="min-w-0"><label className="label" htmlFor="adv-to">To</label><input id="adv-to" type="date" className={field} value={custom.to} max={today} onChange={e => onCustom({ ...custom, to: e.target.value })} /></div>
         </div>
       )}
       {error && <p role="alert" className="text-red-400 text-xs">{error}</p>}

@@ -8,14 +8,13 @@ import { formatDayLabel, todayStr } from 'lib/format/local-time';
 import { formatMoney } from 'lib/format/money';
 import { useSettings } from 'state/settings/useSettings';
 import { useAdvanced } from '../hooks/useAdvanced';
-import AdvancedDownloads from './AdvancedDownloads';
 import CompareCards from './CompareCards';
 import Heatmap from './Heatmap';
 import ItemsPanel from './ItemsPanel';
 import MixPanels from './MixPanels';
 import PeriodBar from './PeriodBar';
 
-/** The full analytics view: a period compared with the one before, trends, busy hours, items and the money mix. */
+/** The full analytics view: a period compared with the one before, trends, busy hours, items and the money mix. (Files to download: Export → Revenue.) */
 export default function AdvancedAnalytics() {
   const sym = useSettings().currency_symbol || '₹';
   const a = useAdvanced();
@@ -42,7 +41,6 @@ export default function AdvancedAnalytics() {
           <Heatmap cells={d.heatmap} />
           <ItemsPanel items={d.items} sym={sym} />
           <MixPanels report={d} sym={sym} />
-          <AdvancedDownloads report={d} sym={sym} />
         </div>
       )}
     </div>

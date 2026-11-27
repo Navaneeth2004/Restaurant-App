@@ -27,24 +27,26 @@ export default function OverviewTab({ onOpen, onTickets }: { onOpen: (id: string
         <div className={CARD}>
           <div className="flex items-center justify-between mb-3"><p className={`${HEAD} mb-0`}>Latest tickets</p><button type="button" onClick={onTickets} className="text-xs text-brand-400 hover:underline">View all</button></div>
           {d.recent_tickets.length === 0 && <p className="text-zinc-600 text-xs">No tickets yet.</p>}
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {d.recent_tickets.map(t => (
-              <li key={t.id} className="flex items-center gap-2 text-xs">
-                <Badge tone={severityTone(t.severity)}>{t.severity}</Badge><span className="text-zinc-200 truncate flex-1">{t.title}</span>
-                <span className="text-zinc-500 truncate max-w-[110px]">{t.restaurant_name}</span><Badge tone={ticketTone(t.status)}>{t.status.replace('_', ' ')}</Badge>
+              <li key={t.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <Badge tone={severityTone(t.severity)}>{t.severity}</Badge>
+                <span className="text-zinc-500 truncate flex-1 min-w-0 sm:flex-none sm:max-w-[110px] sm:order-3">{t.restaurant_name}</span>
+                <span className="text-zinc-200 truncate min-w-0 basis-full order-last sm:order-2 sm:basis-0 sm:flex-1">{t.title}</span>
+                <span className="sm:order-4"><Badge tone={ticketTone(t.status)}>{t.status.replace('_', ' ')}</Badge></span>
               </li>
             ))}
           </ul>
         </div>
         <div className={CARD}>
           <p className={HEAD}>Recently active</p>
-          <ul className="space-y-2">{d.recently_active.map(r => <li key={r.id}><button type="button" onClick={() => onOpen(r.id)} className="w-full flex items-center justify-between text-xs hover:bg-surface-raised rounded-lg px-2 py-1.5 text-left"><span className="text-zinc-200 truncate">{r.name}</span><span className="text-zinc-500">{timeAgo(r.last_seen)}</span></button></li>)}</ul>
+          <ul className="space-y-2">{d.recently_active.map(r => <li key={r.id}><button type="button" onClick={() => onOpen(r.id)} className="w-full flex items-center justify-between gap-3 text-xs hover:bg-surface-raised rounded-lg px-2 py-1.5 text-left"><span className="text-zinc-200 truncate">{r.name}</span><span className="text-zinc-500 flex-shrink-0">{timeAgo(r.last_seen)}</span></button></li>)}</ul>
         </div>
         {d.trial_ending_soon.length > 0 && (
           <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4">
             <p className={`${HEAD} text-amber-400`}>Plans ending within 7 days</p>
             <ul className="space-y-2">{d.trial_ending_soon.map(r => { const left = daysLeft(r.trial_ends_at) ?? 0; return (
-              <li key={r.id}><button type="button" onClick={() => onOpen(r.id)} className="w-full flex items-center justify-between text-xs hover:bg-surface-raised rounded-lg px-2 py-1.5 text-left"><span className="text-zinc-200">{r.name}</span><span className="text-amber-400">{left <= 0 ? 'ended' : `${left}d left`}</span></button></li>); })}</ul>
+              <li key={r.id}><button type="button" onClick={() => onOpen(r.id)} className="w-full flex items-center justify-between gap-3 text-xs hover:bg-surface-raised rounded-lg px-2 py-1.5 text-left"><span className="text-zinc-200 truncate">{r.name}</span><span className="text-amber-400 flex-shrink-0">{left <= 0 ? 'ended' : `${left}d left`}</span></button></li>); })}</ul>
           </div>
         )}
         <div className={CARD}>

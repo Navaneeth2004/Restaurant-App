@@ -29,11 +29,11 @@ export default function ExportCard() {
         <Field label="Repeat passphrase" htmlFor="ex-confirm" hint="If you lose the passphrase, nobody can open the file.">
           <input id="ex-confirm" className="input" type="password" autoComplete="new-password" value={form.confirm} onChange={e => patch('confirm', e.target.value)} disabled={form.passphrase === ''} /></Field>
       </div>
-      <div className="mt-3 max-w-xs">
+      <div className="mt-3 sm:max-w-xs">
         <Field label="Your root password" htmlFor="ex-pw"><input id="ex-pw" className="input" type="password" autoComplete="current-password" value={form.password} onChange={e => patch('password', e.target.value)} /></Field>
       </div>
       {form.password !== '' && x.problem && <p role="alert" className="text-red-400 text-xs mt-3">{x.problem}</p>}
-      <button type="button" className="btn btn-brand mt-4" disabled={x.busy || x.problem !== null} onClick={() => void x.download()}>
+      <button type="button" className="btn btn-brand mt-4 w-full sm:w-auto" disabled={x.busy || x.problem !== null} onClick={() => void x.download()}>
         {x.busy ? <><Spinner />Preparing…</> : 'Download export'}
       </button>
     </Section>

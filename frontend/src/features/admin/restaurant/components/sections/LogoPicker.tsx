@@ -8,6 +8,8 @@ export default function LogoPicker({ s }: { s: SettingsFormState }) {
   const ref = useRef<HTMLInputElement>(null);
   const picked = useObjectUrl(s.logo);
   const preview = picked ?? (!s.removeLogo && s.currentLogoUrl ? `${API_ORIGIN}${s.currentLogoUrl}` : null);
+  // the input is emptied after every pick, so choosing the same file again (after a refusal) still fires
+  const choose = (files: FileList | null): void => { const f = files?.[0] ?? null; if (ref.current) ref.current.value = ''; s.pickLogo(f); };
   return (
     <div className="flex flex-col items-center gap-2 lg:w-28">
       <button type="button" aria-label="Choose logo" onClick={() => ref.current?.click()}
@@ -18,7 +20,7 @@ export default function LogoPicker({ s }: { s: SettingsFormState }) {
         <button type="button" className="btn btn-sm text-[11px] w-full" onClick={() => ref.current?.click()}>{preview ? 'Change' : 'Upload logo'}</button>
         {preview && <button type="button" className="btn btn-sm btn-danger text-[11px] w-full" onClick={() => { s.dropLogo(); if (ref.current) ref.current.value = ''; }}>Remove</button>}
       </div>
-      <input ref={ref} type="file" accept="image/*" aria-label="Logo file" className="hidden" onChange={e => s.pickLogo(e.target.files?.[0] ?? null)} />
+      <input ref={ref} type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Logo file" className="hidden" onChange={e => choose(e.target.files)} />
       {s.logo && <p className="text-amber-400 text-[10px] text-center leading-snug">Save to apply</p>}
     </div>
   );

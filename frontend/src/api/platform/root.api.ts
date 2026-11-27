@@ -14,7 +14,8 @@ const send = <T>(path: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', json
 export const rootLogin = (email: string, password: string) => send<{ needs_code: boolean; email: string }>('/login', 'POST', { email, password });
 export const rootVerify = (email: string, code: string) => send<{ email: string }>('/login/verify', 'POST', { email, code });
 export const rootLogout = () => send<{ success: boolean }>('/logout', 'POST');
-export const rootMe = (signal?: AbortSignal) => get<{ email: string }>('/me', undefined, signal);
+/** Never a 401: `email` is null when nobody is signed in (so a signed-out start leaves no error in the browser console). */
+export const rootMe = (signal?: AbortSignal) => get<{ email: string | null }>('/me', undefined, signal);
 export const rootConfig = (signal?: AbortSignal) => get<RootConfig>('/config', undefined, signal);
 export const rootOverview = (signal?: AbortSignal) => get<RootOverview>('/overview', undefined, signal);
 export const rootAudit = (f: AuditFilter, signal?: AbortSignal) =>
@@ -42,7 +43,8 @@ export const setFeatureSwitch = (feature: string, off: boolean, message: string,
 export const listSubscriptions = (signal?: AbortSignal) => get<Subscription[]>('/subscriptions', undefined, signal);
 export const createSubscription = (body: SubscriptionInput) => send<Subscription>('/subscriptions', 'POST', body);
 export const updateSubscription = (slug: string, body: SubscriptionInput) => send<Subscription>(`/subscriptions/${encodeURIComponent(slug)}`, 'PUT', body);
-export const deleteSubscription = (slug: string) => send<{ success: boolean }>(`/subscriptions/${encodeURIComponent(slug)}`, 'DELETE');
+/** Needs the root password again. */
+export const deleteSubscription = (slug: string, password: string) => send<{ success: boolean }>(`/subscriptions/${encodeURIComponent(slug)}`, 'DELETE', { password });
 
 export const listTickets = (f: TicketFilter, signal?: AbortSignal) =>
   get<TicketRow[]>('/tickets', { ...(f.status !== 'all' ? { status: f.status } : {}), ...(f.severity ? { severity: f.severity } : {}), ...(f.q ? { q: f.q } : {}), ...(f.restaurant ? { restaurant: f.restaurant } : {}) }, signal);

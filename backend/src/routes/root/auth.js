@@ -35,7 +35,8 @@ router.post('/logout', access.root, (req, res) => {
   res.json({ success: true });
 });
 
-router.get('/me', access.root, (req, res) => res.json({ email: req.root.owner.email }));
+// open on purpose (see middleware/gate/root-gate.js): "who is signed in?", with null for nobody
+router.get('/me', access.public, (req, res) => res.json({ email: req.root ? req.root.owner.email : null }));
 router.get('/config', access.root, (req, res) => res.json(consoleConfig()));
 
 module.exports = router;

@@ -2,11 +2,12 @@
 /** Suite: subscriptions, per-restaurant overrides and global feature switches */
 module.exports = async (t) => {
   const { A, anon, base, check, Client, S, tz } = t;
+  const PW = 'rootpassword1';
   let r;
 
   console.log('\n[subscriptions & feature switches]');
   const R = new Client(base);
-  r = await R.post('/api/root/login', { phone: '9999900000', password: 'rootpassword1' });
+  r = await t.rootLogin(R);
   check('root login', r.status === 200, r);
   r = await R.get('/api/root/restaurants');
   const rid = r.data.find(x => x.name === 'Test Diner').id;
@@ -75,12 +76,14 @@ module.exports = async (t) => {
   check('PIN login is never switchable', r.status === 200, r);
 
   r = await R.del('/api/root/subscriptions/lite');
+  check('deleting a subscription needs the root password', r.status === 403, r);
+  r = await R.del('/api/root/subscriptions/lite', { password: PW });
   check('a subscription in use cannot be deleted', r.status === 409, r);
   r = await R.patch(restaurant, { plan: 'standard' });
-  r = await R.del('/api/root/subscriptions/trial');
+  r = await R.del('/api/root/subscriptions/trial', { password: PW });
   check('the built-in trial subscription cannot be deleted', r.status === 400, r);
-  r = await R.del('/api/root/subscriptions/lite');
-  check('an unused subscription can be deleted', r.status === 200, r);
+  r = await R.del('/api/root/subscriptions/lite', { password: PW });
+  check('an unused subscription can be deleted with the password', r.status === 200, r);
   r = await R.patch(restaurant, { plan: 'lite' });
   check('moving to a deleted subscription refused', r.status === 400, r);
   r = await R.get('/api/root/audit');

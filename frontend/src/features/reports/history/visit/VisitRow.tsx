@@ -17,7 +17,7 @@ import VisitSummary from './VisitSummary';
 
 interface Props { visit: Visit; sym: string; onChanged: () => void }
 
-const ACTION = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors';
+const ACTION = 'flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-colors';
 
 /** One closed visit. It holds no copy of the data: after an edit or delete the list reloads and the row shows the server's truth. */
 export default function VisitRow({ visit, sym, onChanged }: Props) {
@@ -40,10 +40,11 @@ export default function VisitRow({ visit, sym, onChanged }: Props) {
         {open && (
           <>
             <VisitDetails visit={visit} sym={sym} />
-            <div className="px-4 py-3 border-t border-surface-border/60 flex gap-2 flex-wrap">
+            {/* phone: Print and Edit share a row, Delete gets its own full-width row; wider screens keep one row with Delete pushed right */}
+            <div className="px-4 py-3 border-t border-surface-border/60 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               <button type="button" onClick={() => setBill(true)} className={`${ACTION} bg-brand-500/10 border-brand-500/25 text-brand-400 hover:bg-brand-500/20`}><Icon name="printer" className="w-3.5 h-3.5" />Print Bill</button>
               {isOn(FEATURE.paymentEdit) && <button type="button" onClick={() => setEdit(true)} className={`${ACTION} bg-surface-raised border-surface-border text-zinc-400 hover:text-white hover:border-zinc-500`}><Icon name="card" className="w-3.5 h-3.5" />{visit.paymentMethod ? 'Edit Payment' : 'Add Payment'}</button>}
-              {isOn(FEATURE.deleteRecords) && <button type="button" onClick={del.askDelete} className={`${ACTION} ml-auto bg-red-500/10 border-red-500/25 text-red-400 hover:bg-red-500/20`}><Icon name="trash" className="w-3.5 h-3.5" />Delete</button>}
+              {isOn(FEATURE.deleteRecords) && <button type="button" onClick={del.askDelete} className={`${ACTION} col-span-2 sm:col-span-1 sm:ml-auto bg-red-500/10 border-red-500/25 text-red-400 hover:bg-red-500/20`}><Icon name="trash" className="w-3.5 h-3.5" />Delete</button>}
             </div>
           </>
         )}

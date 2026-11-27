@@ -1,5 +1,5 @@
 'use strict';
-/** Export and import hand out (or take in) every restaurant's data, so each one re-checks the root password, with a lockout. */
+/** Export, import and subscription deletion hand out, take in or remove platform data, so each re-checks the root password, with a lockout. */
 const { fail } = require('../../lib/http');
 const { failTracker } = require('../../lib/fail-tracker');
 const rootAuth = require('./auth');

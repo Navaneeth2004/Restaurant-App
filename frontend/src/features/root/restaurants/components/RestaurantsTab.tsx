@@ -23,7 +23,7 @@ export default function RestaurantsTab({ openId, onOpenId, onViewTickets }: Prop
     <div className="space-y-3">
       <div className="flex items-center gap-2 flex-wrap">
         <input aria-label="Search restaurants" className="input w-full sm:w-64" placeholder="Search name, id or phone…" value={r.q} onChange={e => r.setQ(e.target.value)} />
-        <ChoicePills label="Status filter" options={STATUSES} value={r.status} onChange={r.setStatus} />
+        <ChoicePills label="Status filter" options={STATUSES} value={r.status} onChange={r.setStatus} scroll />
         <span className="text-zinc-500 text-xs">{r.rows.length} of {r.list.data?.length ?? 0}</span>
         <button type="button" className="btn btn-brand btn-sm ml-auto" onClick={() => setCreating(true)} disabled={!r.config}>+ New restaurant</button>
       </div>

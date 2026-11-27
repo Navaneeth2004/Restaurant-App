@@ -3,6 +3,8 @@
 const central = require('../../db/central');
 
 const TABLES = new Set(['subscriptions', 'feature_switches', 'owners', 'restaurants', 'tickets', 'root_audit']);
+/** The column INSERT OR IGNORE collides on, per table. */
+const KEYS = { subscriptions: 'slug', feature_switches: 'feature', owners: 'id', restaurants: 'id', tickets: 'id', root_audit: 'id' };
 const columnsOf = (table) => central.prepare(`PRAGMA table_info("${table}")`).all().map(r => r.name);
 const simple = (v) => v === null || typeof v === 'string' || typeof v === 'number';
 
@@ -15,6 +17,14 @@ function insertIgnore(table, row) {
   return central.prepare(`INSERT OR IGNORE INTO "${table}" (${names}) VALUES (${cols.map(() => '?').join(',')})`).run(...cols.map(c => row[c])).changes;
 }
 
+/** How many of these rows already exist here (same key), i.e. how many INSERT OR IGNORE would skip. Writes nothing. */
+function countExisting(table, rows) {
+  if (!TABLES.has(table)) throw new Error(`Not an exportable table: ${table}`);
+  const key = KEYS[table];
+  const stmt = central.prepare(`SELECT 1 FROM "${table}" WHERE "${key}" = ?`);
+  return rows.filter(r => r[key] !== null && simple(r[key]) && stmt.get(r[key])).length;
+}
+
 const allSubscriptions = () => central.prepare('SELECT * FROM subscriptions ORDER BY rowid').all();
 const allSwitches = () => central.prepare('SELECT * FROM feature_switches').all();
 /** Restaurant owners only: root accounts are created on the server and never travel in a file. */
@@ -23,4 +33,4 @@ const allRestaurants = () => central.prepare('SELECT * FROM restaurants ORDER BY
 const allTickets = () => central.prepare('SELECT * FROM tickets ORDER BY id').all();
 const allAudit = () => central.prepare('SELECT * FROM root_audit ORDER BY id').all();
 
-module.exports = { insertIgnore, allSubscriptions, allSwitches, allOwners, allRestaurants, allTickets, allAudit };
+module.exports = { insertIgnore, countExisting, allSubscriptions, allSwitches, allOwners, allRestaurants, allTickets, allAudit };

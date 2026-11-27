@@ -10,3 +10,14 @@ export interface ImportResult {
   new_admin_pins: { restaurant: string; admin_pin: string }[];
   errors: string[];
 }
+
+/** `add` rows would be created, `skip` rows already exist here and are kept untouched. */
+export interface PreviewCount { in_file: number; add: number; skip: number }
+export type PreviewStatus = 'new' | 'exists' | 'invalid';
+export interface ImportPreview {
+  created_at: string | null;
+  includes: { tenants: boolean; tickets: boolean; audit: boolean };
+  subscriptions: PreviewCount; switches: PreviewCount; owners: PreviewCount;
+  restaurants: PreviewCount; tickets: PreviewCount; audit: PreviewCount;
+  restaurant_list: { id: string; name: string; status: PreviewStatus; with_data: boolean }[];
+}

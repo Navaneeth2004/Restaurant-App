@@ -7,6 +7,7 @@ const { FEATURES } = require('../../config/features');
 const subscriptions = require('../../services/features/subscriptions');
 const switches = require('../../services/features/switches');
 const audit = require('../../services/root/audit');
+const { assertRootPassword } = require('../../services/root/transfer-guard');
 const { actorOf } = require('./helpers');
 
 const router = express.Router();
@@ -35,7 +36,9 @@ router.put('/subscriptions/:slug', access.root, handle((req, res) => {
   res.json(updated);
 }));
 
-router.delete('/subscriptions/:slug', access.root, handle((req, res) => {
+// deleting needs the root password again (checked first, with a lockout)
+router.delete('/subscriptions/:slug', access.root, handle(async (req, res) => {
+  await assertRootPassword(req.root.owner.id, (req.body || {}).password);
   subscriptions.remove(req.params.slug);
   audit.record(actorOf(req), 'subscription.delete', req.params.slug);
   res.json({ success: true });

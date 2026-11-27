@@ -2,7 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { updateSettings, uploadLogo } from 'api/restaurant/settings.api';
 import { useToastAction } from 'hooks/async/useToastAction';
 import { useSettingsState } from 'state/settings/useSettings';
-import { fromSettings, FormKey, FormShape, toPatch, validateSettings } from './settings-form';
+import { useToast } from 'state/toast/useToast';
+import { fromSettings, FormKey, FormShape, logoProblem, toPatch, validateSettings } from './settings-form';
 
 /**
  * The form is "server values + the fields the user changed". Nothing is copied into state on load, so a settings
@@ -10,6 +11,7 @@ import { fromSettings, FormKey, FormShape, toPatch, validateSettings } from './s
  */
 export function useSettingsForm() {
   const { settings, refresh } = useSettingsState();
+  const toast = useToast();
   const base = useMemo(() => fromSettings(settings), [settings]);
   const [edits, setEdits] = useState<Partial<FormShape>>({});
   const [logo, setLogo] = useState<File | null>(null);
@@ -22,7 +24,13 @@ export function useSettingsForm() {
   const dirty = changedKeys.length > 0 || logo !== null || removeLogo;
   const problem = validateSettings(form);
 
-  const pickLogo = useCallback((f: File | null) => { setLogo(f); if (f) setRemoveLogo(false); }, []);
+  /** A file the server would refuse is turned down here, so no failing upload request is ever sent. */
+  const pickLogo = useCallback((f: File | null) => {
+    const bad = f ? logoProblem(f) : null;
+    if (bad) { toast(bad, 'error'); return; }
+    setLogo(f);
+    if (f) setRemoveLogo(false);
+  }, [toast]);
   const dropLogo = useCallback(() => { setLogo(null); setRemoveLogo(true); }, []);
 
   const save = useCallback(() => run(async () => {

@@ -1,4 +1,4 @@
-import { clampField, fromSettings, toPatch, validateSettings } from './settings-form';
+import { clampField, fromSettings, logoProblem, toPatch, validateSettings } from './settings-form';
 import { DEFAULT_SETTINGS } from 'state/settings/settings-context';
 
 const ok = fromSettings(DEFAULT_SETTINGS);
@@ -30,4 +30,10 @@ test('the patch never contains the admin lock config or the logo', () => {
   expect(p.gstin).toBe('22AAAAA0000A1Z5');
   expect(Object.keys(p)).not.toContain('admin_lock_config');
   expect(Object.keys(p)).not.toContain('logo_url');
+});
+test('a logo the server would refuse is refused here first', () => {
+  expect(logoProblem({ name: 'a.png', type: 'image/png', size: 100 })).toBeNull();
+  expect(logoProblem({ name: 'a.svg', type: 'image/svg+xml', size: 100 })).toMatch(/JPG, PNG/);
+  expect(logoProblem({ name: 'a.jfif', type: 'image/jpeg', size: 100 })).toMatch(/JPG, PNG/);
+  expect(logoProblem({ name: 'a.png', type: 'image/png', size: 3 * 1024 * 1024 })).toMatch(/2 MB/);
 });

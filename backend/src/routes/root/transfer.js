@@ -8,6 +8,7 @@ const { makeMemoryUploader } = require('../../services/files/uploader');
 const { assertRootPassword } = require('../../services/root/transfer-guard');
 const { createExport } = require('../../services/root/export-archive');
 const { runImport } = require('../../services/root/import-run');
+const { previewImport } = require('../../services/root/import-preview');
 const audit = require('../../services/root/audit');
 const { actorOf } = require('./helpers');
 
@@ -29,6 +30,14 @@ router.post('/export', access.root, handle(async (req, res) => {
   out.archive.on('error', (e) => { console.error('[root export]', e.message); res.end(); });
   res.on('close', () => { if (!res.writableFinished) out.archive.abort(); out.cleanup(); });
   (passphrase ? out.archive.pipe(await encryptStream(passphrase)) : out.archive).pipe(res);
+}));
+
+// read-only: what the import would add and what it would keep (same password + file as the import itself)
+router.post('/import/preview', access.root, upload.single('file'), handle(async (req, res) => {
+  if (!req.file) fail(400, 'No file uploaded');
+  const b = req.body || {};
+  await assertRootPassword(req.root.owner.id, b.password);
+  res.json(await previewImport(req.file.buffer, String(b.passphrase || '')));
 }));
 
 router.post('/import', access.root, upload.single('file'), handle(async (req, res) => {
