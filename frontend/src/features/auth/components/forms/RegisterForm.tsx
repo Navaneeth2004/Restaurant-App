@@ -4,6 +4,7 @@ import { errorMessage } from 'api/errors';
 import { LIMITS, MAX_PIN_LENGTH } from 'config/constants';
 import { digitsOnly } from 'lib/input/input';
 import { useBusy } from 'hooks/async/useBusy';
+import { registerProblem } from '../../hooks/register-form';
 import { BackLink, SubmitButton } from './FormBits';
 
 interface Props { onVerify: (email: string) => void; onBack: () => void }
@@ -13,24 +14,24 @@ export default function RegisterForm({ onVerify, onBack }: Props) {
   const [f, setF] = useState(EMPTY);
   const [error, setError] = useState('');
   const [busy, run] = useBusy();
-  const set = (k: keyof typeof EMPTY, v: string): void => setF(p => ({ ...p, [k]: v }));
+  const set = (k: keyof typeof EMPTY, v: string): void => { setF(p => ({ ...p, [k]: v })); setError(''); };
 
   const submit = (e: FormEvent): void => {
     e.preventDefault();
-    if (f.password !== f.password2) { setError('Passwords do not match.'); return; }
-    if (f.admin_pin !== f.admin_pin2) { setError('PINs do not match.'); return; }
+    const problem = registerProblem(f);
+    if (problem) { setError(problem); return; }
     void run(async () => {
       setError('');
       try {
         const email = f.email.trim();
-        await ownerRegister({ restaurant_name: f.restaurant_name, admin_name: f.admin_name, email, phone: f.phone, password: f.password, admin_pin: f.admin_pin });
+        await ownerRegister({ restaurant_name: f.restaurant_name.trim(), admin_name: f.admin_name.trim(), email, phone: f.phone, password: f.password, admin_pin: f.admin_pin });
         onVerify(email);
       } catch (err) { setError(errorMessage(err, 'Could not create the account.')); }
     });
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-3" noValidate>
       <BackLink onBack={onBack} />
       <div><label className="label" htmlFor="r-name">Restaurant name</label>
         <input id="r-name" className="input" value={f.restaurant_name} onChange={e => set('restaurant_name', e.target.value)} maxLength={LIMITS.restaurantName} autoFocus /></div>

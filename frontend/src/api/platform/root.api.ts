@@ -1,4 +1,5 @@
 import { buildUrl, request } from '../http';
+import { ensureRootTab } from 'lib/browser/root-tab';
 import type { AuditFilter } from 'types/office/audit';
 import type {
   AuditRow, CreatedRestaurant, FeatureAdmin, NewRestaurantInput, RestaurantDetail, RestaurantPatch, RestaurantSummary, RootConfig, RootOverview,
@@ -6,20 +7,24 @@ import type {
 } from 'types/office/root';
 import type { TicketStatus } from 'types/office/support';
 
-/** Root console (platform operator). Its own cookie; a 401 here fires `root-auth-lost` (see api/http.ts). */
+/** Root console (platform operator). Its own cookie plus this tab's id; a 401 here fires `root-auth-lost` (see api/http.ts). */
 const get = <T>(path: string, query?: Record<string, string>, signal?: AbortSignal) => request<T>(`/root${path}`, { scope: 'root', query, signal });
 const send = <T>(path: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', json?: unknown) => request<T>(`/root${path}`, { scope: 'root', method, json });
 
-/** Sign-in has two steps: email + password (a code is emailed), then the code. */
+/** Sign-in has two steps: email + password (a code is emailed), then the code. The code step also names this tab. */
 export const rootLogin = (email: string, password: string) => send<{ needs_code: boolean; email: string }>('/login', 'POST', { email, password });
-export const rootVerify = (email: string, code: string) => send<{ email: string }>('/login/verify', 'POST', { email, code });
+export const rootVerify = (email: string, code: string) => { ensureRootTab(); return send<{ email: string }>('/login/verify', 'POST', { email, code }); };
 export const rootLogout = () => send<{ success: boolean }>('/logout', 'POST');
 /** Never a 401: `email` is null when nobody is signed in (so a signed-out start leaves no error in the browser console). */
 export const rootMe = (signal?: AbortSignal) => get<{ email: string | null }>('/me', undefined, signal);
 export const rootConfig = (signal?: AbortSignal) => get<RootConfig>('/config', undefined, signal);
 export const rootOverview = (signal?: AbortSignal) => get<RootOverview>('/overview', undefined, signal);
+
+const auditFilter = (f: Pick<AuditFilter, 'q' | 'source'>): Record<string, string> => ({ ...(f.q ? { q: f.q } : {}), ...(f.source !== 'all' ? { source: f.source } : {}) });
 export const rootAudit = (f: AuditFilter, signal?: AbortSignal) =>
-  get<AuditRow[]>('/audit', { limit: String(f.limit), offset: String(f.offset), ...(f.q ? { q: f.q } : {}), ...(f.source !== 'all' ? { source: f.source } : {}) }, signal);
+  get<AuditRow[]>('/audit', { limit: String(f.limit), offset: String(f.offset), ...auditFilter(f) }, signal);
+/** How many entries the same search matches (for the page numbers). */
+export const rootAuditCount = (f: Pick<AuditFilter, 'q' | 'source'>, signal?: AbortSignal) => get<{ total: number }>('/audit/count', auditFilter(f), signal);
 
 export const listRestaurants = (signal?: AbortSignal) => get<RestaurantSummary[]>('/restaurants', undefined, signal);
 export const getRestaurant = (id: string, signal?: AbortSignal) => get<RestaurantDetail>(`/restaurants/${id}`, undefined, signal);
@@ -50,5 +55,5 @@ export const listTickets = (f: TicketFilter, signal?: AbortSignal) =>
   get<TicketRow[]>('/tickets', { ...(f.status !== 'all' ? { status: f.status } : {}), ...(f.severity ? { severity: f.severity } : {}), ...(f.q ? { q: f.q } : {}), ...(f.restaurant ? { restaurant: f.restaurant } : {}) }, signal);
 export const getTicket = (id: number, signal?: AbortSignal) => get<TicketDetail>(`/tickets/${id}`, undefined, signal);
 export const updateTicket = (id: number, body: { status: TicketStatus; root_note: string }) => send<{ success: boolean }>(`/tickets/${id}`, 'PATCH', body);
-/** An <img> URL: the browser sends the root cookie itself. */
+/** An <img> URL: the browser sends the root cookie itself (the server lets the cookie alone open a screenshot). */
 export const ticketScreenshotUrl = (id: number): string => buildUrl(`/root/tickets/${id}/screenshot`);

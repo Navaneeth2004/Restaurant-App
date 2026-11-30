@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { closeAccount } from 'api/access/account.api';
+import { closeAccount, sendCloseCode } from 'api/access/account.api';
 import { revenueReport } from 'api/office/export.api';
 import { errorMessage } from 'api/errors';
 import { WINDOW_EVENTS } from 'config/events';
@@ -9,43 +9,51 @@ import { useBusy } from 'hooks/async/useBusy';
 import { downloadBlob } from 'lib/browser/download';
 import { todayStr } from 'lib/format/local-time';
 import { addDays } from 'lib/reports/revenue-insights';
-import { useAdminLock } from 'state/admin-lock/useAdminLock';
 import { useSettings } from 'state/settings/useSettings';
 import { useToast } from 'state/toast/useToast';
 import { CLOSED_MESSAGE } from './close-account';
 
-/** Closing the account: first the chance to keep a copy (backup, last 12 months of sales), then password + admin PIN. */
+/**
+ * Closing the account: first the chance to keep a copy (backup, last 12 months of sales; the screen asks for the admin PIN
+ * before each download), then owner password + admin PIN + the code mailed to the owner.
+ */
 export function useCloseAccount() {
-  const { requirePin } = useAdminLock();
   const backup = useBackupDownload();
   const sym = useSettings().currency_symbol || '₹';
   const toast = useToast();
   const [exporting, runExport] = useBusy();
   const [closing, runClose] = useBusy();
+  const [sending, runSend] = useBusy();
+  const [sentTo, setSentTo] = useState('');
   const [error, setError] = useState('');
 
-  const downloadBackup = (): void => requirePin(() => { void backup.download(); }, 'Confirm Download', 'Enter admin PIN to download the backup');
+  const downloadBackup = (): Promise<boolean> => backup.download();
 
-  const downloadRevenue = (): void => requirePin(() => {
-    void runExport(async () => {
-      try {
-        const to = todayStr();
-        const from = addDays(to, -364);
-        const report = await revenueReport({ from, to });
-        downloadBlob(new Blob([visitsCsv(report, sym)], { type: 'text/csv;charset=utf-8' }), `Revenue_visits_${from}_to_${to}.csv`);
-        toast('File downloaded', 'success');
-      } catch (e) { toast(errorMessage(e, 'Could not create the file'), 'error'); }
-    });
-  }, 'Download revenue report', 'Enter admin PIN to export sales data');
+  const downloadRevenue = (): Promise<void | undefined> => runExport(async () => {
+    try {
+      const to = todayStr();
+      const from = addDays(to, -364);
+      const report = await revenueReport({ from, to });
+      downloadBlob(new Blob([visitsCsv(report, sym)], { type: 'text/csv;charset=utf-8' }), `Revenue_visits_${from}_to_${to}.csv`);
+      toast('File downloaded', 'success');
+    } catch (e) { toast(errorMessage(e, 'Could not create the file'), 'error'); }
+  });
+
+  /** Mails the code to the OWNER's email (one per minute). */
+  const sendCode = (): Promise<void | undefined> => runSend(async () => {
+    setError('');
+    try { setSentTo((await sendCloseCode()).email); }
+    catch (e) { setError(errorMessage(e, 'Could not send the code.')); }
+  });
 
   /** On success the device is told it lost its restaurant, so the app returns to the connect screen with the closed text. */
-  const close = (password: string, pin: string): Promise<void | undefined> => runClose(async () => {
+  const close = (password: string, pin: string, code: string): Promise<void | undefined> => runClose(async () => {
     setError('');
     try {
-      await closeAccount(password, pin);
+      await closeAccount(password, pin, code);
       window.dispatchEvent(new CustomEvent(WINDOW_EVENTS.deviceLost, { detail: { code: 'restaurant_suspended', message: CLOSED_MESSAGE } }));
     } catch (e) { setError(errorMessage(e, 'Could not close the account.')); }
   });
 
-  return { downloadBackup, downloadRevenue, backupBusy: backup.busy, exporting, closing, error, close };
+  return { downloadBackup, downloadRevenue, backupBusy: backup.busy, exporting, closing, sending, sentTo, error, sendCode, close };
 }

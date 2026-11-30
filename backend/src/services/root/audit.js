@@ -12,12 +12,20 @@ function record(actor, action, target, detail) {
   });
 }
 
-/** @param query { limit, offset, q, source } straight from the request */
-const list = (query = {}) => audit.list({
-  limit: Math.min(parseInt(query.limit, 10) || 200, 500),
-  offset: Math.max(parseInt(query.offset, 10) || 0, 0),
+/** The search text and source filter of a request, cleaned. */
+const filterOf = (query = {}) => ({
   q: String(query.q || '').trim().slice(0, 60),
   source: ['app', 'root'].includes(query.source) ? query.source : '',
 });
 
-module.exports = { record, list };
+/** @param query { limit, offset, q, source } straight from the request */
+const list = (query = {}) => audit.list({
+  limit: Math.min(parseInt(query.limit, 10) || 200, 500),
+  offset: Math.max(parseInt(query.offset, 10) || 0, 0),
+  ...filterOf(query),
+});
+
+/** @returns { total } the number of entries the same filter matches */
+const count = (query = {}) => ({ total: audit.count(filterOf(query)) });
+
+module.exports = { record, list, count };

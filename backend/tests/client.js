@@ -1,7 +1,7 @@
 'use strict';
-/** Tiny HTTP client with a cookie jar, for the smoke tests. */
+/** Tiny HTTP client with a cookie jar, for the smoke tests. `extra` holds headers sent with every call (the root tab id). */
 class Client {
-  constructor(base) { this.base = base; this.jar = {}; }
+  constructor(base) { this.base = base; this.jar = {}; this.extra = {}; }
   cookieHeader() { return Object.entries(this.jar).map(([k, v]) => `${k}=${v}`).join('; '); }
   store(res) {
     for (const line of res.headers.getSetCookie()) {
@@ -12,7 +12,7 @@ class Client {
     }
   }
   async call(method, path, body, headers = {}) {
-    const opts = { method, headers: { cookie: this.cookieHeader(), ...headers } };
+    const opts = { method, headers: { cookie: this.cookieHeader(), ...this.extra, ...headers } };
     if (body !== undefined && !(body instanceof FormData)) { opts.headers['content-type'] = 'application/json'; opts.body = JSON.stringify(body); }
     else if (body instanceof FormData) opts.body = body;
     const res = await fetch(this.base + path, opts);

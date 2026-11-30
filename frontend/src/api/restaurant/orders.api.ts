@@ -18,7 +18,9 @@ export const cancelOrderItem = (orderId: string, itemId: number) =>
   request<void>(`/orders/${oid(orderId)}/cancel-item`, { method: 'PATCH', json: { item_id: itemId } });
 export const cancelOrder = (orderId: string) => request<void>(`/orders/${oid(orderId)}/cancel`, { method: 'PATCH' });
 export const closeOrder = (id: string, p: PaymentInput) => request<void>(`/orders/${oid(id)}/close`, { method: 'PATCH', json: p });
-export const updatePayment = (id: string, p: PaymentEditInput) => request<void>(`/orders/${oid(id)}/payment`, { method: 'PATCH', json: p });
+/** Editing a paid bill needs the admin PIN (the server checks it again). */
+export const updatePayment = (id: string, p: PaymentEditInput, pin: string) =>
+  request<void>(`/orders/${oid(id)}/payment`, { method: 'PATCH', json: { ...p, pin } });
 
 export const deleteRecords = (orderIds: string[], pin: string) =>
   request<{ deleted_ids?: string[] }>('/orders/delete-records', { method: 'POST', json: { order_ids: orderIds, pin } });

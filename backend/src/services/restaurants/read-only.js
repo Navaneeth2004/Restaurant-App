@@ -6,7 +6,7 @@ const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const WRITES_ALLOWED = [
   /^\/staff\/(verify|logout|check-pin|session\/validate)\/?$/,   // PIN login, logout, heartbeat, admin PIN check
   /^\/auth\/device\/unlink\/?$/,
-  /^\/auth\/close-account\/?$/,
+  /^\/auth\/close-account(\/code)?\/?$/,
   /^\/bug-report\/?$/,                                           // "Request extension" is a ticket
   /^\/notifications\/(read|\d+\/vote)\/?$/,
 ];

@@ -28,4 +28,6 @@ export const WINDOW_EVENTS = {
   forbidden: 'pos-forbidden',
   featureDisabled: 'pos-feature-disabled',
   subscriptionEnded: 'pos-subscription-ended',
+  /** The server wants a fresh admin PIN for a locked area (its grant expired or the server restarted). */
+  adminPinRequired: 'pos-admin-pin-required',
 } as const;

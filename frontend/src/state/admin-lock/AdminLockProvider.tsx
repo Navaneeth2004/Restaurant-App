@@ -3,6 +3,7 @@ import { checkPin } from 'api/access/staff.api';
 import { updateSettings } from 'api/restaurant/settings.api';
 import { errorMessage } from 'api/errors';
 import PinModal from 'components/pin/PinModal';
+import { WINDOW_EVENTS } from 'config/events';
 import { STORAGE } from 'config/storage-keys';
 import { useSettingsState } from 'state/settings/useSettings';
 import { useToast } from 'state/toast/useToast';
@@ -59,6 +60,17 @@ export default function AdminLockProvider({ children }: { children: ReactNode })
     pending.current = null;
     setPrompt(null);
   }, []);
+
+  // The server's PIN grant is short-lived and kept in memory (it is gone after a restart): when it refuses a locked
+  // request, ask for the PIN again instead of leaving a screen stuck on "Enter the admin PIN to continue".
+  useEffect(() => {
+    const onNeeded = (): void => {
+      if (!config.enabled) return;
+      void ask({ subtitle: 'Enter your admin PIN to continue' }).then(ok => { if (ok) unlock(); });
+    };
+    window.addEventListener(WINDOW_EVENTS.adminPinRequired, onNeeded);
+    return () => window.removeEventListener(WINDOW_EVENTS.adminPinRequired, onNeeded);
+  }, [config.enabled, ask, unlock]);
 
   const ensureUnlocked = useCallback(async (): Promise<boolean> => {
     if (!config.enabled) return true;

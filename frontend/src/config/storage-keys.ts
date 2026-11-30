@@ -6,4 +6,6 @@ export const STORAGE = {
   staffStartedAt: 'pos_session_started_at',
   staffSession: 'pos_session_token',
   planEndedSeen: 'pos_plan_ended_seen',
+  /** The id of THIS browser tab's root console login (sessionStorage: a new tab never has it). */
+  rootTab: 'pos_root_tab',
 } as const;

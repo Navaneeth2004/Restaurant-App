@@ -8,6 +8,10 @@ module.exports = async (t) => {
   r = await A.get('/api/orders/history');
   const closedUpi = r.data.find(o => o.payment_method === 'upi');
   r = await A.patch(`/api/orders/${closedUpi.id}/payment`, { payment_method: 'cash', amount_paid: 50 });
+  check('edit payment needs the admin PIN', r.status === 403, r);
+  r = await A.patch(`/api/orders/${closedUpi.id}/payment`, { payment_method: 'cash', amount_paid: 50, pin: 'wrong' });
+  check('edit payment with a wrong PIN is refused', r.status === 403, r);
+  r = await A.patch(`/api/orders/${closedUpi.id}/payment`, { payment_method: 'cash', amount_paid: 50, pin: '4826' });
   check('edit payment', r.status === 200 && r.data.success, r);
   r = await A.post('/api/orders/delete-records', { order_ids: [closedUpi.id], pin: 'wrong' });
   check('delete history needs admin PIN', r.status === 403);

@@ -7,7 +7,7 @@ import { BackLink, SubmitButton } from './FormBits';
 
 type Step = 'ask' | 'reset' | 'done';
 
-/** Forgot password: the email gets a code, and the code lets the owner choose a new password. */
+/** Forgot password: the email gets a code, and the code lets the owner choose a new password. Every step has a way back. */
 export default function ForgotForm({ onBack }: { onBack: () => void }) {
   const [step, setStep] = useState<Step>('ask');
   const [email, setEmail] = useState('');
@@ -42,6 +42,7 @@ export default function ForgotForm({ onBack }: { onBack: () => void }) {
   if (step === 'reset') {
     return (
       <form onSubmit={reset} className="space-y-3">
+        <BackLink onBack={() => { setError(''); setCode(''); setStep('ask'); }} />
         <p className="text-zinc-400 text-xs leading-relaxed">If <span className="text-zinc-200">{email}</span> has an account, we sent it a 6-digit code. Enter it with your new password.</p>
         <div><label className="label" htmlFor="fg-code">6-digit code</label>
           <input id="fg-code" className="input font-mono text-center text-xl tracking-[0.4em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e => setCode(digitsOnly(e.target.value, 6))} autoFocus /></div>
@@ -60,7 +61,7 @@ export default function ForgotForm({ onBack }: { onBack: () => void }) {
       <div><label className="label" htmlFor="fg-email">Your email</label>
         <input id="fg-email" className="input" type="email" inputMode="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} autoFocus /></div>
       {alert}
-      <SubmitButton busy={busy} label="Email me a code" disabled={!email} />
+      <SubmitButton busy={busy} label="Email me a code" disabled={!email.trim()} />
     </form>
   );
 }

@@ -3,6 +3,7 @@
  * End-to-end smoke test:  node tests/run.js   (uses a throw-away data folder)
  * Each file in tests/suites is one area; they run in order and share `S` (ids created by earlier suites).
  */
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -26,8 +27,12 @@ function check(name, cond, extra) {
   else { failed++; console.log(`  FAIL ${name}`, extra === undefined ? '' : JSON.stringify(extra)); }
 }
 
-/** Root login is two steps: password, then the code that was "emailed" (kept in the mailer's outbox while tests run). */
+/**
+ * Root login is two steps: password, then the code that was "emailed" (kept in the mailer's outbox while tests run).
+ * Like the real console, every client is one browser tab with its own tab id (header X-Root-Tab).
+ */
 async function rootLogin(client) {
+  client.extra['x-root-tab'] = crypto.randomBytes(16).toString('hex');
   const first = await client.post('/api/root/login', ROOT);
   if (first.status !== 200) return first;
   return client.post('/api/root/login/verify', { email: ROOT.email, code: mailer.lastCode(ROOT.email) });

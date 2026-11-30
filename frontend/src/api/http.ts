@@ -1,6 +1,7 @@
 import { API_BASE } from 'config/env';
 import { WINDOW_EVENTS } from 'config/events';
-import { ApiError, ErrorExtra, NETWORK_ERROR } from './errors';
+import { readRootTab } from 'lib/browser/root-tab';
+import { ApiError, ErrorExtra, NETWORK_ERROR, TIMEOUT_ERROR } from './errors';
 
 export type Scope = 'app' | 'root' | 'public';
 export type Query = Record<string, string | number | boolean | null | undefined>;
@@ -13,9 +14,14 @@ export interface RequestOptions {
   form?: FormData;
   signal?: AbortSignal;
   scope?: Scope;
+  /** Longest wait for the answer to start. Default 30 s (2 min for uploads and downloads): a screen never spins forever. */
+  timeoutMs?: number;
 }
 
 export interface FailureDetail { code?: string; message: string }
+
+const DEFAULT_TIMEOUT_MS = 30_000;
+const LONG_TIMEOUT_MS = 120_000;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
@@ -50,6 +56,7 @@ export function dispatchFailure(err: ApiError, scope: Scope): void {
   else if (err.status === 403 && err.code === 'forbidden') fire(WINDOW_EVENTS.forbidden);
   else if (err.status === 403 && err.code === 'feature_disabled') fire(WINDOW_EVENTS.featureDisabled);
   else if (err.status === 403 && err.code === 'subscription_ended') fire(WINDOW_EVENTS.subscriptionEnded);
+  else if (err.status === 403 && err.code === 'admin_pin_required') fire(WINDOW_EVENTS.adminPinRequired);
 }
 
 async function send(path: string, opts: RequestOptions): Promise<Response> {
@@ -58,15 +65,27 @@ async function send(path: string, opts: RequestOptions): Promise<Response> {
   let body: BodyInit | undefined;
   if (opts.form) body = opts.form;
   else if (opts.json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(opts.json); }
+  const tab = scope === 'root' ? readRootTab() : null;
+  if (tab) headers['X-Root-Tab'] = tab;
+
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, opts.timeoutMs ?? (opts.form ? LONG_TIMEOUT_MS : DEFAULT_TIMEOUT_MS));
+  const relay = (): void => ctrl.abort();
+  if (opts.signal?.aborted) ctrl.abort(); else opts.signal?.addEventListener('abort', relay, { once: true });
 
   let res: Response;
   try {
     res = await fetch(buildUrl(path, opts.query), {
-      method: opts.method ?? 'GET', headers, body, signal: opts.signal, credentials: 'include', cache: 'no-store',
+      method: opts.method ?? 'GET', headers, body, signal: ctrl.signal, credentials: 'include', cache: 'no-store',
     });
   } catch (e) {
+    if (timedOut) throw new ApiError(0, TIMEOUT_ERROR);
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
     throw new ApiError(0, NETWORK_ERROR);
+  } finally {
+    clearTimeout(timer);
+    opts.signal?.removeEventListener('abort', relay);
   }
   if (!res.ok) {
     const err = await toApiError(res);
@@ -84,7 +103,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
 }
 
 export async function requestBlob(path: string, opts: RequestOptions = {}): Promise<Blob> {
-  return (await send(path, opts)).blob();
+  return (await send(path, { timeoutMs: LONG_TIMEOUT_MS, ...opts })).blob();
 }
 
 export const isAbort = (e: unknown): boolean => e instanceof DOMException && e.name === 'AbortError';

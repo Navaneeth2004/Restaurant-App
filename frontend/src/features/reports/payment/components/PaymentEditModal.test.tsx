@@ -5,6 +5,8 @@ import type { Order } from 'types/restaurant/orders';
 import PaymentEditModal from './PaymentEditModal';
 
 jest.mock('api/restaurant/orders.api', () => ({ updatePayment: jest.fn() }));
+jest.mock('api/access/staff.api', () => ({ checkPin: jest.fn() }));
+jest.mock('components/pin/PinModal', () => ({ __esModule: true, default: ({ onSuccess }: { onSuccess: (p: string) => void }) => <button onClick={() => onSuccess('4826')}>enter pin</button> }));
 jest.mock('state/settings/useSettings', () => ({ useSettings: () => ({ currency_symbol: '₹', b2b_enabled: 'true', tax_percent: '5' }) }));
 const mockUpdate = updatePayment as jest.Mock;
 
@@ -16,14 +18,17 @@ const visit = (extra: Partial<Order> = {}) => groupVisits([order({ id: 'first' }
 
 beforeEach(() => { mockUpdate.mockReset(); mockUpdate.mockResolvedValue({ success: true }); });
 
-test('saving untouched sends the visit-rate total and NO new date, to the newest round', async () => {
+test('saving asks for the admin PIN first, then sends the visit-rate total, the PIN and NO new date, to the newest round', async () => {
   const onSaved = jest.fn();
   render(<PaymentEditModal visit={visit()} onClose={jest.fn()} onSaved={onSaved} />);
   expect(screen.getByText('₹118.00', { selector: 'div' })).toBeInTheDocument();   // 100 + 18% — not today's 5%
   fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+  expect(mockUpdate).not.toHaveBeenCalled();                                       // nothing is sent before the PIN
+  fireEvent.click(await screen.findByRole('button', { name: 'enter pin' }));
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
-  const [id, body] = mockUpdate.mock.calls[0];
+  const [id, body, pin] = mockUpdate.mock.calls[0];
   expect(id).toBe('last');
+  expect(pin).toBe('4826');
   expect(body).toMatchObject({ payment_method: 'upi', amount_paid: 118, order_type: 'dine_in' });
   expect('created_at' in body).toBe(false);
 });
@@ -32,6 +37,7 @@ test('changing the time sends a new start', async () => {
   render(<PaymentEditModal visit={visit()} onClose={jest.fn()} onSaved={jest.fn()} />);
   fireEvent.change(screen.getByLabelText('Order time'), { target: { value: '09:15' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'enter pin' }));
   await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
   expect(mockUpdate.mock.calls[0][1].created_at).toEqual(expect.any(String));
 });
@@ -48,6 +54,7 @@ test('a saved GSTIN that is blanked out is explained and left out of the request
   fireEvent.change(screen.getByLabelText('Customer GSTIN'), { target: { value: '' } });
   expect(screen.getByText(/cannot be removed here/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'enter pin' }));
   await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
   expect(mockUpdate.mock.calls[0][1].customer_gstin).toBeUndefined();
 });

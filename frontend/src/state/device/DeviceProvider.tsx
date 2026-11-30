@@ -1,6 +1,5 @@
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { getDeviceStatus } from 'api/access/device.api';
-import { isApiError } from 'api/errors';
 import { isAbort, FailureDetail } from 'api/http';
 import { DEVICE_STATUS_POLL_MS } from 'config/constants';
 import { WINDOW_EVENTS } from 'config/events';
@@ -19,10 +18,8 @@ export default function DeviceProvider({ children }: { children: ReactNode }) {
     const ctrl = new AbortController();
     getDeviceStatus(ctrl.signal)
       .then(s => { setStatus(s); setOffline(false); if (s.linked) setSuspendedMessage(null); })
-      .catch((e: unknown) => {
-        if (isAbort(e)) return;
-        if (isApiError(e) && e.isNetwork) setOffline(true); // keep the app up through a network blip
-      });
+      // ANY failure (no network, timeout, a server error) shows the "try again" screen: the app never spins forever.
+      .catch((e: unknown) => { if (!isAbort(e)) setOffline(true); });
     return () => ctrl.abort();
   }, [tick]);
 

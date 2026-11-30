@@ -30,6 +30,7 @@ export default function OwnerLoginForm({ onDone, onBack, onVerify, onForgot }: P
   if (choices) {
     return (
       <div className="space-y-3">
+        <BackLink onBack={() => { setChoices(null); setError(null); }} />
         <p className="text-white text-sm font-semibold">Which restaurant is this device for?</p>
         {choices.map(c => <button key={c.id} type="button" className="btn w-full py-3" disabled={busy} onClick={() => login(c.id)}>{c.name}</button>)}
         <ErrorNotice error={error} />
@@ -50,7 +51,7 @@ export default function OwnerLoginForm({ onDone, onBack, onVerify, onForgot }: P
         <input id="owner-password" className="input" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
       </div>
       {error ? <p role="alert" className="px-3 py-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs">{errorMessage(error, 'Login failed')}</p> : null}
-      <SubmitButton busy={busy} label="Log in & connect this device" disabled={!email || !password} />
+      <SubmitButton busy={busy} label="Log in & connect this device" disabled={!email.trim() || !password} />
       <button type="button" className="block mx-auto text-xs text-zinc-500 hover:text-white" onClick={onForgot}>Forgot your password?</button>
     </form>
   );

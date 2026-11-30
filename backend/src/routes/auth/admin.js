@@ -8,7 +8,7 @@ const { handle, fail } = require('../../lib/http');
 const { createCode } = require('../../services/devices/pairing');
 const deviceService = require('../../services/devices/devices');
 const sessions = require('../../services/staff/sessions');
-const { closeAccount } = require('../../services/restaurants/close');
+const { closeAccount, sendCloseCode } = require('../../services/restaurants/close');
 
 const router = express.Router();
 const on = feature.of('admin.devices');
@@ -32,11 +32,16 @@ router.delete('/devices/:id', access.admin, on, handle((req, res) => {
   res.json({ success: true });
 }));
 
-// Needs the owner's password AND an admin PIN. The data is kept; root can reopen the account.
+// Step 1 of closing: a code is mailed to the owner's email (one per minute).
+router.post('/close-account/code', access.admin, feature.of('admin.restaurant'), handle(async (req, res) => {
+  res.json({ success: true, ...(await sendCloseCode(ctx.get().restaurantId)) });
+}));
+
+// Needs the owner's password, an admin PIN AND the emailed code. The data is kept; root can reopen the account.
 router.post('/close-account', access.admin, feature.of('admin.restaurant'), handle(async (req, res) => {
   const { restaurantId, device } = ctx.get();
-  const { password, pin } = req.body || {};
-  res.json({ success: true, ...(await closeAccount({ restaurantId, deviceId: device.id, password, pin })) });
+  const { password, pin, code } = req.body || {};
+  res.json({ success: true, ...(await closeAccount({ restaurantId, deviceId: device.id, password, pin, code })) });
 }));
 
 module.exports = router;

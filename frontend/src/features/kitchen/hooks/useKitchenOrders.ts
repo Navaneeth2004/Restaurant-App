@@ -55,13 +55,16 @@ export function useKitchenOrders() {
     dispatch({ type: 'addition', addition });
     expire('dismiss-addition', addition.id);
   });
+  // A round that was already delivered is not the kitchen's business any more: no "stop making" notice for it.
   useSocketEvent<OrderItemCancelledEvent>(EVENTS.orderItemCancelled, d => {
+    if (d.orderStatus !== 'active') return;
     playCancel();
     const cancellation = { id: noticeId('cancel-item', d.orderId), orderId: d.orderId, tableId: d.tableId, type: 'item' as const, items: [d.cancelledItem], createdAt: new Date().toISOString() };
     dispatch({ type: 'item-cancelled', cancellation, updatedOrder: d.updatedOrder ?? null });
     expire('dismiss-cancellation', cancellation.id);
   });
   useSocketEvent<OrderRoundCancelledEvent>(EVENTS.orderRoundCancelled, d => {
+    if (d.orderStatus !== 'active') return;
     playCancel();
     const cancellation = { id: noticeId('cancel-round', d.orderId), orderId: d.orderId, tableId: d.tableId, type: 'round' as const, items: d.cancelledItems, createdAt: new Date().toISOString() };
     dispatch({ type: 'round-cancelled', cancellation });

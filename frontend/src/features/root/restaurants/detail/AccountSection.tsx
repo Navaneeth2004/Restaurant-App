@@ -15,7 +15,7 @@ export default function AccountSection({ data, config, form, onChange, problem, 
     <Section title="Account">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Name (your label)" htmlFor="rd-name"><input id="rd-name" className="input" value={form.name} onChange={e => set({ name: e.target.value })} /></Field>
-        <Field label="Plan" htmlFor="rd-plan"><ChoicePills label="Plan" options={config.plans.map(p => ({ value: p, label: p }))} value={form.plan} onChange={plan => set({ plan })} /></Field>
+        <Field label="Plan"><ChoicePills label="Plan" options={config.plans.map(p => ({ value: p, label: p }))} value={form.plan} onChange={plan => set({ plan })} /></Field>
         <Field label="Plan ends" htmlFor="rd-trial" hint={planHint}>
           <input id="rd-trial" className="input" type="date" value={form.trialEnds} onChange={e => set({ trialEnds: e.target.value })} /></Field>
         <Field label="Private notes" htmlFor="rd-notes"><textarea id="rd-notes" className="input resize-none" rows={2} value={form.notes} onChange={e => set({ notes: e.target.value })} /></Field>

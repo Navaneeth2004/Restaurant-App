@@ -21,12 +21,14 @@ async function send({ to, subject, text, code }) {
     if (!cfg.IS_TEST) console.log(`[Mail] To ${to} — ${subject}\n${text}\n`);
     return;
   }
+  // Short timeouts: an unreachable mail server must give a clear error, never a request that hangs for minutes.
   transport = transport || nodemailer.createTransport({
     host: cfg.SMTP_HOST, port: cfg.SMTP_PORT, secure: cfg.SMTP_PORT === 465,
     auth: cfg.SMTP_USER ? { user: cfg.SMTP_USER, pass: cfg.SMTP_PASS } : undefined,
+    connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
   });
   try { await transport.sendMail({ from: cfg.MAIL_FROM, to, subject, text }); }
-  catch (e) { console.error('[Mail] send failed:', e.message); throw new HttpError(502, 'We could not send the email. Please try again in a moment.'); }
+  catch (e) { console.error('[Mail] send failed:', e.message); throw new HttpError(502, 'We could not send the email. Please check the address and try again in a moment.'); }
 }
 
 /** The newest code mailed to an address (tests only: it is only kept while SMTP is not configured). */

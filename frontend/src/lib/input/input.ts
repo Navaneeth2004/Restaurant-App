@@ -14,3 +14,6 @@ export function parseNumber(raw: string): number | null {
   const n = Number(raw);
   return Number.isFinite(n) ? n : null;
 }
+
+/** Same rule as the server (lib/email.js): something@something.xx, no spaces, at most 120 characters. */
+export const isEmail = (v: string): boolean => v.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);

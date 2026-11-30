@@ -1,9 +1,10 @@
 import { Fragment, ReactNode } from 'react';
 
+/** A labelled field. With `htmlFor` the label points at that input; without it (a group of pills) the title is plain text, so no label points at nothing. */
 export function Field({ label, hint, htmlFor, children }: { label: string; hint?: string; htmlFor?: string; children: ReactNode }) {
   return (
     <div>
-      <label className="label" htmlFor={htmlFor}>{label}</label>
+      {htmlFor ? <label className="label" htmlFor={htmlFor}>{label}</label> : <p className="label">{label}</p>}
       {children}
       {hint && <p className="text-zinc-600 text-[10px] mt-1 leading-snug">{hint}</p>}
     </div>

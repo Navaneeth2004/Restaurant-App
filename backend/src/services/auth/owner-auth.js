@@ -15,12 +15,19 @@ const providers = require('./providers');
 const otp = require('./otp');
 const mailer = require('../mail/mailer');
 const limits = require('../restaurants/limits');
+const lifecycle = require('../restaurants/lifecycle');
 const { createRestaurant } = require('../restaurants/create');
 
 const loginFails = failTracker({ max: 5, windowMs: 15 * 60 * 1000, lockMs: 15 * 60 * 1000 });
 const publicRestaurant = (r) => ({ id: r.id, name: r.name });
 const SIGNUP_INTRO = 'Welcome! Use this code to verify your email and finish creating your restaurant.';
 const sendSignupCode = (email) => otp.sendCode(email, 'signup', SIGNUP_INTRO);
+
+/** The code email could not be sent: take the half-made account back, so the person can simply try again. */
+function undoSignup(restaurantId, ownerId) {
+  try { lifecycle.deleteRestaurant(restaurantId); owners.removeUnverified(ownerId); }
+  catch (_) { /* left for root to clean up */ }
+}
 
 /** Self-service sign-up. The restaurant waits (status "pending") until the emailed code is entered. @returns { id, name, email } */
 async function register(body = {}) {
@@ -46,8 +53,10 @@ async function register(body = {}) {
   if (owners.byPhones(phones)) fail(409, 'An account with this phone number already exists. Please log in instead.');
 
   const [passwordHash, adminPinHash] = await Promise.all([provider.hash(body.password), bcrypt.hash(String(body.admin_pin), 10)]);
-  const { id } = createRestaurant({ newOwner: { id: uuid(), phone: phones[0], email, passwordHash }, name, adminName, adminPinHash, status: 'pending' });
-  await sendSignupCode(email);
+  const ownerId = uuid();
+  const { id } = createRestaurant({ newOwner: { id: ownerId, phone: phones[0], email, passwordHash }, name, adminName, adminPinHash, status: 'pending' });
+  try { await sendSignupCode(email); }
+  catch (e) { undoSignup(id, ownerId); throw e; }
   return { id, name, email };
 }
 

@@ -7,4 +7,5 @@ module.exports = [
   require('./005-subscriptions-and-features'),
   require('./006-email-login'),
   require('./007-notifications-and-closing'),
+  require('./008-root-session-tab'),
 ];

@@ -30,11 +30,12 @@ export const isApiError = (e: unknown): e is ApiError => e instanceof ApiError;
 
 export const GENERIC_SERVER_ERROR = 'Something went wrong on the server. Please try again.';
 export const NETWORK_ERROR = 'Cannot reach the server. Check your internet connection.';
+export const TIMEOUT_ERROR = 'The server took too long to answer. Please try again.';
 
 /** One place that turns any thrown value into text for the user. */
 export function errorMessage(e: unknown, fallback = 'Something went wrong. Please try again.'): string {
   if (!isApiError(e)) return fallback;
-  if (e.isNetwork) return NETWORK_ERROR;
+  if (e.isNetwork) return e.message || NETWORK_ERROR;
   if (e.status === 409 && e.staffName) return `${e.staffName} is already logged in on another device`;
   if (e.isLocked) {
     const s = e.retryAfter;

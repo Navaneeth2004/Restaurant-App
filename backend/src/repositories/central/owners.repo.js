@@ -21,6 +21,10 @@ const markVerified = (id, now) =>
   central.prepare('UPDATE owners SET email_verified_at = COALESCE(email_verified_at, ?), updated_at = ? WHERE id = ?').run(now, now, id);
 const setDisabled = (id, disabled) =>
   central.prepare('UPDATE owners SET disabled = ? WHERE id = ?').run(disabled ? 1 : 0, id).changes;
+/** Undoes a sign-up whose code email could not be sent: only an unverified owner without any restaurant. */
+const removeUnverified = (id) => central.prepare(`
+  DELETE FROM owners WHERE id = ? AND role = 'owner' AND email_verified_at IS NULL
+    AND NOT EXISTS (SELECT 1 FROM restaurants WHERE owner_id = ?)`).run(id, id).changes;
 
 const countOwners = () => central.prepare("SELECT COUNT(*) AS n FROM owners WHERE role = 'owner'").get().n;
 const countAll = () => central.prepare('SELECT COUNT(*) AS c FROM owners').get().c;
@@ -30,5 +34,5 @@ const contact = (id) => central.prepare('SELECT id, phone, email, email_verified
 
 module.exports = {
   byPhone, byPhones, byEmail, byId, activeOwnerByEmail, activeRootByEmail, insert, setPassword, reviveRoot, markVerified,
-  setDisabled, countOwners, countAll, listRoots, removeRoot, contact,
+  setDisabled, removeUnverified, countOwners, countAll, listRoots, removeRoot, contact,
 };

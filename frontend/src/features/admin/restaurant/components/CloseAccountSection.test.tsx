@@ -1,12 +1,16 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { closeAccount } from 'api/access/account.api';
+import { closeAccount, sendCloseCode } from 'api/access/account.api';
 import { ApiError } from 'api/errors';
 import { WINDOW_EVENTS } from 'config/events';
 import CloseAccountSection from './CloseAccountSection';
 
-jest.mock('api/access/account.api', () => ({ closeAccount: jest.fn() }));
+jest.mock('api/access/account.api', () => ({ closeAccount: jest.fn(), sendCloseCode: jest.fn() }));
 const mockClose = closeAccount as jest.Mock;
-beforeEach(() => { mockClose.mockReset(); mockClose.mockResolvedValue({ success: true, closed_at: 'x' }); });
+const mockSend = sendCloseCode as jest.Mock;
+beforeEach(() => {
+  mockClose.mockReset(); mockClose.mockResolvedValue({ success: true, closed_at: 'x' });
+  mockSend.mockReset(); mockSend.mockResolvedValue({ success: true, email: 'o***@gmail.com' });
+});
 
 function toStepTwo() {
   render(<CloseAccountSection />);
@@ -15,30 +19,48 @@ function toStepTwo() {
   expect(screen.getByRole('button', { name: /Download sales/ })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 }
+const fill = (password: string, pin: string, code: string) => {
+  fireEvent.change(screen.getByLabelText('Owner password'), { target: { value: password } });
+  fireEvent.change(screen.getByLabelText('Admin PIN'), { target: { value: pin } });
+  fireEvent.change(screen.getByLabelText('Email code'), { target: { value: code } });
+};
 
-test('it needs the owner password and an admin PIN, then closes and tells the app the device lost its restaurant', async () => {
+test('every download asks for the admin PIN first, even when the admin lock is off', () => {
+  render(<CloseAccountSection />);
+  fireEvent.click(screen.getByRole('button', { name: 'Close account…' }));
+  fireEvent.click(screen.getByRole('button', { name: /Download backup/ }));
+  expect(screen.getByRole('dialog', { name: 'Admin PIN required' })).toBeInTheDocument();
+});
+
+test('it needs password, admin PIN and the emailed code, then closes and tells the app the device lost its restaurant', async () => {
   const lost = jest.fn();
   window.addEventListener(WINDOW_EVENTS.deviceLost, lost);
   toStepTwo();
   const go = screen.getByRole('button', { name: 'Close account' });
   expect(go).toBeDisabled();
-  fireEvent.change(screen.getByLabelText('Owner password'), { target: { value: 'secret-pw' } });
-  expect(go).toBeDisabled();
-  fireEvent.change(screen.getByLabelText('Admin PIN'), { target: { value: '4826' } });
+  fill('secret-pw', '4826', '');
+  expect(go).toBeDisabled();                                   // no code yet
+  fill('secret-pw', '4826', '123456');
   fireEvent.click(go);
-  await waitFor(() => expect(mockClose).toHaveBeenCalledWith('secret-pw', '4826'));
+  await waitFor(() => expect(mockClose).toHaveBeenCalledWith('secret-pw', '4826', '123456'));
   await waitFor(() => expect(lost).toHaveBeenCalledTimes(1));
   expect((lost.mock.calls[0][0] as CustomEvent).detail).toMatchObject({ code: 'restaurant_suspended', message: expect.stringMatching(/closed/) });
   window.removeEventListener(WINDOW_EVENTS.deviceLost, lost);
 });
 
+test('"Email me a code" asks the server and says where it went', async () => {
+  toStepTwo();
+  fireEvent.click(screen.getByRole('button', { name: 'Email me a code' }));
+  expect(await screen.findByText(/Code sent to o\*\*\*@gmail\.com/)).toBeInTheDocument();
+  expect(mockSend).toHaveBeenCalledTimes(1);
+});
+
 test('a refusal is shown and nothing is closed on screen', async () => {
-  mockClose.mockRejectedValue(new ApiError(403, 'The owner password or the admin PIN is not correct.'));
+  mockClose.mockRejectedValue(new ApiError(403, 'The owner password, the admin PIN or the email code is not correct.'));
   const lost = jest.fn();
   window.addEventListener(WINDOW_EVENTS.deviceLost, lost);
   toStepTwo();
-  fireEvent.change(screen.getByLabelText('Owner password'), { target: { value: 'wrong' } });
-  fireEvent.change(screen.getByLabelText('Admin PIN'), { target: { value: '1111' } });
+  fill('wrong', '1111', '000000');
   fireEvent.click(screen.getByRole('button', { name: 'Close account' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(/not correct/);
   expect(lost).not.toHaveBeenCalled();

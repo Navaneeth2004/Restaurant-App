@@ -5,6 +5,7 @@ import ErrorNotice from 'components/ui/feedback/ErrorNotice';
 import PageSpinner from 'components/ui/feedback/PageSpinner';
 import type { AuditSource } from 'types/office/audit';
 import AuditRow from './AuditRow';
+import PageBar from './PageBar';
 import { AUDIT_PAGE, useAudit } from './useAudit';
 
 const SOURCES: ReadonlyArray<{ key: AuditSource; label: string }> = [
@@ -30,13 +31,7 @@ export default function AuditTab() {
           {a.rows.map(r => <AuditRow key={r.id} entry={r} />)}
         </ul>
       )}
-      {a.data !== null && (a.page > 0 || a.hasOlder) && (
-        <div className="flex items-center justify-between gap-2">
-          <button type="button" className="btn btn-sm" disabled={a.page === 0 || a.loading} onClick={() => a.setPage(a.page - 1)}>← Newer</button>
-          <span className="text-zinc-500 text-xs">Page {a.page + 1}</span>
-          <button type="button" className="btn btn-sm" disabled={!a.hasOlder || a.loading} onClick={() => a.setPage(a.page + 1)}>Older →</button>
-        </div>
-      )}
+      {a.data !== null && a.total > 0 && <PageBar page={a.page} pages={a.pages} total={a.total} perPage={AUDIT_PAGE} disabled={a.loading} onPage={a.setPage} />}
     </div>
   );
 }

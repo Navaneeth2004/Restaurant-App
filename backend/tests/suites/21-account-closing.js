@@ -1,5 +1,5 @@
 'use strict';
-/** Suite: the owner closes the account; root reopens it */
+/** Suite: the owner closes the account (password + admin PIN + emailed code); root reopens it */
 const { makeRestaurant, PASSWORD } = require('../helpers');
 
 module.exports = async (t) => {
@@ -11,9 +11,9 @@ module.exports = async (t) => {
   await t.rootLogin(R);
   const X = await makeRestaurant(t, R, '21');
 
-  r = await X.A.post('/api/auth/close-account', { password: 'wrong-password', pin: X.pin });
+  r = await X.A.post('/api/auth/close-account', { password: 'wrong-password', pin: X.pin, code: '123456' });
   check('a wrong owner password refuses the close', r.status === 403, r);
-  r = await X.A.post('/api/auth/close-account', { password: PASSWORD, pin: '1357' });
+  r = await X.A.post('/api/auth/close-account', { password: PASSWORD, pin: '1357', code: '123456' });
   check('a wrong admin PIN refuses the close', r.status === 403, r);
   r = await X.A.get('/api/tables');
   check('nothing changed after the refusals', r.status === 200, r);
@@ -22,11 +22,24 @@ module.exports = async (t) => {
   const W = new Client(base);
   await W.post('/api/auth/owner/login', { email: X.email, password: PASSWORD });
   await W.post('/api/staff/verify', { pin: '5937' });
-  r = await W.post('/api/auth/close-account', { password: PASSWORD, pin: X.pin });
+  r = await W.post('/api/auth/close-account', { password: PASSWORD, pin: X.pin, code: '123456' });
   check('only an admin session may close (waiter refused)', waiter.status === 201 && r.status === 403 && r.data.code === 'forbidden', r);
+  r = await W.post('/api/auth/close-account/code');
+  check('and only an admin may ask for the code', r.status === 403 && r.data.code === 'forbidden', r);
 
   r = await X.A.post('/api/auth/close-account', { password: PASSWORD, pin: X.pin });
-  check('owner password + admin PIN close the account', r.status === 200 && r.data.success && r.data.closed_at, r);
+  check('without the emailed code the close is refused', r.status === 403, r);
+  r = await X.A.post('/api/auth/close-account/code');
+  check('a code is mailed to the owner (address masked in the answer)', r.status === 200 && /\*\*\*@/.test(r.data.email), r);
+  const code = t.mailer.lastCode(X.email);
+  check('the code reached the owner mailbox', /^\d{6}$/.test(String(code)), code);
+  r = await X.A.post('/api/auth/close-account', { password: PASSWORD, pin: X.pin, code: '000000' });
+  check('a wrong emailed code refuses the close', r.status === 403, r);
+  r = await X.A.get('/api/tables');
+  check('still open after the wrong code', r.status === 200, r);
+
+  r = await X.A.post('/api/auth/close-account', { password: PASSWORD, pin: X.pin, code });
+  check('owner password + admin PIN + emailed code close the account', r.status === 200 && r.data.success && r.data.closed_at, r);
   r = await X.A.get('/api/tables');
   check('devices are blocked like a suspension, with the closed text', r.status === 403 && r.data.code === 'restaurant_suspended' && /closed/.test(r.data.error), r);
   const again = new Client(base);
