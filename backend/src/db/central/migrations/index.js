@@ -8,4 +8,5 @@ module.exports = [
   require('./006-email-login'),
   require('./007-notifications-and-closing'),
   require('./008-root-session-tab'),
+  require('./009-bill-styles'),
 ];

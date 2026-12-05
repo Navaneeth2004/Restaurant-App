@@ -27,6 +27,8 @@ function orderDelivered(io, order) {
   tablesChanged(io);
 }
 
+const orderUpdated = (io, order) => io.emit('order_updated', { order, isNew: false });
+
 const orderClosed = (io, orderId, tableId) => io.emit('order_closed', { orderId, tableId });
 
 function itemCancelled(io, orderId, r) {
@@ -62,5 +64,5 @@ function billClosed(io, orderId, tableId) {
 const billRequested = (io, table) => io.emit('bill_requested', { tableId: table.id, tableLabel: table.label });
 
 module.exports = {
-  tablesChanged, featuresUpdated, notificationsUpdated, orderSubmitted, orderDelivered, orderClosed, itemCancelled, roundCancelled, billClosed, billRequested,
+  tablesChanged, featuresUpdated, notificationsUpdated, orderSubmitted, orderUpdated, orderDelivered, orderClosed, itemCancelled, roundCancelled, billClosed, billRequested,
 };

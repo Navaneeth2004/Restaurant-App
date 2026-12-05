@@ -15,6 +15,7 @@ import { buildPaymentInput } from '../payment-input';
 import BillHeader from './BillHeader';
 import BillItems from './BillItems';
 import BillWarnings, { Warning } from './BillWarnings';
+import { useBillLook } from '../hooks/useBillLook';
 import PaymentTab from './payment/PaymentTab';
 
 interface Props { orders: ReadonlyArray<Order>; table: Table; onClose: () => void; onClosed: () => void }
@@ -33,6 +34,7 @@ export default function BillModal({ orders, table, onClose, onClosed }: Props) {
   const [warning, setWarning] = useState<Warning>(null);
   const pay = usePaymentForm(totals.total, { orderType: table.is_parcel ? 'parcel' : 'dine_in', customerName: table.customer_name ?? '', customerPhone: table.customer_phone ?? '' });
   const { busy, close } = useCloseBill(orders, onClosed);
+  const look = useBillLook();
 
   const showPayment = (): void => { setTab('payment'); setVisited(true); };
   const submit = (): void => { setWarning(null); void close(buildPaymentInput(pay.form, totals.total)); };
@@ -46,14 +48,14 @@ export default function BillModal({ orders, table, onClose, onClosed }: Props) {
   return (
     <>
       <Modal title="Bill" className="max-w-sm bill-sheet bill-print-area" padded={false} onClose={onClose}>
-        <BillHeader name={settings.restaurant_name} address={settings.address} phone={settings.phone} logoUrl={settings.logo_url}
+        <BillHeader name={settings.restaurant_name} address={settings.address} phone={settings.phone} logoUrl={look.showLogo ? settings.logo_url : undefined}
           tableLabel={table.label} dateStr={formatDate(opened, { day: '2-digit', month: 'short', year: 'numeric' })} timeStr={formatTime(opened)} />
         <div className="bill-tabs no-print" role="tablist">
           <button type="button" role="tab" className="bill-tab" aria-selected={tab === 'bill'} onClick={() => setTab('bill')}>Bill</button>
           <button type="button" role="tab" className="bill-tab" aria-selected={tab === 'payment'} onClick={showPayment}>{visited ? 'Payment ✓' : 'Payment'}</button>
         </div>
         <div className="bill-body bill-items-wrapper" style={{ display: tab === 'bill' ? undefined : 'none' }}>
-          <BillItems items={items} totals={totals} sym={sym} taxPercent={taxPercent} footer={settings.bill_footer}
+          <BillItems items={items} totals={totals} sym={sym} taxPercent={taxPercent} footer={settings.bill_footer} labels={look.labels}
             customerGstin={gstin || undefined} customerName={pay.form.customerName || undefined} customerPhone={pay.form.customerPhone || undefined} />
         </div>
         {tab === 'payment' && (
@@ -69,7 +71,7 @@ export default function BillModal({ orders, table, onClose, onClosed }: Props) {
             <button type="button" className="bill-btn" onClick={() => window.print()}><Icon name="printer" className="w-4 h-4" />Print Bill</button>
             <button type="button" className="bill-btn" onClick={onClose} disabled={busy}>Close</button>
           </div>
-          <p style={{ textAlign: 'center', fontSize: 10, color: '#aaa', margin: '6px 0 0' }}>For thermal printer: set paper size to <strong>58mm</strong> (80mm: see print.css)</p>
+          <p style={{ textAlign: 'center', fontSize: 10, color: '#aaa', margin: '6px 0 0' }}>For thermal printer: set paper size to <strong>{look.paper}</strong></p>
         </div>
       </Modal>
       <BillWarnings warning={warning} busy={busy} sym={sym} total={totals.total} paid={pay.paid} split={pay.form.method === 'split'}

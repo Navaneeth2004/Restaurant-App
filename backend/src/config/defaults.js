@@ -20,7 +20,7 @@ const DEFAULT_SETTINGS = {
 };
 
 /** Never sent to the browser and never writable through the settings API (invoice_seq = the never-reused invoice counter). */
-const SECRET_SETTING_KEYS = new Set(['invoice_seq']);
+const SECRET_SETTING_KEYS = new Set(['invoice_seq', 'bill_style']);
 
 const DEFAULT_CATEGORIES = ['Starters', 'Mains', 'Sides', 'Drinks', 'Desserts'];
 

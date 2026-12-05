@@ -13,6 +13,7 @@ export const EVENTS = {
   settingsUpdated: 'settings_updated',
   featuresUpdated: 'features_updated',
   notificationsUpdated: 'notifications_updated',
+  kitchensUpdated: 'kitchens_updated',
   billRequested: 'bill_requested',
 } as const;
 

@@ -1,7 +1,7 @@
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 export interface MenuFormValues {
-  name: string; description: string; price: string; categoryId: string; available: boolean;
+  name: string; description: string; price: string; categoryId: string; available: boolean; kitchenId: string;
   image: File | null;
 }
 
@@ -23,6 +23,7 @@ export function buildMenuFormData(v: MenuFormValues): FormData {
   fd.append('price', v.price.trim());
   fd.append('category_id', v.categoryId);
   fd.append('available', String(v.available));
+  fd.append('kitchen_id', v.kitchenId); // empty = the main kitchen
   if (v.image) fd.append('image', v.image);
   return fd;
 }

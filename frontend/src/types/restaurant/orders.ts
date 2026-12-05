@@ -1,5 +1,7 @@
 export interface OrderItem {
   id?: number; order_id?: string; menu_item_id: number; name: string; price: number; quantity: number; note: string;
+  /** The kitchen that makes it (null = the main kitchen) and when that kitchen marked it ready. */
+  kitchen_id?: number | null; ready_at?: string | null;
 }
 export type OrderStatus = 'active' | 'delivered' | 'billed_direct' | 'closed';
 export type OrderType = 'dine_in' | 'parcel';

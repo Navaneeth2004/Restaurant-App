@@ -6,6 +6,7 @@ const { handle } = require('../../lib/http');
 const { cancelItem, cancelRound } = require('../../services/orders/cancel');
 const { deliver } = require('../../services/orders/deliver');
 const { closeSession } = require('../../services/orders/close-session');
+const { markReady } = require('../../services/orders/kitchen-ready');
 const events = require('../../realtime/order-events');
 
 const router = express.Router();
@@ -27,6 +28,13 @@ router.patch('/:id/deliver', access.any, feature.of('kitchen', 'waiter'), handle
   const updated = deliver(req.params.id);
   events.orderDelivered(req.io, updated);
   res.json(updated);
+}));
+
+// one kitchen says its part of the order is ready; the order is delivered once every kitchen has
+router.patch('/:id/ready', access.any, feature.of('kitchen'), handle((req, res) => {
+  const result = markReady(req.params.id, Number((req.body || {}).kitchen_id));
+  if (result.delivered) events.orderDelivered(req.io, result.order); else events.orderUpdated(req.io, result.order);
+  res.json(result);
 }));
 
 router.patch('/:id/close', access.floor, feature.of('waiter'), handle((req, res) => {

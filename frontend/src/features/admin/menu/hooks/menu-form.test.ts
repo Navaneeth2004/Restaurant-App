@@ -1,11 +1,13 @@
 import { buildMenuFormData, MenuFormValues, validateMenuForm } from './menu-form';
 
-const base: MenuFormValues = { name: ' Wings ', description: '', price: '0', categoryId: '2', available: true, image: null };
+const base: MenuFormValues = { name: ' Wings ', description: '', price: '0', categoryId: '2', available: true, kitchenId: '', image: null };
 
 test('a price of 0 is valid and is sent as "0" (not as an empty string)', () => {
   expect(validateMenuForm(base)).toBeNull();
   expect(buildMenuFormData(base).get('price')).toBe('0');
   expect(buildMenuFormData(base).get('name')).toBe('Wings');
+  expect(buildMenuFormData(base).get('kitchen_id')).toBe('');
+  expect(buildMenuFormData({ ...base, kitchenId: '3' }).get('kitchen_id')).toBe('3');
 });
 test('validation messages', () => {
   expect(validateMenuForm({ ...base, name: ' ' })).toMatch(/name/);

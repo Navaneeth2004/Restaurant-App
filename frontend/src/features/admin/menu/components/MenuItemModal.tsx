@@ -6,14 +6,17 @@ import Toggle from 'components/ui/base/Toggle';
 import { API_ORIGIN } from 'config/env';
 import { useObjectUrl } from 'hooks/browser/useObjectUrl';
 import type { Category, MenuItem } from 'types/restaurant/catalog';
+import type { Kitchen } from 'types/restaurant/kitchens';
 import { buildMenuFormData, MenuFormValues, validateMenuForm } from '../hooks/menu-form';
 
-interface Props { item?: MenuItem; categories: ReadonlyArray<Category>; busy: boolean; onSave: (fd: FormData) => void; onClose: () => void }
+const NO_KITCHENS: ReadonlyArray<Kitchen> = [];
 
-export default function MenuItemModal({ item, categories, busy, onSave, onClose }: Props) {
+interface Props { item?: MenuItem; categories: ReadonlyArray<Category>; kitchens?: ReadonlyArray<Kitchen>; busy: boolean; onSave: (fd: FormData) => void; onClose: () => void }
+
+export default function MenuItemModal({ item, categories, kitchens = NO_KITCHENS, busy, onSave, onClose }: Props) {
   const [v, setV] = useState<MenuFormValues>(() => ({
     name: item?.name ?? '', description: item?.description ?? '', price: item ? String(item.price) : '',
-    categoryId: String(item?.category_id ?? categories[0]?.id ?? ''), available: item ? Boolean(item.available) : true, image: null,
+    categoryId: String(item?.category_id ?? categories[0]?.id ?? ''), available: item ? Boolean(item.available) : true, kitchenId: item?.kitchen_id ? String(item.kitchen_id) : '', image: null,
   }));
   const [problem, setProblem] = useState<string | null>(null);
   const picked = useObjectUrl(v.image);
@@ -35,6 +38,13 @@ export default function MenuItemModal({ item, categories, busy, onSave, onClose 
               <div><label className="label" htmlFor="mi-cat">Category</label>
                 <select id="mi-cat" className="input" value={v.categoryId} onChange={e => set('categoryId', e.target.value)}>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
             </div>
+            {kitchens.length > 0 && (
+              <div><label className="label" htmlFor="mi-kitchen">Kitchen</label>
+                <select id="mi-kitchen" className="input" value={v.kitchenId} onChange={e => set('kitchenId', e.target.value)}>
+                  <option value="">Main kitchen (default)</option>
+                  {kitchens.map(k => <option key={k.id} value={k.id}>{k.name}</option>)}
+                </select></div>
+            )}
             <div className="flex items-center gap-2.5"><Toggle enabled={v.available} label="Available to order" onChange={() => set('available', !v.available)} /><span className="text-sm text-zinc-300">Available to order</span></div>
           </div>
           <div>

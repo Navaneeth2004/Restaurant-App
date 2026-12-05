@@ -53,6 +53,7 @@ const deleteCentral = (id) => central.transaction(() => {
   central.prepare('DELETE FROM announcement_reads WHERE restaurant_id = ?').run(id);
   central.prepare('DELETE FROM poll_votes WHERE restaurant_id = ?').run(id);
   central.prepare('DELETE FROM announcement_targets WHERE target = ?').run(`rest:${id}`);
+  central.prepare('DELETE FROM bill_style_rules WHERE target = ?').run(`rest:${id}`);
   central.prepare('DELETE FROM announcements WHERE automatic = 1 AND id NOT IN (SELECT announcement_id FROM announcement_targets)').run();
   central.prepare('DELETE FROM restaurants WHERE id = ?').run(id);
 })();

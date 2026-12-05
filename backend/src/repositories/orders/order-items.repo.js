@@ -5,14 +5,21 @@ const forOrder = (orderId) => db.prepare('SELECT * FROM order_items WHERE order_
 const find = (orderId, menuItemId, note) =>
   db.prepare('SELECT id FROM order_items WHERE order_id = ? AND menu_item_id = ? AND note = ?').get(orderId, menuItemId, note);
 const byIdInOrder = (id, orderId) => db.prepare('SELECT * FROM order_items WHERE id = ? AND order_id = ?').get(id, orderId);
-const addQuantity = (id, qty) => db.prepare('UPDATE order_items SET quantity = quantity + ? WHERE id = ?').run(qty, id);
+/** More of an item reopens it for its kitchen (it is no longer "ready"). */
+const addQuantity = (id, qty) => db.prepare('UPDATE order_items SET quantity = quantity + ?, ready_at = NULL WHERE id = ?').run(qty, id);
 const insert = (orderId, it) =>
-  db.prepare('INSERT INTO order_items (order_id, menu_item_id, name, price, quantity, note) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(orderId, it.menu_item_id, it.name, it.price, it.quantity, it.note || '');
+  db.prepare('INSERT INTO order_items (order_id, menu_item_id, name, price, quantity, note, kitchen_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(orderId, it.menu_item_id, it.name, it.price, it.quantity, it.note || '', it.kitchen_id ?? null);
 const remove = (id) => db.prepare('DELETE FROM order_items WHERE id = ?').run(id);
 const removeForOrder = (orderId) => db.prepare('DELETE FROM order_items WHERE order_id = ?').run(orderId);
 const countForOrder = (orderId) => db.prepare('SELECT COUNT(*) AS c FROM order_items WHERE order_id = ?').get(orderId).c;
 const removeAll = () => db.prepare('DELETE FROM order_items').run();
+
+/** A kitchen marks its not-yet-ready items of one order ready (items without a kitchen belong to the main kitchen). */
+const markKitchenReady = (orderId, kitchenId, isMain, at) => db.prepare(
+  'UPDATE order_items SET ready_at = ? WHERE order_id = ? AND ready_at IS NULL AND (kitchen_id = ? OR (kitchen_id IS NULL AND ? = 1))')
+  .run(at, orderId, kitchenId, isMain ? 1 : 0);
+const countNotReady = (orderId) => db.prepare('SELECT COUNT(*) AS c FROM order_items WHERE order_id = ? AND ready_at IS NULL').get(orderId).c;
 
 /** Items of many orders in ONE query, grouped by order id (replaces per-order lookups). */
 function forOrders(orderIds) {
@@ -36,5 +43,5 @@ const totalQuantity = (orderIds) => !orderIds.length ? 0 : (db.prepare(
 
 module.exports = {
   forOrder, find, byIdInOrder, addQuantity, insert, remove, removeForOrder, countForOrder, removeAll,
-  forOrders, attachTo, totalQuantity,
+  forOrders, attachTo, totalQuantity, markKitchenReady, countNotReady,
 };

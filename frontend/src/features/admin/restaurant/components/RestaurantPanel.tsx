@@ -8,11 +8,15 @@ import IdentitySection from './sections/IdentitySection';
 import LockSettings from './sections/LockSettings';
 import OverdueSection from './sections/OverdueSection';
 import TaxSection from './sections/TaxSection';
+import { FEATURE } from 'state/features/feature-keys';
+import { useFeatures } from 'state/features/useFeatures';
+import BillStylesSection from '../../billstyles/components/BillStylesSection';
 import PlansScreen from './subscription/PlansScreen';
 import SubscriptionCard from './subscription/SubscriptionCard';
 
 export default function RestaurantPanel() {
   const s = useSettingsForm();
+  const { isOn } = useFeatures();
   const [plans, setPlans] = useState(false);
   if (plans) return <PlansScreen onBack={() => setPlans(false)} />;
   return (
@@ -23,6 +27,7 @@ export default function RestaurantPanel() {
         <GstSection s={s} />
         <BrandSection s={s} />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5"><SubscriptionCard onPlans={() => setPlans(true)} /><OverdueSection s={s} /></div>
+        {isOn(FEATURE.billStyles) && <BillStylesSection />}
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 py-3 border-t border-surface-border">
           <button type="submit" className="btn btn-brand w-full sm:w-auto px-6 py-2.5 text-sm font-semibold" disabled={s.busy || !s.dirty || s.problem !== null}>
             {s.busy ? <><Spinner />Saving…</> : 'Save Settings'}

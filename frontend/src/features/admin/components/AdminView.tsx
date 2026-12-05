@@ -11,6 +11,7 @@ const Menu = lazy(() => import('../menu/components/MenuSection'));
 const Categories = lazy(() => import('../categories/components/CategoriesPanel'));
 const Staff = lazy(() => import('../staff/components/StaffPanel'));
 const Devices = lazy(() => import('../devices/components/DevicesPanel'));
+const Kitchens = lazy(() => import('../kitchens/components/KitchensPanel'));
 
 const TABS = [
   { key: 'floor', label: 'Floor', feature: FEATURE.adminFloor, Component: Floor },
@@ -18,6 +19,7 @@ const TABS = [
   { key: 'tables', label: 'Tables', feature: FEATURE.adminTables, Component: Tables },
   { key: 'menu', label: 'Menu Items', feature: FEATURE.adminMenu, Component: Menu },
   { key: 'categories', label: 'Categories', feature: FEATURE.adminCategories, Component: Categories },
+  { key: 'kitchens', label: 'Kitchens', feature: FEATURE.adminKitchens, Component: Kitchens },
   { key: 'staff', label: 'Staff', feature: FEATURE.adminStaff, Component: Staff },
   { key: 'devices', label: 'Devices', feature: FEATURE.adminDevices, Component: Devices },
 ];

@@ -4,16 +4,17 @@ import ThemeToggle from 'components/ui/base/ThemeToggle';
 import AuditTab from '../audit/AuditTab';
 import SubscriptionsTab from '../access/components/SubscriptionsTab';
 import SwitchesTab from '../access/components/SwitchesTab';
+import BillStylesTab from '../billstyles/components/BillStylesTab';
 import NotificationsTab from '../notifications/components/NotificationsTab';
 import OverviewTab from '../overview/OverviewTab';
 import RestaurantsTab from '../restaurants/components/RestaurantsTab';
 import TicketsTab from '../tickets/components/TicketsTab';
 import TransferTab from '../transfer/components/TransferTab';
 
-type Tab = 'overview' | 'restaurants' | 'subscriptions' | 'switches' | 'notifications' | 'tickets' | 'export' | 'audit';
+type Tab = 'overview' | 'restaurants' | 'subscriptions' | 'switches' | 'notifications' | 'billstyles' | 'tickets' | 'export' | 'audit';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'overview', label: 'Overview' }, { key: 'restaurants', label: 'Restaurants' }, { key: 'subscriptions', label: 'Subscriptions' },
-  { key: 'switches', label: 'Screen switches' }, { key: 'notifications', label: 'Notifications' }, { key: 'tickets', label: 'Tickets' },
+  { key: 'switches', label: 'Screen switches' }, { key: 'notifications', label: 'Notifications' }, { key: 'billstyles', label: 'Bill styles' }, { key: 'tickets', label: 'Tickets' },
   { key: 'export', label: 'Export' }, { key: 'audit', label: 'Audit log' },
 ];
 
@@ -50,6 +51,7 @@ export default function RootShell({ email, onLogout }: { email: string; onLogout
         {tab === 'subscriptions' && <SubscriptionsTab />}
         {tab === 'switches' && <SwitchesTab />}
         {tab === 'notifications' && <NotificationsTab />}
+        {tab === 'billstyles' && <BillStylesTab />}
         {tab === 'tickets' && <TicketsTab restaurantId={ticketRestaurant} onClearRestaurant={() => setTicketRestaurant('')} onOpenRestaurant={openRestaurantTab} />}
         {tab === 'export' && <TransferTab />}
         {tab === 'audit' && <AuditTab />}

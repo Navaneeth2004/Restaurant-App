@@ -50,7 +50,7 @@ export default function CloseModal({ onClose }: { onClose: () => void }) {
             <div><label className="label" htmlFor="ca-code">Email code</label>
               <div className="flex gap-2">
                 <input id="ca-code" className="input font-mono tracking-widest" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e => setCode(digitsOnly(e.target.value, 6))} />
-                <button type="button" className="btn btn-sm flex-shrink-0" disabled={c.sending} onClick={() => { void c.sendCode(); }}>{c.sending ? <Spinner /> : c.sentTo ? 'Send again' : 'Email me a code'}</button>
+                <button type="button" className="btn btn-sm flex-shrink-0" disabled={c.sending || c.wait > 0} onClick={() => { void c.sendCode(); }}>{c.sending ? <Spinner /> : c.wait > 0 ? `Send again in ${c.wait}s` : c.sentTo ? 'Send again' : 'Email me a code'}</button>
               </div>
               {c.sentTo && <p role="status" className="text-emerald-400 text-[11px] mt-1">Code sent to {c.sentTo}.</p>}
             </div>

@@ -29,7 +29,7 @@
   }
   html[data-theme] body .bill-print-area { background: #fff !important; }
 
-  html[data-theme] body .bill-print-area .bill-header { display: block !important; text-align: center !important; padding: 1mm 0 2mm !important; border-bottom: 1px dashed #000 !important; }
+  html[data-theme] body .bill-print-area .bill-header { display: block !important; text-align: var(--bill-head-align, center) !important; padding: 1mm 0 2mm !important; border-bottom: var(--bill-line-w, 1px) var(--bill-line, dashed) #000 !important; }
   html[data-theme] body .bill-print-area .bill-name { font-size: calc(var(--bill-fs) + 5px) !important; }
   html[data-theme] body .bill-print-area .bill-logo { display: block !important; margin: 0 auto 2mm !important; width: 64px !important; height: 64px !important; border-radius: 0 !important; object-fit: contain !important; filter: grayscale(1) contrast(2) !important; }
   html[data-theme] body .bill-print-area .bill-header-pill { display: block !important; margin-top: 2mm !important; padding: 1px 0 !important; border: none !important; border-radius: 0 !important; text-align: center !important; }
@@ -43,10 +43,10 @@
   html[data-theme] body .bill-print-area th:nth-child(2), html[data-theme] body .bill-print-area td:nth-child(2) { text-align: left !important; }
   html[data-theme] body .bill-print-area th:nth-child(3), html[data-theme] body .bill-print-area td:nth-child(3) { text-align: center !important; }
   html[data-theme] body .bill-print-area th:nth-child(4), html[data-theme] body .bill-print-area td:nth-child(4) { text-align: right !important; }
-  html[data-theme] body .bill-print-area thead tr { border-top: 1px dashed #000 !important; border-bottom: 1px dashed #000 !important; padding: 2px 0 !important; margin-top: 2mm !important; }
+  html[data-theme] body .bill-print-area thead tr { border-top: var(--bill-line-w, 1px) var(--bill-line, dashed) #000 !important; border-bottom: var(--bill-line-w, 1px) var(--bill-line, dashed) #000 !important; padding: 2px 0 !important; margin-top: 2mm !important; }
   html[data-theme] body .bill-print-area tbody tr { padding: 3px 0 !important; }
 
-  html[data-theme] body .bill-print-area .bill-totals { border-top: 1px dashed #000 !important; margin-top: 2px !important; padding-top: 3px !important; }
+  html[data-theme] body .bill-print-area .bill-totals { border-top: var(--bill-line-w, 1px) var(--bill-line, dashed) #000 !important; margin-top: 2px !important; padding-top: 3px !important; }
   html[data-theme] body .bill-print-area .bill-grand { border: 2px solid #000 !important; border-radius: 0 !important; padding: 3px 4px !important; margin-top: 4px !important; font-size: calc(var(--bill-fs) + 4px) !important; }
-  html[data-theme] body .bill-print-area .bill-footer-text { text-align: center !important; border-top: 1px dashed #000 !important; }
+  html[data-theme] body .bill-print-area .bill-footer-text { text-align: center !important; border-top: var(--bill-line-w, 1px) var(--bill-line, dashed) #000 !important; }
 }

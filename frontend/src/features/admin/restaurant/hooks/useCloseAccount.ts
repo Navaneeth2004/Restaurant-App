@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import { closeAccount, sendCloseCode } from 'api/access/account.api';
 import { revenueReport } from 'api/office/export.api';
-import { errorMessage } from 'api/errors';
+import { errorMessage, isApiError } from 'api/errors';
 import { WINDOW_EVENTS } from 'config/events';
 import { visitsCsv } from 'features/export/hooks/revenue/revenue-csv';
 import { useBackupDownload } from 'features/backup/hooks/useBackup';
 import { useBusy } from 'hooks/async/useBusy';
+import { useCountdown } from 'hooks/time/useCountdown';
 import { downloadBlob } from 'lib/browser/download';
 import { todayStr } from 'lib/format/local-time';
 import { addDays } from 'lib/reports/revenue-insights';
 import { useSettings } from 'state/settings/useSettings';
 import { useToast } from 'state/toast/useToast';
 import { CLOSED_MESSAGE } from './close-account';
+
+/** Mirror of the server's OTP_RESEND_MS: one code per minute (asking sooner is refused with 429). */
+const RESEND_MS = 60_000;
 
 /**
  * Closing the account: first the chance to keep a copy (backup, last 12 months of sales; the screen asks for the admin PIN
@@ -26,6 +30,9 @@ export function useCloseAccount() {
   const [sending, runSend] = useBusy();
   const [sentTo, setSentTo] = useState('');
   const [error, setError] = useState('');
+  const [resendAt, setResendAt] = useState<string | null>(null);
+  const wait = useCountdown(resendAt);
+  const holdResend = (ms: number): void => setResendAt(new Date(Date.now() + ms).toISOString());
 
   const downloadBackup = (): Promise<boolean> => backup.download();
 
@@ -39,11 +46,14 @@ export function useCloseAccount() {
     } catch (e) { toast(errorMessage(e, 'Could not create the file'), 'error'); }
   });
 
-  /** Mails the code to the OWNER's email (one per minute). */
+  /** Mails the code to the OWNER's email. The button waits out the server's one-minute gap instead of provoking a 429. */
   const sendCode = (): Promise<void | undefined> => runSend(async () => {
     setError('');
-    try { setSentTo((await sendCloseCode()).email); }
-    catch (e) { setError(errorMessage(e, 'Could not send the code.')); }
+    try { setSentTo((await sendCloseCode()).email); holdResend(RESEND_MS); }
+    catch (e) {
+      if (isApiError(e) && e.retryAfter) holdResend(e.retryAfter * 1000);
+      setError(errorMessage(e, 'Could not send the code.'));
+    }
   });
 
   /** On success the device is told it lost its restaurant, so the app returns to the connect screen with the closed text. */
@@ -55,5 +65,5 @@ export function useCloseAccount() {
     } catch (e) { setError(errorMessage(e, 'Could not close the account.')); }
   });
 
-  return { downloadBackup, downloadRevenue, backupBusy: backup.busy, exporting, closing, sending, sentTo, error, sendCode, close };
+  return { downloadBackup, downloadRevenue, backupBusy: backup.busy, exporting, closing, sending, sentTo, wait, error, sendCode, close };
 }

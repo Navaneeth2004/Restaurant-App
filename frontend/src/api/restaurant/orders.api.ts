@@ -14,6 +14,9 @@ export const directBill = (tableId: string, items: ReadonlyArray<NewOrderItem>, 
   request<Order>('/orders/direct-bill', { method: 'POST', json: { table_id: tableId, items, request_id: requestId } });
 
 export const deliverOrder = (id: string) => request<Order>(`/orders/${oid(id)}/deliver`, { method: 'PATCH' });
+/** One kitchen's part of the order is ready; `delivered` is true once every kitchen has said so. */
+export const markOrderReady = (id: string, kitchenId: number) =>
+  request<{ order: Order; delivered: boolean }>(`/orders/${oid(id)}/ready`, { method: 'PATCH', json: { kitchen_id: kitchenId } });
 export const cancelOrderItem = (orderId: string, itemId: number) =>
   request<void>(`/orders/${oid(orderId)}/cancel-item`, { method: 'PATCH', json: { item_id: itemId } });
 export const cancelOrder = (orderId: string) => request<void>(`/orders/${oid(orderId)}/cancel`, { method: 'PATCH' });

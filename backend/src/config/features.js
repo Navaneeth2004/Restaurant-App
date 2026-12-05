@@ -15,6 +15,7 @@ const FEATURES = [
   { key: 'admin.tables', label: 'Tables', group: 'Admin' },
   { key: 'admin.menu', label: 'Menu items', group: 'Admin' },
   { key: 'admin.categories', label: 'Categories', group: 'Admin' },
+  { key: 'admin.kitchens', label: 'Kitchens', group: 'Admin' },
   { key: 'admin.staff', label: 'Staff accounts', group: 'Admin' },
   { key: 'admin.devices', label: 'Devices and pairing codes', group: 'Admin' },
 
@@ -37,6 +38,7 @@ const FEATURES = [
   { key: 'menu.transfer', label: 'Menu import and export', group: 'Capabilities' },
   { key: 'orders.payment_edit', label: 'Edit payment of closed bills', group: 'Capabilities' },
   { key: 'orders.delete_records', label: 'Delete closed visits from history', group: 'Capabilities' },
+  { key: 'bills.styles', label: 'Custom bill styles', group: 'Capabilities' },
 ];
 
 const KEYS = new Set(FEATURES.map(f => f.key));

@@ -5,6 +5,7 @@ const { clip, toInt, isNum, reorderRows } = require('../../lib/input');
 const { round2 } = require('../../lib/money');
 const menu = require('../../repositories/catalog/menu.repo');
 const categories = require('../../repositories/catalog/categories.repo');
+const kitchens = require('../../repositories/catalog/kitchens.repo');
 const files = require('../files/paths');
 
 const MAX_PRICE = 1000000;
@@ -19,6 +20,14 @@ function parsePrice(value) {
   return round2(price);
 }
 
+/** null (or empty) = no kitchen of its own, i.e. the main kitchen. */
+function parseKitchen(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const id = toInt(value);
+  if (id === null || !kitchens.byId(id)) fail(400, 'Kitchen not found');
+  return id;
+}
+
 /** @param file multer file (or undefined) */
 function create(rid, body, file) {
   const discard = () => { if (file) files.removeUpload(rid, file.filename); };
@@ -31,6 +40,7 @@ function create(rid, body, file) {
     const id = menu.insert({
       name: clip(name, 80), description: clip(description, 500), price: parsePrice(price), categoryId,
       imagePath: file ? files.publicUrl(rid, file.filename) : null, sortOrder: menu.maxSort(categoryId) + 1,
+      kitchenId: parseKitchen(body.kitchen_id),
     });
     return menu.withCategory(id);
   } catch (e) { discard(); throw e; }
@@ -47,6 +57,7 @@ function update(rid, id, body, file) {
     const categoryId = category_id ? toInt(category_id) : null;
     if (categoryId !== null && !categories.byId(categoryId)) fail(400, 'Category not found');
     const newPrice = price !== undefined && price !== '' ? parsePrice(price) : null;
+    const kitchenId = body.kitchen_id === undefined ? existing.kitchen_id : parseKitchen(body.kitchen_id);
 
     if (file) {
       if (existing.image_path) files.removeUpload(rid, existing.image_path);
@@ -55,7 +66,7 @@ function update(rid, id, body, file) {
     menu.update(id, {
       name: name ? clip(name, 80) : null,
       description: description === undefined ? null : clip(description, 500),
-      price: newPrice, categoryId, imagePath,
+      price: newPrice, categoryId, imagePath, kitchenId,
       available: available !== undefined ? (available === 'true' || available === true ? 1 : 0) : null,
     });
     return menu.withCategory(id);

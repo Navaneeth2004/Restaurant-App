@@ -8,6 +8,7 @@ const LIMIT_KEYS = {
   max_devices: { label: 'Max linked devices' },
   max_staff:   { label: 'Max staff accounts' },
   max_tables:  { label: 'Max tables' },
+  max_kitchens: { label: 'Max kitchens' },
 };
 
 module.exports = { LIMIT_KEYS };

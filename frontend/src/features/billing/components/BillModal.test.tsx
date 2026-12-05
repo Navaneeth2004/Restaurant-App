@@ -5,6 +5,7 @@ import type { Table } from 'types/restaurant/tables';
 import BillModal from './BillModal';
 
 jest.mock('api/restaurant/orders.api', () => ({ closeOrder: jest.fn() }));
+jest.mock('api/restaurant/billstyles.api', () => ({ getCurrentBillStyle: jest.fn() }));
 const mockClose = closeOrder as jest.Mock;
 
 const table: Table = { id: '3', label: 'Table 3', seats: 4, status: 'waiting_bill', occupied_since: null };

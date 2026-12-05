@@ -1,13 +1,17 @@
 import { formatMoney } from 'lib/format/money';
+import { STANDARD_LABELS } from 'lib/billing/bill-style';
 import type { MergedItem } from 'lib/orders/order-items';
 import type { BillTotals } from 'lib/orders/bill';
+import type { BillLabels } from 'types/core/bill-style';
 
 interface Props {
   items: ReadonlyArray<MergedItem>; totals: BillTotals; sym: string; taxPercent: number; footer?: string;
   customerGstin?: string; customerName?: string; customerPhone?: string;
+  /** Column and total wording (a bill style can change the words, never the amounts). */
+  labels?: BillLabels;
 }
 
-export default function BillItems({ items, totals, sym, taxPercent, footer, customerGstin, customerName, customerPhone }: Props) {
+export default function BillItems({ items, totals, sym, taxPercent, footer, customerGstin, customerName, customerPhone, labels = STANDARD_LABELS }: Props) {
   return (
     <div className="bill-items-area">
       {customerGstin && (
@@ -18,7 +22,7 @@ export default function BillItems({ items, totals, sym, taxPercent, footer, cust
         </div>
       )}
       <table className="bill-table">
-        <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
+        <thead><tr><th>{labels.item}</th><th>{labels.qty}</th><th>{labels.price}</th><th>{labels.total}</th></tr></thead>
         <tbody>
           {items.map(it => (
             <tr key={`${it.name}|${it.note}|${it.price}`}>
@@ -31,12 +35,12 @@ export default function BillItems({ items, totals, sym, taxPercent, footer, cust
         </tbody>
       </table>
       <div className="bill-totals">
-        <div className="bill-line"><span>Subtotal</span><span>{formatMoney(totals.subtotal, sym)}</span></div>
+        <div className="bill-line"><span>{labels.subtotal}</span><span>{formatMoney(totals.subtotal, sym)}</span></div>
         <div className="bill-line">
-          <span>GST ({taxPercent}%){customerGstin && <span style={{ fontSize: 10, color: '#9ca3af', marginLeft: 4 }}>CGST {taxPercent / 2}% + SGST {taxPercent / 2}%</span>}</span>
+          <span>{labels.tax} ({taxPercent}%){customerGstin && <span style={{ fontSize: 10, color: '#9ca3af', marginLeft: 4 }}>CGST {taxPercent / 2}% + SGST {taxPercent / 2}%</span>}</span>
           <span>{formatMoney(totals.tax, sym)}</span>
         </div>
-        <div className="bill-grand"><span>Total</span><span>{formatMoney(totals.total, sym)}</span></div>
+        <div className="bill-grand"><span>{labels.grand}</span><span>{formatMoney(totals.total, sym)}</span></div>
       </div>
       {footer && <p className="bill-footer-text">{footer}</p>}
       {customerGstin && <p className="bill-footer-text" style={{ border: 'none', marginTop: 0, fontSize: 9 }}>Tax Invoice issued under GST · SAC applicable</p>}

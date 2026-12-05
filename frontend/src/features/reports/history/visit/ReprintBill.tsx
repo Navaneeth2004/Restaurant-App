@@ -5,6 +5,7 @@ import BillItems from 'features/billing/components/BillItems';
 import { tableDisplayLabel } from 'lib/input/ids';
 import { formatDate, formatTime } from 'lib/format/local-time';
 import type { Visit } from 'lib/orders/visits';
+import { useBillLook } from 'features/billing/hooks/useBillLook';
 import { useSettings } from 'state/settings/useSettings';
 
 /**
@@ -13,13 +14,14 @@ import { useSettings } from 'state/settings/useSettings';
  */
 export default function ReprintBill({ visit: v, onClose }: { visit: Visit; onClose: () => void }) {
   const s = useSettings();
+  const look = useBillLook();
   const sym = s.currency_symbol || '₹';
   return (
     <Modal title="Bill" className="max-w-sm bill-sheet bill-print-area" padded={false} onClose={onClose} z={70}>
-      <BillHeader name={s.restaurant_name} address={s.address} phone={s.phone} logoUrl={s.logo_url} tableLabel={tableDisplayLabel(v.tableId)}
+      <BillHeader name={s.restaurant_name} address={s.address} phone={s.phone} logoUrl={look.showLogo ? s.logo_url : undefined} tableLabel={tableDisplayLabel(v.tableId)}
         dateStr={formatDate(v.startedAt, { day: '2-digit', month: 'short', year: 'numeric' })} timeStr={formatTime(v.startedAt)} />
       <div className="bill-body bill-items-wrapper">
-        <BillItems items={v.items} totals={{ subtotal: v.subtotal, tax: v.tax, total: v.total }} sym={sym} taxPercent={v.rate} footer={s.bill_footer}
+        <BillItems items={v.items} totals={{ subtotal: v.subtotal, tax: v.tax, total: v.total }} sym={sym} taxPercent={v.rate} footer={s.bill_footer} labels={look.labels}
           customerGstin={v.customerGstin ?? undefined} customerName={v.customerName ?? undefined} customerPhone={v.customerPhone ?? undefined} />
       </div>
       <div className="bill-footer no-print">
@@ -27,7 +29,7 @@ export default function ReprintBill({ visit: v, onClose }: { visit: Visit; onClo
           <button type="button" className="bill-btn" onClick={() => window.print()}><Icon name="printer" className="w-4 h-4" />Print Bill</button>
           <button type="button" className="bill-btn" onClick={onClose}>Close</button>
         </div>
-        <p style={{ textAlign: 'center', fontSize: 10, color: '#aaa', margin: '6px 0 0' }}>For thermal printer: set paper size to <strong>58mm</strong></p>
+        <p style={{ textAlign: 'center', fontSize: 10, color: '#aaa', margin: '6px 0 0' }}>For thermal printer: set paper size to <strong>{look.paper}</strong></p>
       </div>
     </Modal>
   );

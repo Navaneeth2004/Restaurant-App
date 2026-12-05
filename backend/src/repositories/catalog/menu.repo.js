@@ -14,15 +14,15 @@ const maxSort = (catId) => db.prepare('SELECT MAX(sort_order) AS m FROM menu_ite
 const existsByName = (name, catId) =>
   !!db.prepare('SELECT id FROM menu_items WHERE LOWER(name) = LOWER(?) AND category_id = ?').get(name, catId);
 
-const insert = ({ name, description, price, categoryId, imagePath, sortOrder, available = 1 }) =>
-  db.prepare('INSERT INTO menu_items (name, description, price, category_id, image_path, available, sort_order) VALUES (?,?,?,?,?,?,?)')
-    .run(name, description, price, categoryId, imagePath, available, sortOrder).lastInsertRowid;
+const insert = ({ name, description, price, categoryId, imagePath, sortOrder, available = 1, kitchenId = null }) =>
+  db.prepare('INSERT INTO menu_items (name, description, price, category_id, image_path, available, sort_order, kitchen_id) VALUES (?,?,?,?,?,?,?,?)')
+    .run(name, description, price, categoryId, imagePath, available, sortOrder, kitchenId).lastInsertRowid;
 
 const update = (id, f) => db.prepare(`
   UPDATE menu_items SET
     name = COALESCE(?, name), description = COALESCE(?, description), price = COALESCE(?, price),
-    category_id = COALESCE(?, category_id), image_path = ?, available = COALESCE(?, available)
-  WHERE id = ?`).run(f.name, f.description, f.price, f.categoryId, f.imagePath, f.available, id);
+    category_id = COALESCE(?, category_id), image_path = ?, available = COALESCE(?, available), kitchen_id = ?
+  WHERE id = ?`).run(f.name, f.description, f.price, f.categoryId, f.imagePath, f.available, f.kitchenId, id);
 
 const reorder = (rows) => {
   const stmt = db.prepare('UPDATE menu_items SET sort_order = ? WHERE id = ?');

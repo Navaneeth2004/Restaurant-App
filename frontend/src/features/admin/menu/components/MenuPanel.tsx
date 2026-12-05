@@ -32,7 +32,7 @@ export default function MenuPanel() {
   return (
     <div>
       {confirm.dialog && <ConfirmDialog {...confirm.dialog} />}
-      {dialog && <MenuItemModal item={dialog.item} categories={m.categories} busy={m.busy} onClose={() => setDialog(null)}
+      {dialog && <MenuItemModal item={dialog.item} categories={m.categories} kitchens={m.kitchens} busy={m.busy} onClose={() => setDialog(null)}
         onSave={fd => { void m.save(fd, dialog.item?.id).then(ok => { if (ok) setDialog(null); }); }} />}
       <div className="mb-5">
         <div className="flex items-center justify-between mb-3">

@@ -8,7 +8,7 @@ import { useToastAction } from 'hooks/async/useToastAction';
 interface Props { onClose: () => void; onDone: () => void }
 const RED = 'btn flex-1 bg-red-500/15 border-red-500/30 text-red-400 hover:bg-red-500/25';
 const DELETED = ['All orders and order history', 'Photos and the logo', 'All menu items and categories', 'All tables (the 8 default tables come back)', 'Settings: tax %, GST details, brand colour, currency, admin lock'];
-const KEPT = ['Staff accounts and PINs', 'The restaurant name', 'Linked devices'];
+const KEPT = ['Staff accounts and PINs', 'The restaurant name', 'Linked devices', 'Kitchens (menu items lose their kitchen)'];
 
 /** Three deliberate steps: understand → confirm a backup exists → type the phrase. */
 export default function FactoryResetModal({ onClose, onDone }: Props) {

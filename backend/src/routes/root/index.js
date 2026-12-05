@@ -11,5 +11,6 @@ router.use(require('./actions'));
 router.use(require('./tickets'));
 router.use(require('./transfer'));
 router.use(require('./notifications'));
+router.use(require('./bill-styles'));
 
 module.exports = router;

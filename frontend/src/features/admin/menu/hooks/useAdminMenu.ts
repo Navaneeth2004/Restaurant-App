@@ -1,28 +1,35 @@
 import { useCallback, useMemo, useState } from 'react';
 import { createMenuItem, deleteMenuItem, listCategories, listMenu, reorderMenu, updateMenuItem } from 'api/restaurant/catalog.api';
+import { listKitchens } from 'api/restaurant/kitchens.api';
 import { EVENTS } from 'config/events';
 import { useAsync } from 'hooks/async/useAsync';
 import { useToastAction } from 'hooks/async/useToastAction';
 import { useRefetchOnReconnect } from 'realtime/useRefetchOnReconnect';
 import { useSocketEvent } from 'realtime/useSocketEvent';
 import type { Category, MenuItem } from 'types/restaurant/catalog';
+import type { Kitchen } from 'types/restaurant/kitchens';
 import { useReorderable } from '../../hooks/useReorderable';
 
 const NO_ITEMS: MenuItem[] = [];
 const NO_CATS: Category[] = [];
+const NO_KITCHENS: Kitchen[] = [];
 
 export function useAdminMenu() {
   const loadItems = useCallback((s: AbortSignal) => listMenu(s), []);
   const loadCats = useCallback((s: AbortSignal) => listCategories(s), []);
+  const loadKitchens = useCallback((s: AbortSignal) => listKitchens(s), []);
   const items = useAsync(loadItems);
   const cats = useAsync(loadCats);
+  const kitchens = useAsync(loadKitchens);
   const { reload: reloadItems } = items;
   const { reload: reloadCats } = cats;
-  const reload = useCallback(() => { reloadItems(); reloadCats(); }, [reloadItems, reloadCats]);
+  const { reload: reloadKitchens } = kitchens;
+  const reload = useCallback(() => { reloadItems(); reloadCats(); reloadKitchens(); }, [reloadItems, reloadCats, reloadKitchens]);
 
   const order = useReorderable({ server: items.data ?? NO_ITEMS, reload });
   useSocketEvent(EVENTS.menuUpdated, order.onExternalChange);
   useSocketEvent(EVENTS.categoriesUpdated, order.onExternalChange);
+  useSocketEvent(EVENTS.kitchensUpdated, order.onExternalChange);
   useRefetchOnReconnect(reload);
 
   const [filter, setFilter] = useState<'all' | number>('all');
@@ -35,7 +42,7 @@ export function useAdminMenu() {
   };
 
   return {
-    items: order.items, shown, categories: cats.data ?? NO_CATS, filter, setFilter, busy, reload,
+    items: order.items, shown, categories: cats.data ?? NO_CATS, kitchens: kitchens.data ?? NO_KITCHENS, filter, setFilter, busy, reload,
     loading: items.loading && items.data === null, error: items.error ?? cats.error,
     /** Reorders the visible (filtered) items. sort_order = category_id*10000 + position (kept from the old app; flagged). */
     onReorder: (next: MenuItem[]) => {
