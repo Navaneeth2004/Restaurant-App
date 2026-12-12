@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { DEFAULT_BILL_SPEC } from 'lib/billing/bill-style';
+import { DEFAULT_BILL_SPEC } from 'lib/billing/bill-blocks';
 import type { AvailableBillStyle } from 'types/core/bill-style';
 import StyleCard from './StyleCard';
 

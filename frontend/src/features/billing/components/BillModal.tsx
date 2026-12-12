@@ -9,13 +9,14 @@ import { countQuantity, mergeItems } from 'lib/orders/order-items';
 import { useSettings } from 'state/settings/useSettings';
 import type { Order } from 'types/restaurant/orders';
 import type { Table } from 'types/restaurant/tables';
+import BillDocument from '../document/BillDocument';
+import { useBillLook } from '../hooks/useBillLook';
 import { useCloseBill } from '../hooks/useCloseBill';
 import { usePaymentForm } from '../hooks/usePaymentForm';
 import { buildPaymentInput } from '../payment-input';
 import BillHeader from './BillHeader';
 import BillItems from './BillItems';
 import BillWarnings, { Warning } from './BillWarnings';
-import { useBillLook } from '../hooks/useBillLook';
 import PaymentTab from './payment/PaymentTab';
 
 interface Props { orders: ReadonlyArray<Order>; table: Table; onClose: () => void; onClosed: () => void }
@@ -45,18 +46,28 @@ export default function BillModal({ orders, table, onClose, onClosed }: Props) {
   };
 
   const gstin = pay.form.customerGstin.trim();
+  const dateStr = formatDate(opened, { day: '2-digit', month: 'short', year: 'numeric' });
+  const timeStr = formatTime(opened);
   return (
     <>
       <Modal title="Bill" className="max-w-sm bill-sheet bill-print-area" padded={false} onClose={onClose}>
-        <BillHeader name={settings.restaurant_name} address={settings.address} phone={settings.phone} logoUrl={look.showLogo ? settings.logo_url : undefined}
-          tableLabel={table.label} dateStr={formatDate(opened, { day: '2-digit', month: 'short', year: 'numeric' })} timeStr={formatTime(opened)} />
+        {!look.spec && <BillHeader name={settings.restaurant_name} address={settings.address} phone={settings.phone} logoUrl={settings.logo_url}
+          tableLabel={table.label} dateStr={dateStr} timeStr={timeStr} />}
         <div className="bill-tabs no-print" role="tablist">
           <button type="button" role="tab" className="bill-tab" aria-selected={tab === 'bill'} onClick={() => setTab('bill')}>Bill</button>
           <button type="button" role="tab" className="bill-tab" aria-selected={tab === 'payment'} onClick={showPayment}>{visited ? 'Payment ✓' : 'Payment'}</button>
         </div>
         <div className="bill-body bill-items-wrapper" style={{ display: tab === 'bill' ? undefined : 'none' }}>
-          <BillItems items={items} totals={totals} sym={sym} taxPercent={taxPercent} footer={settings.bill_footer} labels={look.labels}
-            customerGstin={gstin || undefined} customerName={pay.form.customerName || undefined} customerPhone={pay.form.customerPhone || undefined} />
+          {look.spec ? (
+            <BillDocument spec={look.spec} data={{
+              name: settings.restaurant_name, address: settings.address, phone: settings.phone, logoUrl: settings.logo_url ?? '', footer: settings.bill_footer,
+              tableLabel: table.label, dateStr, timeStr, invoiceNo: null, customerName: pay.form.customerName, customerPhone: pay.form.customerPhone,
+              customerGstin: gstin, items, totals, sym, taxPercent,
+            }} />
+          ) : (
+            <BillItems items={items} totals={totals} sym={sym} taxPercent={taxPercent} footer={settings.bill_footer}
+              customerGstin={gstin || undefined} customerName={pay.form.customerName || undefined} customerPhone={pay.form.customerPhone || undefined} />
+          )}
         </div>
         {tab === 'payment' && (
           <div className="bill-body payment-tab-print-hide">

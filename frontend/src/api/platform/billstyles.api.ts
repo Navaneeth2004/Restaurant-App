@@ -9,3 +9,9 @@ export const updateBillStyle = (slug: string, body: BillStyleInput) =>
 export const deleteBillStyle = (slug: string) => request<{ success: boolean }>(`/root/bill-styles/${encodeURIComponent(slug)}`, { scope: 'root', method: 'DELETE' });
 export const setBillStyleRules = (slug: string, rules: StyleRule[]) =>
   request<BillStylesAdmin>(`/root/bill-styles/${encodeURIComponent(slug)}/rules`, { scope: 'root', method: 'PUT', json: { rules } });
+/** Uploads a picture (PNG, JPG, WebP or GIF, up to 4 MB) for a picture block. The server shrinks it to WebP and returns its id. */
+export const uploadBillAsset = (file: File) => {
+  const form = new FormData();
+  form.append('image', file);
+  return request<{ id: string }>('/root/bill-assets', { scope: 'root', method: 'POST', form });
+};

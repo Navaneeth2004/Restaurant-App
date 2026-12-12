@@ -2,11 +2,11 @@
 /** Root console: design bill styles and decide who gets them free. */
 const { fail } = require('../../lib/http');
 const { clip } = require('../../lib/input');
-const { parseJson } = require('../../lib/json');
 const repo = require('../../repositories/central/bill-styles.repo');
 const features = require('../../repositories/central/features.repo');
 const restaurants = require('../../repositories/central/restaurants.repo');
-const { cleanSpec } = require('./spec');
+const assets = require('./assets');
+const { cleanSpec, readSpec } = require('./spec');
 
 const SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,29}$/;
 const MAX_PRICE = 100000;
@@ -31,7 +31,7 @@ function list() {
   return {
     styles: repo.list().map(row => ({
       slug: row.slug, name: row.name, description: row.description, price: row.price, published: !!row.published,
-      spec: parseJson(row.spec_json, null), rules: rulesOf(all, row.slug),
+      spec: readSpec(row.spec_json), rules: rulesOf(all, row.slug),
     })),
     global_rules: rulesOf(all, '*'),
   };
@@ -51,12 +51,14 @@ function create(body) {
 function update(slug, body) {
   if (!repo.bySlug(slug)) fail(404, 'Bill style not found.');
   repo.update(slug, clean(body), new Date().toISOString());
+  assets.purgeUnused();
   return one(slug);
 }
 
 function remove(slug) {
   if (!repo.bySlug(slug)) fail(404, 'Bill style not found.');
   repo.remove(slug);
+  assets.purgeUnused();
 }
 
 function validTarget(target) {
