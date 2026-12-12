@@ -22,7 +22,7 @@ function submitOrder({ tableId, items, source = 'staff' }) {
     const active = orders.activeForTable(table.id);
     if (active) {
       for (const line of lines) {
-        const row = orderItems.find(active.id, line.menu_item_id, line.note);
+        const row = orderItems.find(active.id, line.menu_item_id, line.note, line.kitchen_id);
         if (row) orderItems.addQuantity(row.id, line.quantity);
         else orderItems.insert(active.id, line);
       }

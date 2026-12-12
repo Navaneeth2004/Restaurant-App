@@ -1,12 +1,18 @@
 import { formatMoney } from 'lib/format/money';
 import type { CartLine } from 'lib/orders/cart';
+import type { Kitchen } from 'types/restaurant/kitchens';
 
 interface Props {
   cart: ReadonlyArray<CartLine>; sym: string; heading: string;
+  /** With two or more kitchens each line can be sent to a kitchen other than its menu default. */
+  kitchens: ReadonlyArray<Kitchen>;
   onQty: (index: number, delta: number) => void; onNote: (index: number, note: string) => void;
+  onKitchen: (index: number, kitchenId: number | null) => void;
 }
 
-export default function CartList({ cart, sym, heading, onQty, onNote }: Props) {
+const FIELD = 'mt-1.5 w-full bg-surface-raised border border-surface-border rounded-lg px-2 py-1 text-[11px] text-zinc-300 outline-none focus:border-brand-500/50';
+
+export default function CartList({ cart, sym, heading, kitchens, onQty, onNote, onKitchen }: Props) {
   if (cart.length === 0) return null;
   const step = 'w-6 h-6 rounded-lg bg-surface-raised border border-surface-border text-zinc-400 hover:text-white flex items-center justify-center text-sm';
   return (
@@ -29,7 +35,14 @@ export default function CartList({ cart, sym, heading, onQty, onNote }: Props) {
             </div>
           </div>
           <input aria-label={`Note for ${item.name}`} placeholder="Note, e.g. no onions" value={item.note} onChange={e => onNote(idx, e.target.value)}
-            className="mt-1.5 w-full bg-surface-raised border border-surface-border rounded-lg px-2 py-1 text-[11px] text-zinc-300 placeholder-zinc-600 outline-none focus:border-brand-500/50" />
+            className={`${FIELD} placeholder-zinc-600`} />
+          {kitchens.length > 1 && (
+            <select aria-label={`Kitchen for ${item.name}`} className={FIELD} value={item.kitchen_id ?? ''}
+              onChange={e => onKitchen(idx, e.target.value === '' ? null : Number(e.target.value))}>
+              <option value="">Kitchen: menu default</option>
+              {kitchens.map(k => <option key={k.id} value={k.id}>Send to {k.name}</option>)}
+            </select>
+          )}
         </div>
       ))}
     </div>

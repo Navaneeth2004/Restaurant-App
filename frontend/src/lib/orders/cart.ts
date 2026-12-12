@@ -5,7 +5,7 @@ interface Addable { id: number; name: string; price: number }
 
 /** Adds one unit. A plain (note-less) line of the same item is incremented; otherwise a new line is appended. */
 export function addToCart(lines: ReadonlyArray<CartLine>, item: Addable): CartLine[] {
-  const i = lines.findIndex(l => l.menu_item_id === item.id && !l.note);
+  const i = lines.findIndex(l => l.menu_item_id === item.id && !l.note && !l.kitchen_id);
   if (i !== -1) return lines.map((l, idx) => (idx === i ? { ...l, quantity: l.quantity + 1 } : l));
   return [...lines, { menu_item_id: item.id, name: item.name, price: item.price, quantity: 1, note: '' }];
 }
@@ -16,6 +16,10 @@ export function changeQty(lines: ReadonlyArray<CartLine>, index: number, delta: 
     .map((l, idx) => (idx === index ? { ...l, quantity: l.quantity + delta } : l))
     .filter(l => l.quantity > 0);
 }
+
+/** Sends one line to a kitchen other than the menu's (null = back to the menu's kitchen). Such a line stays separate from the plain one. */
+export const setKitchen = (lines: ReadonlyArray<CartLine>, index: number, kitchenId: number | null): CartLine[] =>
+  lines.map((l, idx) => (idx === index ? { ...l, kitchen_id: kitchenId } : l));
 
 export const setNote = (lines: ReadonlyArray<CartLine>, index: number, note: string): CartLine[] =>
   lines.map((l, idx) => (idx === index ? { ...l, note } : l));

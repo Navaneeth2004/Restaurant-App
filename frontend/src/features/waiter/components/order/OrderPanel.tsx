@@ -1,4 +1,7 @@
 import Icon from 'components/ui/base/Icon';
+import { useKitchens } from 'features/kitchen/hooks/useKitchens';
+import { FEATURE } from 'state/features/feature-keys';
+import { useFeatures } from 'state/features/useFeatures';
 import { isParcelTable } from 'lib/input/ids';
 import { elapsedLabel, minutesSince } from 'lib/format/local-time';
 import Spinner from 'components/ui/feedback/Spinner';
@@ -19,6 +22,8 @@ function seatedTone(mins: number): string {
 
 export default function OrderPanel({ w }: { w: WaiterState }) {
   const sym = useSettings().currency_symbol || '₹';
+  const { anyOn } = useFeatures();
+  const kitchens = useKitchens(anyOn([FEATURE.kitchen, FEATURE.adminKitchens, FEATURE.adminMenu]));
   const { table, rounds, carts, actions, orders } = w;
   const hasCart = carts.cart.length > 0;
   const ready = !rounds.active && (rounds.kitchen.length > 0 || rounds.direct.length > 0);
@@ -52,7 +57,7 @@ export default function OrderPanel({ w }: { w: WaiterState }) {
         {orders.error && orders.orders.length === 0 ? <div className="p-3"><ErrorNotice error={orders.error} onRetry={orders.reload} fallback="Could not load this table's orders" /></div> : null}
         {orders.loading && orders.orders.length === 0 && !orders.error && <div className="flex justify-center py-6"><Spinner className="w-5 h-5 border-zinc-700 border-t-brand-500" /></div>}
         <OrderRounds rounds={rounds} sym={sym} hasCart={hasCart} onCancelItem={actions.cancelItem} onCancelRound={actions.cancelRound} />
-        <CartList cart={carts.cart} sym={sym} heading={heading} onQty={carts.changeQty} onNote={carts.setNote} />
+        <CartList cart={carts.cart} sym={sym} heading={heading} kitchens={kitchens} onQty={carts.changeQty} onNote={carts.setNote} onKitchen={carts.setKitchen} />
         {!hasCart && !orders.loading && orders.orders.length === 0 && !orders.error && <p className="text-xs text-center text-zinc-600 py-8">Tap menu items to add</p>}
       </div>
       <TotalsBar rounds={rounds} sym={sym} cartTotal={w.cartTotal} hasCart={hasCart} grandTotal={w.grandTotal} />

@@ -1,6 +1,15 @@
-import { addToCart, changeQty, decreaseItem, itemQuantity, setNote } from './cart';
+import { addToCart, changeQty, decreaseItem, itemQuantity, setKitchen, setNote } from './cart';
 
 const wings = { id: 1, name: 'Wings', price: 5 };
+
+test('a line sent to another kitchen stays separate from the plain line, and can go back', () => {
+  const moved = setKitchen(addToCart([], wings), 0, 2);
+  expect(moved[0].kitchen_id).toBe(2);
+  const next = addToCart(moved, wings);
+  expect(next).toHaveLength(2);
+  expect(itemQuantity(next, 1)).toBe(2);
+  expect(setKitchen(moved, 0, null)[0].kitchen_id).toBeNull();
+});
 
 test('adding the same item increments its plain line', () => {
   const a = addToCart(addToCart([], wings), wings);

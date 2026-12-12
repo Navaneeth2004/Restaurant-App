@@ -2,8 +2,8 @@
 const db = require('../../db/tenant');
 
 const forOrder = (orderId) => db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(orderId);
-const find = (orderId, menuItemId, note) =>
-  db.prepare('SELECT id FROM order_items WHERE order_id = ? AND menu_item_id = ? AND note = ?').get(orderId, menuItemId, note);
+const find = (orderId, menuItemId, note, kitchenId) =>
+  db.prepare('SELECT id FROM order_items WHERE order_id = ? AND menu_item_id = ? AND note = ? AND kitchen_id IS ?').get(orderId, menuItemId, note, kitchenId ?? null);
 const byIdInOrder = (id, orderId) => db.prepare('SELECT * FROM order_items WHERE id = ? AND order_id = ?').get(id, orderId);
 /** More of an item reopens it for its kitchen (it is no longer "ready"). */
 const addQuantity = (id, qty) => db.prepare('UPDATE order_items SET quantity = quantity + ?, ready_at = NULL WHERE id = ?').run(qty, id);

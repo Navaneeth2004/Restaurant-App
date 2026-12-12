@@ -20,7 +20,7 @@ export interface Order {
   invoice_no?: number | null;
   closed_at?: string | null;
 }
-export interface NewOrderItem { menu_item_id: number; name: string; price: number; quantity: number; note: string }
+export interface NewOrderItem { menu_item_id: number; name: string; price: number; quantity: number; note: string; kitchen_id?: number | null }
 export interface PaymentInput {
   payment_method: string; payment_details?: SplitPayment[] | { received: number; change: number } | null;
   change_amount?: number; customer_name?: string; customer_phone?: string; customer_gstin?: string;
