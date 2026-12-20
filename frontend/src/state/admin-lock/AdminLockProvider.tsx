@@ -40,10 +40,14 @@ export default function AdminLockProvider({ children }: { children: ReactNode })
 
   useEffect(() => { if (!config.enabled && locked) { setLocked(false); writeLocked(false); } }, [config.enabled, locked]);
 
+  // A background tab's timers are slowed down by the browser, so the timeout is also checked the moment the tab comes back.
   useEffect(() => {
     if (!config.enabled || locked || config.timeout_mins <= 0) return undefined;
-    const id = setInterval(() => { if (isExpired(unlockedAt.current, config.timeout_mins, Date.now())) lock(); }, CHECK_MS);
-    return () => clearInterval(id);
+    const check = (): void => { if (isExpired(unlockedAt.current, config.timeout_mins, Date.now())) lock(); };
+    const onVisible = (): void => { if (document.visibilityState === 'visible') check(); };
+    const id = setInterval(check, CHECK_MS);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVisible); };
   }, [config.enabled, config.timeout_mins, locked, lock]);
 
   const ask = useCallback((p: Prompt): Promise<boolean> => {

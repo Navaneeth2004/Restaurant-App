@@ -18,10 +18,10 @@ export default function LoginScreen() {
   const entry = usePinEntry({ submit: useStaffLogin(), onAccepted: noop });
 
   return (
-    <div className="min-h-screen bg-surface flex items-center justify-center p-4">
+    <div className="min-h-app bg-surface flex items-center justify-center p-4">
       <div className="fixed top-4 right-4 z-20"><ThemeToggle /></div>
       <div className="relative w-full max-w-sm">
-        <div className="text-center mb-8">
+        <div className="text-center mb-5 sm:mb-8">
           {settings.logo_url && (
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4 overflow-hidden shadow-xl shadow-brand-500/30">
               <img src={`${API_ORIGIN}${settings.logo_url}`} alt="Restaurant logo" className="w-full h-full object-cover" />
@@ -44,13 +44,13 @@ export default function LoginScreen() {
           </div>
         )}
 
-        <div className="card p-6">
-          <div className="mb-6"><PinDots length={entry.pin.length} shake={entry.shake} /></div>
+        <div className="card p-5 sm:p-6">
+          <div className="mb-5 sm:mb-6"><PinDots length={entry.pin.length} shake={entry.shake} /></div>
           {entry.error && <p role="alert" className="text-red-400 text-xs text-center mb-3">{entry.error}</p>}
           <PinPad pin={entry.pin} loading={entry.busy} disabled={entry.lockedFor > 0} size="lg" onDigit={entry.digit} onBack={entry.back} onSubmit={entry.confirm} />
         </div>
 
-        <p className="text-center text-zinc-700 text-xs mt-5">Contact your manager if you've forgotten your PIN</p>
+        <p className="text-center text-zinc-700 text-xs mt-4 sm:mt-5">Contact your manager if you've forgotten your PIN</p>
         <SwitchRestaurant />
       </div>
     </div>

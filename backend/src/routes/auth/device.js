@@ -20,10 +20,11 @@ router.get('/device/status', access.public, (req, res) => {
   res.json(deviceStatus(req.cookies[DEVICE_COOKIE]));
 });
 
+// Joining with a code lets the person choose their own name and PIN next (setup: true).
 router.post('/device/pair', access.public, ipLimit, handle((req, res) => {
   const body = req.body || {};
   const { restaurant, roleLock } = redeemCode(body.code, ipKey(req.ip));
-  linkAndSetCookie(req, res, { restaurantId: restaurant.id, name: body.device_name, roleLock, via: 'pairing' });
+  linkAndSetCookie(req, res, { restaurantId: restaurant.id, name: body.device_name, roleLock, via: 'pairing', setup: true });
   res.locals.audit = { restaurant };
   res.json({ linked: true, restaurant });
 }));

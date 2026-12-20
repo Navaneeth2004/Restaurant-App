@@ -55,16 +55,28 @@ async function create(body = {}, who, meta) {
 }
 
 // ── root console ──
-function rootList(q = {}) {
+/** The WHERE parts of a list request, from a fixed whitelist (shared by the list and its count). */
+function filterOf(q = {}) {
   const where = [], vals = [];
   if (q.status === 'active') where.push("status IN ('open','in_progress')");
   else if (STATUSES.includes(q.status)) { where.push('status = ?'); vals.push(q.status); }
   if (q.restaurant) { where.push('restaurant_id = ?'); vals.push(String(q.restaurant)); }
   if (q.severity) { where.push('severity = ?'); vals.push(String(q.severity)); }
   if (q.q) { where.push('(title LIKE ? OR description LIKE ? OR restaurant_name LIKE ?)'); const l = `%${String(q.q).slice(0, 60)}%`; vals.push(l, l, l); }
+  return { where, vals };
+}
+
+function rootList(q = {}) {
+  const { where, vals } = filterOf(q);
   const limit = Math.min(parseInt(q.limit, 10) || 100, 300);
   const offset = Math.max(parseInt(q.offset, 10) || 0, 0);
   return tickets.list(where, vals, limit, offset);
+}
+
+/** @returns { total } the number of tickets the same filter matches */
+function rootCount(q = {}) {
+  const { where, vals } = filterOf(q);
+  return { total: tickets.count(where, vals) };
 }
 
 function rootGet(id, restaurantLookup) {
@@ -104,4 +116,15 @@ function rootUpdate(id, body = {}) {
   return changed;
 }
 
-module.exports = { STATUSES, create, rootList, rootGet, screenshotPath, rootUpdate };
+/** Deletes resolved/closed tickets (and their screenshots) last changed before the given ISO time. @returns how many */
+function purgeFinished(beforeIso) {
+  const rows = tickets.finished(beforeIso);
+  if (!rows.length) return 0;
+  for (const r of rows) {
+    if (!r.screenshot_file) continue;
+    try { fs.unlinkSync(path.join(cfg.TICKETS_DIR, path.basename(r.screenshot_file))); } catch (_) { /* already gone */ }
+  }
+  return tickets.removeByIds(rows.map(r => r.id));
+}
+
+module.exports = { STATUSES, create, rootList, rootCount, rootGet, screenshotPath, rootUpdate, purgeFinished };

@@ -41,3 +41,11 @@
 .bill-ok { background: #f0fdf4; border-color: #bbf7d0; color: #16a34a; }
 .bill-bad { background: #fef2f2; border-color: #fca5a5; color: #dc2626; }
 .bill-over { background: #eff6ff; border-color: #bfdbfe; color: #2563eb; }
+
+/* One fixed size for the dialogs that use this sheet (Bill, Payment, Edit payment, reprint), so switching tabs never changes it; the
+   body scrolls inside. On a phone they fill the whole screen. (Printing ignores this: print.css sets the height to auto.) */
+.bill-sheet[role="dialog"] { height: min(92vh, 780px); height: min(92dvh, 780px); }
+@media (max-width: 639px) {
+  .fixed.inset-0:has(> .bill-sheet[role="dialog"]) { padding: 0 !important; }
+  .bill-sheet[role="dialog"] { height: 100%; max-height: none; max-width: none; border-radius: 0; border: none; }
+}

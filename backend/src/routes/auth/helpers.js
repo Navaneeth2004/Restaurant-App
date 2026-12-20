@@ -5,9 +5,9 @@ const { clientMeta } = require('../../lib/http');
 const { linkDevice } = require('../../services/devices/link');
 const { limit } = require('../../middleware/rate-limit');
 
-/** Links this browser to a restaurant and sets the device cookie (the old staff login is cleared). */
-function linkAndSetCookie(req, res, { restaurantId, name, roleLock = null, via }) {
-  const link = linkDevice({ restaurantId, name, roleLock, via, previousCookie: req.cookies[DEVICE_COOKIE], meta: clientMeta(req) });
+/** Links this browser to a restaurant and sets the device cookie (the old staff login is cleared). `setup` = joined with a pairing code. */
+function linkAndSetCookie(req, res, { restaurantId, name, roleLock = null, via, setup = false }) {
+  const link = linkDevice({ restaurantId, name, roleLock, via, setup, previousCookie: req.cookies[DEVICE_COOKIE], meta: clientMeta(req) });
   res.cookie(DEVICE_COOKIE, link.cookieValue, cookieOptions(cfg.DEVICE_COOKIE_DAYS));
   res.clearCookie(STAFF_COOKIE, { path: '/' });
   return link;

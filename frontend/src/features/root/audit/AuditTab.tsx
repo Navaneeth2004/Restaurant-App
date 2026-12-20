@@ -1,3 +1,4 @@
+import PageBar from 'components/layout/PageBar';
 import PillTabs from 'components/layout/PillTabs';
 import RefreshButton from 'components/ui/base/RefreshButton';
 import EmptyState from 'components/ui/feedback/EmptyState';
@@ -5,7 +6,6 @@ import ErrorNotice from 'components/ui/feedback/ErrorNotice';
 import PageSpinner from 'components/ui/feedback/PageSpinner';
 import type { AuditSource } from 'types/office/audit';
 import AuditRow from './AuditRow';
-import PageBar from './PageBar';
 import { AUDIT_PAGE, useAudit } from './useAudit';
 
 const SOURCES: ReadonlyArray<{ key: AuditSource; label: string }> = [
@@ -18,7 +18,7 @@ export default function AuditTab() {
     <div className="space-y-3">
       <div>
         <h2 className="text-white font-bold text-sm">Audit log</h2>
-        <p className="text-zinc-500 text-xs mt-0.5 max-w-xl leading-relaxed">Logins, changes and deletions, by restaurants and in this console. Newest first, {AUDIT_PAGE} per page.</p>
+        <p className="text-zinc-500 text-xs mt-0.5 max-w-xl leading-relaxed">Logins, changes and deletions, by restaurants and in this console. Newest first, {AUDIT_PAGE} per page. Old entries are removed automatically (see AUDIT_RETENTION_DAYS).</p>
       </div>
       <div className="flex items-center gap-2">
         <div className="min-w-0"><PillTabs tabs={SOURCES} active={a.source} label="Audit source" onSelect={k => { const s = SOURCES.find(x => x.key === k); if (s) a.setSource(s.key); }} /></div>
@@ -31,7 +31,7 @@ export default function AuditTab() {
           {a.rows.map(r => <AuditRow key={r.id} entry={r} />)}
         </ul>
       )}
-      {a.data !== null && a.total > 0 && <PageBar page={a.page} pages={a.pages} total={a.total} perPage={AUDIT_PAGE} disabled={a.loading} onPage={a.setPage} />}
+      {a.data !== null && a.total > 0 && <PageBar label="Audit log pages" page={a.page} pages={a.pages} total={a.total} perPage={AUDIT_PAGE} disabled={a.loading} onPage={a.setPage} />}
     </div>
   );
 }

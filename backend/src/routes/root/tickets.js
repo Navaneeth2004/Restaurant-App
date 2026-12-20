@@ -17,6 +17,8 @@ const restaurantBrief = (id) => {
 };
 
 router.get('/tickets', access.root, (req, res) => res.json(tickets.rootList(req.query)));
+// declared before /tickets/:id so "count" is never read as an id
+router.get('/tickets/count', access.root, (req, res) => res.json(tickets.rootCount(req.query)));
 router.get('/tickets/:id', access.root, handle((req, res) => res.json(tickets.rootGet(idOf(req), restaurantBrief))));
 
 router.get('/tickets/:id/screenshot', access.root, (req, res) => {

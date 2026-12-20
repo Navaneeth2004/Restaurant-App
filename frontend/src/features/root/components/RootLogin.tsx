@@ -27,9 +27,9 @@ export default function RootLogin({ onLogin, onVerify }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-surface flex items-center justify-center p-4">
+    <div className="min-h-app bg-surface flex items-center justify-center p-4">
       <div className="fixed top-4 right-4"><ThemeToggle /></div>
-      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-surface-border bg-surface-card p-6 space-y-3">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-surface-border bg-surface-card p-5 sm:p-6 space-y-3">
         <div className="text-center mb-2"><h1 className="font-display font-bold text-xl text-white">Root console</h1><p className="text-zinc-500 text-xs mt-1">Platform administration</p></div>
         {step === 'password' ? (
           <>

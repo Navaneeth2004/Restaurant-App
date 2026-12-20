@@ -4,6 +4,7 @@ const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env'), quiet: true });
 
 const bool = (v, d) => (v === undefined || v === '' ? d : String(v).toLowerCase() === 'true');
+const days = (v, d) => (v === undefined || v === '' ? d : Math.max(0, parseInt(v, 10) || 0));
 const IS_PROD = process.env.NODE_ENV === 'production';
 const IS_TEST = process.env.NODE_ENV === 'test';
 const DATA_DIR = process.env.DATA_DIR
@@ -38,6 +39,10 @@ module.exports = {
   PLAN_GRACE_DAYS: Math.max(0, parseInt(process.env.PLAN_GRACE_DAYS || '0', 10) || 0),
   // Shown on the "Your plan ended" screen (an email address, phone number or link).
   SUPPORT_CONTACT: process.env.SUPPORT_CONTACT || '',
+
+  // Log clean-up, in days (0 = keep for ever): the root audit log, and resolved/closed support tickets with their screenshots.
+  AUDIT_RETENTION_DAYS: days(process.env.AUDIT_RETENTION_DAYS, 90),
+  TICKET_RETENTION_DAYS: days(process.env.TICKET_RETENTION_DAYS, 180),
 
   // Email (sign-up codes, password reset, root login). Without SMTP_HOST the codes are only printed to the console (development).
   SMTP_HOST: process.env.SMTP_HOST || '',

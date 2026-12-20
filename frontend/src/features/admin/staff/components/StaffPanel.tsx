@@ -31,7 +31,7 @@ export default function StaffPanel() {
     <div>
       {confirm.dialog && <ConfirmDialog {...confirm.dialog} />}
       {adding && <StaffModal busy={s.saving} onSave={s.add} onClose={() => setAdding(false)} />}
-      {pinFor && <ChangePinModal staff={pinFor} busy={s.saving} onSave={pin => s.setPin(pinFor.id, pinFor.name, pin)} onClose={() => setPinFor(null)} />}
+      {pinFor && <ChangePinModal staff={pinFor} busy={s.saving} onSave={(pin, adminPin) => s.setPin(pinFor.id, pinFor.name, pin, adminPin)} onClose={() => setPinFor(null)} />}
       <div className="flex items-center gap-3 mb-5">
         <h3 className="font-bold text-white text-sm">Staff</h3>
         <span className="text-[10px] font-semibold text-zinc-500 bg-zinc-800 border border-zinc-700 px-2 py-0.5 rounded-full">{s.staff.length} members</span>

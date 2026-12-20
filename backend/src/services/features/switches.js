@@ -12,14 +12,15 @@ const { notifyAll } = require('./notify');
 const list = () => features.listSwitches();
 
 /** @param off true = switch off for everyone (with an optional message users see), false = switch back on
- *  @param tellRestaurants also write a notification for every restaurant */
+ *  @param tellRestaurants also write a notification for every restaurant (it carries the message too) */
 function set(feature, off, message, tellRestaurants = true) {
   if (!KEYS.has(feature)) fail(404, 'Unknown feature.');
-  if (off) features.setSwitch(feature, clip(message, 200) || null, new Date().toISOString());
+  const note = clip(message, 200) || null;
+  if (off) features.setSwitch(feature, note, new Date().toISOString());
   else features.clearSwitch(feature);
   catalog.clear();
   notifyAll();
-  if (tellRestaurants) auto.featureSwitched(restaurants.idsAndFiles().map(r => r.id), feature, off);
+  if (tellRestaurants) auto.featureSwitched(restaurants.idsAndFiles().map(r => r.id), feature, off, note);
 }
 
 module.exports = { list, set };

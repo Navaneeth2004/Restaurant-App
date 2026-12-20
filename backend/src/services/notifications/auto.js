@@ -29,10 +29,12 @@ function ticketResolved(ticket) {
   send([ticket.restaurant_id], { title: `Ticket #${ticket.id} was resolved`, body: `Support marked your ticket "${ticket.title}" as resolved.` });
 }
 
-function featureSwitched(restaurantIds, feature, off) {
+/** @param message the reason root typed when switching it off (shown after the standard sentence) */
+function featureSwitched(restaurantIds, feature, off, message = null) {
   const def = FEATURES.find(f => f.key === feature);
   const label = def ? def.label : feature;
-  send(restaurantIds, { title: 'Feature change', body: off ? `${label} is switched off for now.` : `${label} is available again.` });
+  const why = off && message ? ` ${message}` : '';
+  send(restaurantIds, { title: 'Feature change', body: off ? `${label} is switched off for now.${why}` : `${label} is available again.` });
 }
 
 module.exports = { send, welcome, planChanged, ticketResolved, featureSwitched, dateText };

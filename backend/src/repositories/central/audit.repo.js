@@ -32,4 +32,7 @@ function count({ q, source }) {
   return central.prepare(`SELECT COUNT(*) AS n FROM root_audit ${f.clause}`).get(...f.vals).n;
 }
 
-module.exports = { insert, list, count };
+/** Removes entries older than the given ISO time. @returns how many */
+const deleteBefore = (iso) => central.prepare('DELETE FROM root_audit WHERE at < ?').run(iso).changes;
+
+module.exports = { insert, list, count, deleteBefore };

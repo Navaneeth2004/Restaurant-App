@@ -44,4 +44,7 @@
   .gradient-brand { background: linear-gradient(135deg, #f97316, #ea580c); }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  /* Full-screen heights that follow the VISIBLE screen of a phone (100vh also counts the hidden address bar, which made short screens scroll). */
+  .min-h-app { min-height: 100vh; min-height: 100dvh; }
+  .h-app { height: 100vh; height: 100dvh; }
 }

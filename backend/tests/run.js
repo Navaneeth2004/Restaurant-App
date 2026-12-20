@@ -30,12 +30,15 @@ function check(name, cond, extra) {
 /**
  * Root login is two steps: password, then the code that was "emailed" (kept in the mailer's outbox while tests run).
  * Like the real console, every client is one browser tab with its own tab id (header X-Root-Tab).
+ * `confirm: false` skips typing the root password again, which dangerous actions need (see services/root/confirm.js).
  */
-async function rootLogin(client) {
+async function rootLogin(client, { confirm = true } = {}) {
   client.extra['x-root-tab'] = crypto.randomBytes(16).toString('hex');
   const first = await client.post('/api/root/login', ROOT);
   if (first.status !== 200) return first;
-  return client.post('/api/root/login/verify', { email: ROOT.email, code: mailer.lastCode(ROOT.email) });
+  const done = await client.post('/api/root/login/verify', { email: ROOT.email, code: mailer.lastCode(ROOT.email) });
+  if (confirm && done.status === 200) await client.post('/api/root/confirm', { password: ROOT.password });
+  return done;
 }
 
 async function main() {

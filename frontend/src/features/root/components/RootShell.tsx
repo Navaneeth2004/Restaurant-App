@@ -26,7 +26,7 @@ export default function RootShell({ email, onLogout }: { email: string; onLogout
   const openRestaurantTab = (id: string | null): void => { setOpenRestaurant(id); if (id) setTab('restaurants'); };
 
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="min-h-app bg-surface">
       {confirming && (
         <ConfirmDialog title="Log Out" message="Log out of the root console? You will need your email, password and a new emailed code to get back in."
           confirmLabel="Log Out" cancelLabel="Stay Logged In"

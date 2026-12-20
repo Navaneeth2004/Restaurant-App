@@ -6,12 +6,16 @@ const { clip } = require('../../lib/input');
 const devices = require('../../repositories/central/devices.repo');
 const deviceService = require('./devices');
 
+/** How long a device joined with a pairing code may create its own staff account. */
+const SETUP_MINUTES = 30;
+
 /**
  * @param previousCookie the browser's current device cookie, if any (that old link is retired)
  * @param meta           { ip, userAgent }
+ * @param setup          true for a pairing-code join: the person may then choose their own name and PIN
  * @returns { id, name, cookieValue }
  */
-function linkDevice({ restaurantId, name, roleLock = null, via, previousCookie, meta }) {
+function linkDevice({ restaurantId, name, roleLock = null, via, previousCookie, meta, setup = false }) {
   const now = new Date().toISOString();
   const previous = deviceService.find(previousCookie);
   if (previous) devices.revokeAny(previous.id, now);
@@ -22,6 +26,7 @@ function linkDevice({ restaurantId, name, roleLock = null, via, previousCookie, 
   devices.insert({
     id, restaurantId, name: deviceName, secretHash: sha256(secret), roleLock, via, now,
     ip: meta.ip, userAgent: meta.userAgent,
+    setupUntil: setup ? new Date(Date.now() + SETUP_MINUTES * 60000).toISOString() : null,
   });
   return { id, name: deviceName, cookieValue: `${id}.${secret}` };
 }

@@ -16,6 +16,8 @@ function deviceStatus(deviceCookie) {
   const r = info.row;
   // Plan ended (read-only): the app shows a full-screen notice with these details.
   const ended = info.state.readOnly ? { plan_ended: { ended_at: info.state.endedAt, contact: cfg.SUPPORT_CONTACT } } : {};
+  // Joined with a pairing code and not yet made an account: the app shows "choose your name and PIN".
+  const setup = device.setup_until && Date.parse(device.setup_until) > Date.now() ? { needs_setup: true } : {};
 
   return ctx.run({ restaurantId: r.id }, () => ({
     linked: true,
@@ -26,6 +28,7 @@ function deviceStatus(deviceCookie) {
     },
     device: { id: device.id, name: device.name, role_lock: device.role_lock },
     ...ended,
+    ...setup,
     ...base,
   }));
 }

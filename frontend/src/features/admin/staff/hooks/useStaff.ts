@@ -16,14 +16,14 @@ export function useStaff() {
   const { busy, run } = useToastAction();
   const toast = useToast();
 
-  /** Both forms show the server's refusal INLINE (409 duplicate name, weak PIN, plan limit), so these throw. */
-  const add = useCallback((f: { name: string; pin: string; role: Role }) => runSave(async () => {
-    await createStaff(f);
+  /** Both forms show the server's refusal INLINE (409 duplicate name, weak PIN, plan limit), so these throw. Each carries the admin PIN just typed. */
+  const add = useCallback((f: { name: string; pin: string; role: Role }, adminPin: string) => runSave(async () => {
+    await createStaff({ ...f, admin_pin: adminPin });
     toast('Staff added', 'success');
     reload();
   }), [runSave, toast, reload]);
-  const setPin = useCallback((id: number, name: string, pin: string) => runSave(async () => {
-    await changeStaffPin(id, pin);
+  const setPin = useCallback((id: number, name: string, pin: string, adminPin: string) => runSave(async () => {
+    await changeStaffPin(id, pin, adminPin);
     toast(`PIN updated for ${name}`, 'success');
   }), [runSave, toast]);
   const remove = useCallback(async (id: number) => {

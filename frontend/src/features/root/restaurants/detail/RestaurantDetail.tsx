@@ -5,6 +5,7 @@ import { formatDateTime, timeAgo } from 'lib/format/local-time';
 import type { RootConfig } from 'types/office/root';
 import Badge, { statusTone } from '../../ui/Badge';
 import { Section } from '../../ui/Layout';
+import RootPasswordDialog from '../../ui/RootPasswordDialog';
 import { useRestaurantDetail } from '../hooks/useRestaurantDetail';
 import AccountSection from './AccountSection';
 import ActionsSection from './ActionsSection';
@@ -46,6 +47,7 @@ export default function RestaurantDetail({ id, config, onClose, onChanged, onVie
           <button type="button" className="btn btn-brand w-full mt-4" onClick={a.clearSecret}>Done</button>
         </Modal>
       )}
+      {a.confirm && <RootPasswordDialog busy={a.confirm.busy} error={a.confirm.error} onSubmit={a.confirm.submit} onCancel={a.confirm.cancel} />}
     </Modal>
   );
 }

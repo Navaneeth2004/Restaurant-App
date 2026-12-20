@@ -5,6 +5,7 @@ const central = require('./src/db/central');
 const tenants = require('./src/db/tenant/manager');
 const owners = require('./src/repositories/central/owners.repo');
 const restaurants = require('./src/repositories/central/restaurants.repo');
+const cleanup = require('./src/services/maintenance/cleanup');
 const { createApp } = require('./src/app');
 
 // ── safety checks for a public (cloud) deployment ──
@@ -26,6 +27,7 @@ server.listen(cfg.PORT, '0.0.0.0', () => {
   console.log(`  ${owners.countAll()} owner(s), ${restaurants.countAll()} restaurant(s)`);
   console.log(`  Secure cookies: ${cfg.COOKIE_SECURE ? 'ON' : 'OFF (development only!)'}\n`);
 });
+cleanup.schedule();
 
 let closing = false;
 function shutdown(code = 0) {

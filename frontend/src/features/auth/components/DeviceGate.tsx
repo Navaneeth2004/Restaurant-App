@@ -10,7 +10,7 @@ export default function DeviceGate({ children }: { children: ReactNode }) {
   if (status === null) {
     if (!offline) return <PageSpinner />;
     return (
-      <div className="min-h-screen bg-surface flex flex-col items-center justify-center gap-4">
+      <div className="min-h-app bg-surface flex flex-col items-center justify-center gap-4">
         <p className="text-zinc-400 text-sm">Cannot reach the server.</p>
         <button type="button" className="btn btn-brand" onClick={refresh}>Try again</button>
       </div>

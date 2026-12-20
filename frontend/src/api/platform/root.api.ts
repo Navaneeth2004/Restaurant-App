@@ -19,6 +19,8 @@ export const rootLogout = () => send<{ success: boolean }>('/logout', 'POST');
 export const rootMe = (signal?: AbortSignal) => get<{ email: string | null }>('/me', undefined, signal);
 export const rootConfig = (signal?: AbortSignal) => get<RootConfig>('/config', undefined, signal);
 export const rootOverview = (signal?: AbortSignal) => get<RootOverview>('/overview', undefined, signal);
+/** Typing the root password again opens a short window for the dangerous actions (suspend, plan changes, owner password …). */
+export const confirmRootPassword = (password: string) => send<{ success: boolean; minutes: number }>('/confirm', 'POST', { password });
 
 const auditFilter = (f: Pick<AuditFilter, 'q' | 'source'>): Record<string, string> => ({ ...(f.q ? { q: f.q } : {}), ...(f.source !== 'all' ? { source: f.source } : {}) });
 export const rootAudit = (f: AuditFilter, signal?: AbortSignal) =>
@@ -42,7 +44,7 @@ export const deleteRestaurant = (id: string, confirmName: string, password: stri
 
 /** Subscriptions and feature switches: what each kind of customer may use. */
 export const getFeatureAdmin = (signal?: AbortSignal) => get<FeatureAdmin>('/features', undefined, signal);
-/** `notify` (default on) also writes a notification for every restaurant. */
+/** `notify` (default on) also writes a notification for every restaurant (it includes the message). */
 export const setFeatureSwitch = (feature: string, off: boolean, message: string, notify = true) =>
   send<{ success: boolean }>(`/features/${encodeURIComponent(feature)}`, 'PUT', { off, message, notify });
 export const listSubscriptions = (signal?: AbortSignal) => get<Subscription[]>('/subscriptions', undefined, signal);
@@ -51,8 +53,14 @@ export const updateSubscription = (slug: string, body: SubscriptionInput) => sen
 /** Needs the root password again. */
 export const deleteSubscription = (slug: string, password: string) => send<{ success: boolean }>(`/subscriptions/${encodeURIComponent(slug)}`, 'DELETE', { password });
 
-export const listTickets = (f: TicketFilter, signal?: AbortSignal) =>
-  get<TicketRow[]>('/tickets', { ...(f.status !== 'all' ? { status: f.status } : {}), ...(f.severity ? { severity: f.severity } : {}), ...(f.q ? { q: f.q } : {}), ...(f.restaurant ? { restaurant: f.restaurant } : {}) }, signal);
+const ticketQuery = (f: TicketFilter): Record<string, string> => ({
+  ...(f.status !== 'all' ? { status: f.status } : {}), ...(f.severity ? { severity: f.severity } : {}), ...(f.q ? { q: f.q } : {}), ...(f.restaurant ? { restaurant: f.restaurant } : {}),
+});
+/** One page of tickets (`page` = how many and from where); without it the server's default size is used. */
+export const listTickets = (f: TicketFilter, signal?: AbortSignal, page?: { limit: number; offset: number }) =>
+  get<TicketRow[]>('/tickets', { ...ticketQuery(f), ...(page ? { limit: String(page.limit), offset: String(page.offset) } : {}) }, signal);
+/** How many tickets the same filter matches (for the page numbers). */
+export const countTickets = (f: TicketFilter, signal?: AbortSignal) => get<{ total: number }>('/tickets/count', ticketQuery(f), signal);
 export const getTicket = (id: number, signal?: AbortSignal) => get<TicketDetail>(`/tickets/${id}`, undefined, signal);
 export const updateTicket = (id: number, body: { status: TicketStatus; root_note: string }) => send<{ success: boolean }>(`/tickets/${id}`, 'PATCH', body);
 /** An <img> URL: the browser sends the root cookie itself (the server lets the cookie alone open a screenshot). */

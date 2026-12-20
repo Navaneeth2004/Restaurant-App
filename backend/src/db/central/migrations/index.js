@@ -9,4 +9,6 @@ module.exports = [
   require('./007-notifications-and-closing'),
   require('./008-root-session-tab'),
   require('./009-bill-styles'),
+  require('./010-bill-assets'),
+  require('./011-device-setup'),
 ];

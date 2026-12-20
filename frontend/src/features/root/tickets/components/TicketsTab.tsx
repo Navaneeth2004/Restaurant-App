@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PageBar from 'components/layout/PageBar';
 import PillTabs from 'components/layout/PillTabs';
 import ChoicePills from 'components/ui/base/ChoicePills';
 import RefreshButton from 'components/ui/base/RefreshButton';
@@ -6,7 +7,7 @@ import ErrorNotice from 'components/ui/feedback/ErrorNotice';
 import PageSpinner from 'components/ui/feedback/PageSpinner';
 import { timeAgo } from 'lib/format/local-time';
 import Badge, { severityTone, ticketTone } from '../../ui/Badge';
-import { useTickets } from '../hooks/useTickets';
+import { TICKETS_PAGE, useTickets } from '../hooks/useTickets';
 import TicketDetail from './TicketDetail';
 
 interface Props { restaurantId: string; onClearRestaurant: () => void; onOpenRestaurant: (id: string) => void }
@@ -40,7 +41,7 @@ export default function TicketsTab({ restaurantId, onClearRestaurant, onOpenRest
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr),minmax(0,3fr)] gap-4 items-start">
         <div className={`rounded-xl border border-surface-border bg-surface-card overflow-hidden ${selected !== null ? 'hidden lg:block' : ''}`}>
           {t.data === null ? (!t.error && <PageSpinner />) : t.data.length === 0 ? <p className="px-4 py-10 text-center text-zinc-600 text-xs">No tickets here.</p> : (
-            <ul>{t.data.map(row => (
+            <ul className={t.loading ? 'opacity-60' : ''} aria-busy={t.loading}>{t.data.map(row => (
               <li key={row.id}>
                 <button type="button" onClick={() => setSelected(row.id)} style={{ borderLeft: `4px solid ${BAR[row.severity] ?? BAR.low}` }}
                   className={`w-full text-left px-4 py-3 border-b border-surface-border/60 hover:bg-surface-raised/50 ${selected === row.id ? 'bg-brand-500/5' : ''}`}>
@@ -53,6 +54,11 @@ export default function TicketsTab({ restaurantId, onClearRestaurant, onOpenRest
                 </button>
               </li>))}
             </ul>
+          )}
+          {t.total > TICKETS_PAGE && (
+            <div className="p-3 border-t border-surface-border/60">
+              <PageBar label="Ticket pages" page={t.page} pages={t.pages} total={t.total} perPage={TICKETS_PAGE} disabled={t.loading} onPage={t.setPage} />
+            </div>
           )}
         </div>
         <div className={selected === null ? 'hidden lg:block' : ''}>

@@ -4,9 +4,12 @@ const central = require('../../db/central');
 const activeById = (id) => central.prepare('SELECT * FROM devices WHERE id = ? AND revoked_at IS NULL').get(id);
 
 const insert = (d) => central.prepare(`
-  INSERT INTO devices (id, restaurant_id, name, secret_hash, token_hash, role_lock, created_via, created_at, last_seen_at, last_ip, user_agent)
-  VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
-  .run(d.id, d.restaurantId, d.name, d.secretHash, d.secretHash, d.roleLock, d.via, d.now, d.now, d.ip, d.userAgent);
+  INSERT INTO devices (id, restaurant_id, name, secret_hash, token_hash, role_lock, created_via, created_at, last_seen_at, last_ip, user_agent, setup_until)
+  VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
+  .run(d.id, d.restaurantId, d.name, d.secretHash, d.secretHash, d.roleLock, d.via, d.now, d.now, d.ip, d.userAgent, d.setupUntil ?? null);
+
+/** The person on this device made their account (or the time ran out): no more set-up. */
+const clearSetup = (id) => central.prepare('UPDATE devices SET setup_until = NULL WHERE id = ?').run(id);
 
 const touch = (id, now, ip, userAgent) =>
   central.prepare('UPDATE devices SET last_seen_at = ?, last_ip = ?, user_agent = ? WHERE id = ?').run(now, ip, userAgent, id);
@@ -28,5 +31,5 @@ const listActive = (restaurantId) => central.prepare(`
   FROM devices WHERE restaurant_id = ? AND revoked_at IS NULL ORDER BY created_at`).all(restaurantId);
 
 module.exports = {
-  activeById, insert, touch, revoke, revokeAny, revokeAllFor, countActive, countActiveAll, summaryFor, listActive,
+  activeById, insert, clearSetup, touch, revoke, revokeAny, revokeAllFor, countActive, countActiveAll, summaryFor, listActive,
 };

@@ -5,20 +5,20 @@ import type { AvailableBillStyle } from 'types/core/bill-style';
 
 interface Props { style: AvailableBillStyle; sym: string; busy: boolean; onUse: (slug: string) => void; onRequest: (style: AvailableBillStyle) => void }
 
-/** One bill style: a sample bill, its name and price, and the one thing the admin can do with it. */
+/** One bill style: a small sample bill, its name and price, and the one thing the admin can do with it. */
 export default function StyleCard({ style, sym, busy, onUse, onRequest }: Props) {
   const free = style.state === 'free';
   return (
-    <section className={`rounded-xl border p-3 flex flex-col gap-3 ${style.selected ? 'border-brand-500/60 bg-brand-500/5' : 'border-surface-border bg-surface-card'}`}>
-      <div className="max-h-64 overflow-hidden rounded-xl"><BillPreview spec={style.spec} id={style.slug} /></div>
+    <section className={`rounded-xl border p-2.5 flex flex-col gap-2 ${style.selected ? 'border-brand-500/60 bg-brand-500/5' : 'border-surface-border bg-surface-card'}`}>
+      <div className="max-h-36 overflow-hidden rounded-lg"><BillPreview spec={style.spec} id={style.slug} /></div>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-white text-sm font-semibold truncate">{style.name}</p>
-          {style.description && <p className="text-zinc-500 text-xs mt-0.5">{style.description}</p>}
+          <p className="text-white text-xs font-semibold truncate">{style.name}</p>
+          {style.description && <p className="text-zinc-500 text-[11px] mt-0.5 line-clamp-2">{style.description}</p>}
         </div>
         <Badge tone={free ? 'green' : 'amber'}>{free ? (style.price > 0 ? 'Unlocked' : 'Free') : formatMoney(style.price, sym).replace(/\.00$/, '')}</Badge>
       </div>
-      {style.selected ? <p className="text-center text-xs font-bold text-brand-400 py-2 rounded-xl bg-brand-500/10 border border-brand-500/25">In use</p>
+      {style.selected ? <p className="text-center text-xs font-bold text-brand-400 py-1.5 rounded-lg bg-brand-500/10 border border-brand-500/25">In use</p>
         : free ? <button type="button" className="btn btn-brand btn-sm" disabled={busy} onClick={() => onUse(style.slug)}>Use this style</button>
         : <button type="button" className="btn btn-sm" disabled={busy} onClick={() => onRequest(style)}>Request unlock</button>}
     </section>

@@ -15,6 +15,13 @@ const ROLES = ['admin', 'waiter', 'kitchen'];
 const hashPin = (pin) => bcrypt.hash(String(pin), 10);
 const planLimit = () => limits.check(ctx.get().restaurant, 'max_staff', staff.countActive());
 
+/** Adding a person or changing a PIN needs an admin PIN typed right now (shares the wrong-PIN lockout of the device). */
+async function confirmAdmin(adminPin) {
+  const { device } = ctx.get();
+  const admin = adminPin ? await pinGuard.adminByPin(`dev:${device.id}`, adminPin) : null;
+  if (!admin) fail(403, 'Incorrect admin PIN');
+}
+
 async function isPinTaken(pin, excludeId = null) {
   for (const s of staff.activeWithPin()) {
     if (excludeId !== null && s.id === excludeId) continue;
@@ -31,7 +38,8 @@ async function checkNewPin(pin, excludeId) {
 
 const list = () => staff.list();
 
-async function create({ name, pin, role }) {
+/** Creates the account with no admin check: callers must have confirmed who is asking (an admin, or a device joined by pairing code). */
+async function addMember({ name, pin, role }) {
   if (!name || !pin || !role) fail(400, 'name, pin, role required');
   if (!ROLES.includes(role)) fail(400, 'Invalid role');
   const lim = planLimit();
@@ -45,6 +53,12 @@ async function create({ name, pin, role }) {
   });
 }
 
+/** @param body { name, pin, role, admin_pin } */
+async function create(body = {}) {
+  await confirmAdmin(body.admin_pin);
+  return addMember(body);
+}
+
 /** Refuses any change that would leave the restaurant without an active admin. */
 function guardLastAdmin(current, { role, active }) {
   const stopsBeingAdmin = (role && role !== 'admin') || (active !== undefined && !active);
@@ -53,7 +67,9 @@ function guardLastAdmin(current, { role, active }) {
   }
 }
 
-async function update(id, { name, pin, role, active }) {
+/** A new PIN needs `admin_pin`; other changes (name, role, active) do not. */
+async function update(id, { name, pin, role, active, admin_pin: adminPin }) {
+  if (pin) await confirmAdmin(adminPin);
   if (!staff.byId(id)) fail(404, 'Staff member not found');
   if (role && !ROLES.includes(role)) fail(400, 'Invalid role');
 
@@ -88,4 +104,4 @@ function remove(id) {
   return { success: true };
 }
 
-module.exports = { list, create, update, remove };
+module.exports = { list, create, addMember, update, remove };

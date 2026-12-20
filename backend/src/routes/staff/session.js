@@ -8,21 +8,34 @@ const cfg = require('../../config/env');
 const { handle, fail } = require('../../lib/http');
 const { STAFF_COOKIE, cookieOptions } = require('../../lib/cookies');
 const { pinLogin } = require('../../services/staff/login');
+const setup = require('../../services/staff/setup');
 const sessions = require('../../services/staff/sessions');
 const pinGuard = require('../../services/staff/pin-guard');
 const bus = require('../../realtime/bus');
 
 const router = express.Router();
 
-router.post('/verify', access.device, handle(async (req, res) => {
-  const body = req.body || {};
-  const out = await pinLogin({
-    pin: body.pin, currentSessionToken: body.currentSessionToken,
-    cookieValue: req.cookies[STAFF_COOKIE], device: ctx.get().device,
-  });
+/** Sets the staff cookie and answers with the new session (shared by PIN login and first-time set-up). */
+function sendLogin(res, out) {
   res.cookie(STAFF_COOKIE, out.cookieValue, cookieOptions(cfg.STAFF_COOKIE_DAYS));
   res.locals.audit = { staff: { name: out.name, role: out.role } };
   res.json({ id: out.id, name: out.name, role: out.role, sessionToken: out.sessionToken });
+}
+
+router.post('/verify', access.device, handle(async (req, res) => {
+  const body = req.body || {};
+  sendLogin(res, await pinLogin({
+    pin: body.pin, currentSessionToken: body.currentSessionToken,
+    cookieValue: req.cookies[STAFF_COOKIE], device: ctx.get().device,
+  }));
+}));
+
+// A device that joined with a pairing code makes its own account (name + PIN) and is signed in at once.
+router.post('/setup', access.device, handle(async (req, res) => {
+  const { device } = ctx.get();
+  const { name, pin } = req.body || {};
+  await setup.createOwnAccount(device, { name, pin });
+  sendLogin(res, await pinLogin({ pin, cookieValue: req.cookies[STAFF_COOKIE], device }));
 }));
 
 router.post('/logout', access.device, handle((req, res) => {
