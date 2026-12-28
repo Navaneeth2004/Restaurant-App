@@ -35,13 +35,13 @@ test('"Request extension" sends a ticket in the Subscription category, once', as
 });
 
 test('"Continue in read-only mode" hides it, and it stays hidden for this end date', async () => {
-  const first = show(ended);
+  const { unmount: unmountFirst } = show(ended);
   fireEvent.click(screen.getByRole('button', { name: 'Continue in read-only mode' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  first.unmount();
-  const again = show(ended);
+  unmountFirst();
+  const { unmount: unmountAgain } = show(ended);
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  again.unmount();
+  unmountAgain();
   show({ linked: true, plan_ended: { ended_at: '2026-02-01T00:00:00.000Z', contact: '' } });
   expect(screen.getByRole('dialog')).toBeInTheDocument();   // a new end date asks again
 });

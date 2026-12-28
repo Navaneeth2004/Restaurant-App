@@ -58,3 +58,13 @@ test('dismiss removes only that notice', () => {
   };
   expect(kitchenReducer(s, { type: 'dismiss-cancellation', id: 'c1' }).cancellations.map(c => c.id)).toEqual(['c2']);
 });
+
+test('a paid parcel stays until the kitchen hands it over; a paid dine-in round does not', () => {
+  const paidParcel: Order = { ...order('p'), status: 'closed', kitchen_pending: 1 };
+  let s = kitchenReducer(initialKitchen, { type: 'order', order: paidParcel });
+  expect(s.orders.map(o => o.id)).toEqual(['p']);
+  s = kitchenReducer(s, { type: 'order', order: { ...order('d'), status: 'closed' } });
+  expect(s.orders.map(o => o.id)).toEqual(['p']);
+  s = kitchenReducer(s, { type: 'delivered', orderId: 'p' });
+  expect(s.orders).toEqual([]);
+});

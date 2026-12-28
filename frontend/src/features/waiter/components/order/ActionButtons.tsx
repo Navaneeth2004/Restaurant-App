@@ -4,11 +4,11 @@ import Spinner from 'components/ui/feedback/Spinner';
 import { useReadOnly } from 'state/device/useReadOnly';
 
 interface Props {
-  busy: boolean; hasCart: boolean; hasTable: boolean; hasBillable: boolean; hasActiveRound: boolean;
+  busy: boolean; hasCart: boolean; hasTable: boolean; hasBillable: boolean; hasActiveRound: boolean; isParcel?: boolean;
   onSend: () => void; onBill: () => void; onClear: () => void;
 }
 
-export default function ActionButtons({ busy, hasCart, hasTable, hasBillable, hasActiveRound, onSend, onBill, onClear }: Props) {
+export default function ActionButtons({ busy, hasCart, hasTable, hasBillable, hasActiveRound, isParcel = false, onSend, onBill, onClear }: Props) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmBill, setConfirmBill] = useState(false);
   const [confirmSend, setConfirmSend] = useState(false);
@@ -30,7 +30,9 @@ export default function ActionButtons({ busy, hasCart, hasTable, hasBillable, ha
       )}
       {confirmBill && (
         <ConfirmDialog title="Generate Bill" confirmLabel="Generate Bill"
-          message={hasCart
+          message={isParcel
+            ? 'This opens the bill. Any new items go to the kitchen, and they keep making the order after it is paid.'
+            : hasCart
             ? 'This will bill the new items in your cart directly (without sending them to the kitchen) and open the bill for this table.'
             : 'This will open the bill for this table so you can review items and take payment.'}
           onConfirm={() => { setConfirmBill(false); onBill(); }} onCancel={() => setConfirmBill(false)} />

@@ -3,6 +3,7 @@ import { API_ORIGIN } from 'config/env';
 import { fillFields, invoiceLabel } from 'lib/billing/bill-doc';
 import type { BillData } from 'lib/billing/bill-doc';
 import type { Align, BillBlock } from 'types/core/bill-style';
+import DetailBlockView from './DetailBlockViews';
 import ItemsBlockView from './ItemsBlockView';
 import TotalsBlockView from './TotalsBlockView';
 
@@ -41,5 +42,7 @@ export default function BlockView({ block: b, data: d }: { block: BillBlock; dat
       return <div className="bill-rule" style={{ borderTop: `${b.thickness}px ${b.line} ${b.color || 'currentColor'}` }} />;
     case 'spacer':
       return <div style={{ height: b.height }} />;
+    case 'upi': case 'review': case 'social': case 'offer': case 'business': case 'token':
+      return <DetailBlockView block={b} data={d} />;
   }
 }

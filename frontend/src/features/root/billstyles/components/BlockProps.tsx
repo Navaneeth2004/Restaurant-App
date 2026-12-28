@@ -3,6 +3,7 @@ import type { Align, BillBlock, PrintOn } from 'types/core/bill-style';
 import ImageProps from './props/ImageProps';
 import { ColorField, Num, Pills } from './props/controls';
 import { DividerProps, ItemsProps, SpacerProps, TotalsProps } from './props/TableTypes';
+import { BusinessProps, OfferProps, QrProps, SocialProps, TokenProps } from './props/DetailTypes';
 import { LogoProps, MetaProps, RestaurantProps, TextProps } from './props/TextTypes';
 
 const PRINT: ReadonlyArray<{ value: PrintOn; label: string }> = [{ value: 'both', label: 'Screen & paper' }, { value: 'screen', label: 'Screen only' }, { value: 'thermal', label: 'Thermal paper only' }];
@@ -19,6 +20,12 @@ function TypeFields({ block, onChange }: { block: BillBlock; onChange: (b: BillB
     case 'image': return <ImageProps block={block} set={p => onChange({ ...block, ...p })} />;
     case 'divider': return <DividerProps block={block} set={p => onChange({ ...block, ...p })} />;
     case 'spacer': return <SpacerProps block={block} set={p => onChange({ ...block, ...p })} />;
+    case 'upi': return <QrProps block={block} hint="the UPI ID and payee name" set={p => onChange({ ...block, ...p })} />;
+    case 'review': return <QrProps block={block} hint="the Google review link" set={p => onChange({ ...block, ...p })} />;
+    case 'social': return <SocialProps block={block} set={p => onChange({ ...block, ...p })} />;
+    case 'offer': return <OfferProps block={block} set={p => onChange({ ...block, ...p })} />;
+    case 'business': return <BusinessProps block={block} set={p => onChange({ ...block, ...p })} />;
+    case 'token': return <TokenProps block={block} set={p => onChange({ ...block, ...p })} />;
   }
 }
 

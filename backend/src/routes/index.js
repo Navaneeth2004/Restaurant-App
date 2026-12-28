@@ -23,6 +23,7 @@ const FEATURES = [
   ['/bug-report',    require('./bug-report')],
   ['/notifications', require('./notifications')],
   ['/bill-styles',   require('./bill-styles')],
+  ['/bill-assets',   require('./bill-assets')],
   ['/kiosk',         require('./kiosk')],
   ['/backup',        require('./backup')],
   ['/reset',         require('./reset')],

@@ -4,6 +4,7 @@ import { errorMessage } from 'api/errors';
 import { useBusy } from 'hooks/async/useBusy';
 import type { ConfirmRequest } from 'hooks/async/useConfirmAction';
 import type { CartLine } from 'lib/orders/cart';
+import { isParcelTable } from 'lib/input/ids';
 import { useToast } from 'state/toast/useToast';
 import type { Order } from 'types/restaurant/orders';
 import type { Table } from 'types/restaurant/tables';
@@ -52,19 +53,22 @@ export function useOrderActions({ table, cart, hasActiveRound, clearCart, refres
   /**
    * Gets the table ready to bill: sends unsent items, delivers a round that is still in the kitchen, then returns
    * the fresh order list for the bill (null if a step failed — whatever did succeed stays on the server and is reloaded).
+   * A parcel is paid first and handed over after, so its food stays in the kitchen: unsent items go to the kitchen
+   * (not straight to the bill) and nothing is delivered.
    */
   const prepareBill = useCallback((): Promise<Order[] | null> => {
     if (!table) return Promise.resolve(null);
     return run(async (): Promise<Order[] | null> => {
       try {
+        const parcel = isParcelTable(table);
         if (cart.length > 0) {
           const id = requestIdFor(cart);
-          await (hasActiveRound ? submitOrder(table.id, cart, id) : directBill(table.id, cart, id));
+          await (hasActiveRound || parcel ? submitOrder(table.id, cart, id) : directBill(table.id, cart, id));
           attempt.current = null;
           clearCart();
         }
         let orders = await listTableOrders(table.id);
-        const stillActive = orders.find(o => o.status === 'active');
+        const stillActive = parcel ? undefined : orders.find(o => o.status === 'active');
         if (stillActive) { await deliverOrder(stillActive.id); orders = await listTableOrders(table.id); }
         return orders.length > 0 ? orders : null;
       } catch (e) {

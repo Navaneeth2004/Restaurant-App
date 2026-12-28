@@ -13,6 +13,7 @@ const { round2, withTax } = require('../../lib/money');
 const orders = require('../../repositories/orders/orders.repo');
 const tables = require('../../repositories/catalog/tables.repo');
 const settings = require('../../repositories/catalog/settings.repo');
+const { isParcelId } = require('../../lib/ids');
 
 const METHODS = ['cash', 'upi', 'card', 'cheque', 'split'];
 const MAX_AMOUNT = 10000000;
@@ -41,7 +42,7 @@ function paymentFields(body) {
   };
 }
 
-/** @returns { tableId, alreadyClosed, closedIds } */
+/** @returns { tableId, alreadyClosed, closedIds, pendingOrders } (pendingOrders: paid parcel rounds the kitchen still has to hand over) */
 function closeSession(orderId, body = {}) {
   if (!orders.byId(orderId)) fail(404, 'Order not found');
   const pay = paymentFields(body);
@@ -49,7 +50,7 @@ function closeSession(orderId, body = {}) {
   return tx(() => {
     const order = orders.byId(orderId);
     const open = orders.openInSession(order.table_id, order.session_id);
-    if (!open.length) return { tableId: order.table_id, alreadyClosed: true, closedIds: [] };
+    if (!open.length) return { tableId: order.table_id, alreadyClosed: true, closedIds: [], pendingOrders: [] };
 
     if (Array.isArray(body.order_ids)) {
       const billed = new Set(body.order_ids.map(String));
@@ -63,6 +64,8 @@ function closeSession(orderId, body = {}) {
     const billTotal = withTax(subtotal, taxPercent);
     const amountPaid = pay.paid !== undefined ? pay.paid : billTotal;
 
+    const parcel = isParcelId(order.table_id);
+    if (parcel) orders.holdInKitchen(order.table_id, order.session_id);
     orders.closeSession(order.table_id, order.session_id, {
       customerName: pay.customerName, customerPhone: pay.customerPhone, customerGstin: pay.customerGstin,
       orderType: pay.orderType, taxPercent, closedAt: new Date().toISOString(),
@@ -70,7 +73,8 @@ function closeSession(orderId, body = {}) {
     orders.setPaymentOnClose(orderId, { method: pay.method, details: pay.details, change: pay.change, amountPaid });
     if (!orders.sessionHasInvoice(order.table_id, order.session_id)) orders.setInvoiceNo(orderId, orders.nextInvoiceNo());
     tables.setStatus(order.table_id, 'empty');
-    return { tableId: order.table_id, alreadyClosed: false, closedIds: open.map(o => o.id) };
+    const pendingOrders = parcel ? open.filter(o => o.status === 'active').map(o => orders.withItems(o.id)) : [];
+    return { tableId: order.table_id, alreadyClosed: false, closedIds: open.map(o => o.id), pendingOrders };
   });
 }
 

@@ -45,7 +45,9 @@ export default function Modal({ title, children, onClose, closeOnBackdrop = fals
     return () => { document.removeEventListener('keydown', onKey); previous?.focus?.(); };
   }, []);
 
-  const shape = sheet ? 'h-full sm:h-auto sm:max-h-[92vh] overflow-y-auto sm:rounded-xl sm:border' : 'rounded-xl border';
+  // dvh, not vh: on tablets and phones vh includes the browser bar, which pushes the dialog's bottom off screen.
+  const scroll = padded ? 'max-h-[calc(100dvh-2rem)] overflow-y-auto' : '';
+  const shape = sheet ? 'h-[100dvh] sm:h-auto sm:max-h-[90dvh] overflow-y-auto sm:rounded-xl sm:border' : `${scroll} rounded-xl border`;
   return (
     <div
       className={`fixed inset-0 bg-black/70 flex items-center justify-center ${sheet ? 'p-0 sm:p-4' : 'p-4'}`}

@@ -11,6 +11,13 @@ export const DEFAULT_SETTINGS: Settings = {
   phone: '',
   bill_footer: 'Thank you for dining with us!',
   kitchen_overdue_mins: '20',
+  upi_id: '',
+  upi_name: '',
+  review_url: '',
+  social_handles: '',
+  offer_text: '',
+  offer_days: '',
+  fssai: '',
 };
 
 export interface SettingsValue { settings: Settings; refresh: () => void }

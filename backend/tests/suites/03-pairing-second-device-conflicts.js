@@ -26,7 +26,7 @@ module.exports = async (t) => {
   check('kitchen can read settings', r.status === 200 && r.data.restaurant_name === 'Test Diner');
   // same staff (waiter) on a different device while the first is live
   const C = new Client(base);
-  await C.post('/api/auth/owner/login', { phone: '9876543210', password: 'password123' });
+  await C.post('/api/auth/owner/login', t.OWNER);
   r = await A.post('/api/staff/verify', { pin: '5937' });          // A (admin tablet) logs in as waiter -> new session for waiter, replaces admin cookie
   check('waiter login on device A', r.status === 200, r);
   const waiterSession = r.data;

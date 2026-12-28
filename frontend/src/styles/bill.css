@@ -1,6 +1,8 @@
-/* The bill is a white paper sheet in BOTH themes, so it does not use the theme tokens. */
-.bill-sheet { background: #fff !important; color: #111827; font-family: var(--bill-font, system-ui, -apple-system, sans-serif); padding: 0 !important; overflow: hidden; display: flex; flex-direction: column; max-height: 92vh; }
+/* The bill is a white paper sheet in BOTH themes, so it does not use the theme tokens. The sheet's own font is fixed (tabs, buttons, payment form);
+   the lettering a style chooses is set on .bill-doc, so it only ever changes the bill itself. */
+.bill-sheet { background: #fff !important; color: #111827; font-family: system-ui, -apple-system, sans-serif; padding: 0 !important; overflow: hidden; display: flex; flex-direction: column; max-height: 92vh; }
 .bill-header { background: var(--bill-head-bg, var(--brand, #f97316)); color: var(--bill-head-fg, #fff); padding: 16px 20px 14px; text-align: var(--bill-head-align, center); flex-shrink: 0; }
+.bill-gutter { padding-inline: var(--bill-gutter, 14px); }
 .bill-logo { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; margin: 0 auto 8px; display: block; }
 .bill-name { font-size: 17px; font-weight: 700; }
 .bill-sub { font-size: 11px; color: var(--bill-head-sub, rgba(255, 255, 255, 0.8)); margin-top: 2px; }
@@ -33,6 +35,7 @@
 .bill-field { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1.5px solid #e5e7eb; font-size: 13px; color: #374151; background: #fff; }
 .bill-field-lg { padding: 12px 12px 12px 30px; border-radius: 12px; font-size: 18px; font-weight: 700; color: #111; }
 .bill-chip { padding: 10px 12px; border-radius: 10px; border: 1.5px solid #e5e7eb; background: #fff; color: #374151; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.bill-chip-sm { padding: 6px 14px; white-space: nowrap; }
 .bill-chip[aria-pressed="true"] { border-color: var(--brand, #f97316); color: var(--brand, #f97316); background: color-mix(in srgb, var(--brand, #f97316) 9%, #fff); }
 .bill-box { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #f9fafb; border-radius: 12px; border: 1.5px solid #e5e7eb; margin-bottom: 16px; }
 .bill-switch { position: relative; display: flex; background: #f3f4f6; border-radius: 12px; padding: 4px; border: 1.5px solid var(--brand, #f97316); }

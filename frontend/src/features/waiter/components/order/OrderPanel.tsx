@@ -61,7 +61,7 @@ export default function OrderPanel({ w }: { w: WaiterState }) {
         {!hasCart && !orders.loading && orders.orders.length === 0 && !orders.error && <p className="text-xs text-center text-zinc-600 py-8">Tap menu items to add</p>}
       </div>
       <TotalsBar rounds={rounds} sym={sym} cartTotal={w.cartTotal} hasCart={hasCart} grandTotal={w.grandTotal} />
-      <ActionButtons busy={actions.busy} hasCart={hasCart} hasTable hasBillable={hasCart || orders.orders.length > 0} hasActiveRound={rounds.active !== null}
+      <ActionButtons busy={actions.busy} hasCart={hasCart} hasTable hasBillable={hasCart || orders.orders.length > 0} hasActiveRound={rounds.active !== null} isParcel={isParcelTable(table)}
         onSend={() => { void actions.sendToKitchen(); }} onBill={() => { void w.openBill(); }} onClear={carts.clear} />
     </>
   );

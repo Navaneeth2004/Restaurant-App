@@ -5,6 +5,7 @@ const { SECRET_SETTING_KEYS } = require('../../config/defaults');
 const { STATE_CODES } = require('../../config/gst');
 const settings = require('../../repositories/catalog/settings.repo');
 const files = require('../files/paths');
+const billDetails = require('./bill-details');
 
 const KEY_RE = /^[a-z0-9_]{1,60}$/;
 const MAX_KEYS = 100;
@@ -38,6 +39,7 @@ function update(body) {
     const n = Number(accepted.tz_offset_min);
     if (!Number.isInteger(n) || Math.abs(n) > 840) fail(400, 'Invalid time zone offset.');
   }
+  billDetails.clean(accepted);
   settings.setMany(accepted);
   return accepted;
 }

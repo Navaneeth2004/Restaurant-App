@@ -4,6 +4,7 @@ import type { Align, BillBlock, BillStyleSpec, BlockType, PrintOn } from 'types/
 export const BLOCK_LABELS: Record<BlockType, string> = {
   logo: 'Logo', text: 'Text', restaurant: 'Name & address', meta: 'Order details', items: 'Items table',
   totals: 'Totals', image: 'Picture', divider: 'Divider line', spacer: 'Space',
+  upi: 'Payment QR (UPI)', review: 'Review QR', social: 'Social handles', offer: 'Next-visit offer', business: 'Business details', token: 'Big token',
 };
 
 const newId = (): string => Math.random().toString(36).slice(2, 10).padEnd(3, '0');
@@ -24,6 +25,12 @@ export function newBlock(type: BlockType): BillBlock {
     case 'image': return { ...c, type, align: 'center', asset: '', width: 100, radius: 0 };
     case 'divider': return { ...c, type, line: 'dashed', thickness: 1, color: '' };
     case 'spacer': return { ...c, type, height: 12 };
+    case 'upi': return { ...c, type, align: 'center', size: 140, caption: 'Scan to pay' };
+    case 'review': return { ...c, type, align: 'center', size: 140, caption: 'Rate us on Google' };
+    case 'social': return { ...c, type, align: 'center', size: 12, bold: true, caption: 'Follow us' };
+    case 'offer': return { ...c, type, align: 'center', size: 12, title: 'Next visit offer', boxed: true };
+    case 'business': return { ...c, type, align: 'center', size: 11, showGstin: true, showLegalName: true, showFssai: true };
+    case 'token': return { ...c, type, align: 'center', size: 48, label: 'TOKEN' };
   }
 }
 

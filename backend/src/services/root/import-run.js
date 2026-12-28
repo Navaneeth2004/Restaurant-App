@@ -4,13 +4,13 @@ const fs = require('fs');
 const path = require('path');
 const cfg = require('../../config/env');
 const { isRestaurantId } = require('../../lib/ids');
-const owners = require('../../repositories/central/owners.repo');
 const restaurants = require('../../repositories/central/restaurants.repo');
 const transfer = require('../../repositories/central/transfer.repo');
 const catalog = require('../features/catalog');
 const { tidyRestoredData } = require('../backup/tidy');
 const { openExport, rowsOf } = require('./import-zip');
 const tenant = require('./import-tenant');
+const { importBillStyles } = require('./import-billstyles');
 
 const counter = () => ({ added: 0, skipped: 0 });
 
@@ -18,11 +18,11 @@ function copyRows(table, list, count) {
   for (const row of list) { if (transfer.insertIgnore(table, row)) count.added++; else count.skipped++; }
 }
 
-/** An owner who already exists (same id, or same phone) is reused; the map says which id each restaurant should point at. */
+/** An owner who already exists (same id, email or phone) is reused; the map says which id each restaurant should point at. */
 function importOwners(list, count) {
   const idMap = new Map();
   for (const row of list) {
-    const mine = owners.byId(row.id) || (typeof row.phone === 'string' ? owners.byPhone(row.phone) : null);
+    const mine = transfer.existingOwner(row);
     if (mine) { idMap.set(row.id, mine.id); count.skipped++; continue; }
     transfer.insertIgnore('owners', { ...row, role: 'owner' });
     idMap.set(row.id, row.id);
@@ -56,16 +56,17 @@ function importTickets(zip, count) {
   }
 }
 
-/** @returns { subscriptions, switches, owners, restaurants, tickets, audit, new_admin_pins, errors } */
+/** @returns { subscriptions, switches, bill_styles, bill_style_rules, bill_assets, owners, restaurants, tickets, audit, new_admin_pins, errors } */
 async function runImport(buffer, passphrase) {
   const { zip } = await openExport(buffer, passphrase);
 
   const result = {
-    subscriptions: counter(), switches: counter(), owners: counter(), restaurants: { ...counter(), data_restored: 0 },
-    tickets: counter(), audit: counter(), new_admin_pins: [], errors: [],
+    subscriptions: counter(), switches: counter(), bill_styles: counter(), bill_style_rules: counter(), bill_assets: counter(),
+    owners: counter(), restaurants: { ...counter(), data_restored: 0 }, tickets: counter(), audit: counter(), new_admin_pins: [], errors: [],
   };
   copyRows('subscriptions', rowsOf(zip, 'subscriptions.json'), result.subscriptions);
   copyRows('feature_switches', rowsOf(zip, 'switches.json'), result.switches);
+  importBillStyles(zip, result);
   const idMap = importOwners(rowsOf(zip, 'owners.json'), result.owners);
 
   for (const row of rowsOf(zip, 'restaurants.json')) {

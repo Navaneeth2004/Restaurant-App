@@ -16,6 +16,7 @@ export default function OrderCard({ order, nowMs, overdueMins, delivering, onDel
       <div className={`px-4 py-3 flex items-center justify-between ${urgent ? 'bg-red-500' : 'bg-brand-500'}`}>
         <div className="flex items-center gap-2.5">
           <span className="font-mono font-bold text-white text-2xl leading-none">{order.table_id}</span>
+          {order.kitchen_pending === 1 && <span className="text-[9px] font-bold uppercase tracking-widest text-emerald-900 bg-emerald-300 px-1.5 py-0.5 rounded">Paid</span>}
           {urgent && <span className="text-[9px] font-bold uppercase tracking-widest text-red-100 bg-red-600/40 px-1.5 py-0.5 rounded">Overdue</span>}
         </div>
         <div className={`flex items-center gap-1 text-xs font-mono font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${urgent ? 'bg-red-600/60 text-red-100' : 'bg-brand-600/60 text-brand-100'}`}>

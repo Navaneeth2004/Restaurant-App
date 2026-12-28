@@ -10,6 +10,7 @@ import OverdueSection from './sections/OverdueSection';
 import TaxSection from './sections/TaxSection';
 import { FEATURE } from 'state/features/feature-keys';
 import { useFeatures } from 'state/features/useFeatures';
+import BillDetailsSection from '../../billstyles/components/BillDetailsSection';
 import BillStylesSection from '../../billstyles/components/BillStylesSection';
 import PlansScreen from './subscription/PlansScreen';
 import SubscriptionCard from './subscription/SubscriptionCard';
@@ -25,6 +26,7 @@ export default function RestaurantPanel() {
         <IdentitySection s={s} />
         <TaxSection s={s} />
         <GstSection s={s} />
+        {isOn(FEATURE.billStyles) && <BillDetailsSection form={s.form} set={s.set} />}
         <BrandSection s={s} />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5"><SubscriptionCard onPlans={() => setPlans(true)} /><OverdueSection s={s} /></div>
         {isOn(FEATURE.billStyles) && <BillStylesSection />}

@@ -1,6 +1,7 @@
 /** A bill style is data the one bill renderer draws: a stack of blocks. Look, order and wording only, never the figures. Validated by the server. */
 export type BillPaper = '58mm' | '80mm';
-export type BillFont = 'mono' | 'sans' | 'serif' | 'rounded' | 'condensed' | 'elegant' | 'display' | 'hand';
+export type BillFont = 'mono' | 'sans' | 'serif' | 'rounded' | 'condensed' | 'elegant' | 'display' | 'hand'
+  | 'plex-mono' | 'roboto-condensed' | 'noto-sans' | 'noto-serif' | 'oswald' | 'montserrat' | 'bitter';
 export type Align = 'left' | 'center' | 'right';
 /** Where a block shows: on screen and paper, on screen only, or on thermal paper only. */
 export type PrintOn = 'both' | 'screen' | 'thermal';
@@ -22,7 +23,15 @@ export interface TotalsBlock extends Common {
 export interface ImageBlock extends Common { type: 'image'; asset: string; width: number; radius: number }
 export interface DividerBlock extends Common { type: 'divider'; line: 'dashed' | 'solid' | 'dotted' | 'double'; thickness: number; color: string }
 export interface SpacerBlock extends Common { type: 'spacer'; height: number }
-export type BillBlock = LogoBlock | TextBlock | RestaurantBlock | MetaBlock | ItemsBlock | TotalsBlock | ImageBlock | DividerBlock | SpacerBlock;
+/** Blocks that print what the restaurant entered under Bill details (the style only decides how they look). */
+export interface UpiBlock extends Common { type: 'upi'; size: number; caption: string }
+export interface ReviewBlock extends Common { type: 'review'; size: number; caption: string }
+export interface SocialBlock extends Common { type: 'social'; size: number; bold: boolean; caption: string }
+export interface OfferBlock extends Common { type: 'offer'; size: number; title: string; boxed: boolean }
+export interface BusinessBlock extends Common { type: 'business'; size: number; showGstin: boolean; showLegalName: boolean; showFssai: boolean }
+export interface TokenBlock extends Common { type: 'token'; size: number; label: string }
+export type DetailBlock = UpiBlock | ReviewBlock | SocialBlock | OfferBlock | BusinessBlock | TokenBlock;
+export type BillBlock = LogoBlock | TextBlock | RestaurantBlock | MetaBlock | ItemsBlock | TotalsBlock | ImageBlock | DividerBlock | SpacerBlock | DetailBlock;
 export type BlockType = BillBlock['type'];
 
 export interface BillPage { font: BillFont; size: number; color: string; bg: string; accent: string }
@@ -33,4 +42,6 @@ export interface AvailableBillStyle {
   slug: string; name: string; description: string; price: number; state: 'free' | 'locked'; selected: boolean; spec: BillStyleSpec;
 }
 /** `GET /bill-styles/current`: the style the bills use (null = the standard bill). */
+/** What the admin picked: for dine-in bills (and parcels too, until they have their own) and for parcel bills ('' = same, '_standard' = standard bill). */
+export interface BillStyleChoice { main: string; parcel: string }
 export interface CurrentBillStyle { slug: string; name: string; spec: BillStyleSpec }

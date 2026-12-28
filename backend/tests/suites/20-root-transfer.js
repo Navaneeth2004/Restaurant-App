@@ -4,12 +4,12 @@ const AdmZip = require('adm-zip');
 
 module.exports = async (t) => {
   const { base, check, Client } = t;
-  const PW = 'rootpassword1';
+  const PW = t.ROOT.password;
   let r;
 
   console.log('\n[root export / import]');
   const R = new Client(base);
-  await R.post('/api/root/login', { phone: '9999900000', password: PW });
+  await t.rootLogin(R);
   const importFile = (buf, name, fields) => {
     const fd = new FormData();
     fd.append('file', new Blob([buf]), name);

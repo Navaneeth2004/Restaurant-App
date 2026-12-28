@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { listActiveOrders } from 'api/restaurant/orders.api';
+import { listKitchenOrders } from 'api/restaurant/orders.api';
 import { isAbort } from 'api/http';
 import { KITCHEN_NOTICE_TTL_MS } from 'config/constants';
 import { EVENTS } from 'config/events';
@@ -28,7 +28,7 @@ export function useKitchenOrders() {
     const id = ++latest.current;
     const ctrl = new AbortController();
     setLoading(true);
-    listActiveOrders(ctrl.signal)
+    listKitchenOrders(ctrl.signal)
       .then(orders => { if (id === latest.current) { dispatch({ type: 'loaded', orders }); setError(null); } })
       .catch((e: unknown) => { if (id === latest.current && !isAbort(e)) setError(e); })
       .finally(() => { if (id === latest.current) setLoading(false); });
@@ -71,7 +71,8 @@ export function useKitchenOrders() {
     expire('dismiss-cancellation', cancellation.id);
   });
   useSocketEvent<OrderDeliveredEvent>(EVENTS.orderDelivered, ({ order }) => dispatch({ type: 'delivered', orderId: order.id }));
-  useSocketEvent<OrderClosedEvent>(EVENTS.orderClosed, ({ orderId }) => dispatch({ type: 'delivered', orderId }));
+  // a paid parcel the kitchen is still making stays on the screen (its own order_updated carries the new state)
+  useSocketEvent<OrderClosedEvent>(EVENTS.orderClosed, ({ orderId, kitchenPending }) => { if (!kitchenPending) dispatch({ type: 'delivered', orderId }); });
 
   return { ...state, loading, error, reload, dispatch };
 }

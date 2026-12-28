@@ -2,7 +2,7 @@
 /** Suite: subscriptions, per-restaurant overrides and global feature switches */
 module.exports = async (t) => {
   const { A, anon, base, check, Client, S, tz } = t;
-  const PW = 'rootpassword1';
+  const PW = t.ROOT.password;
   let r;
 
   console.log('\n[subscriptions & feature switches]');

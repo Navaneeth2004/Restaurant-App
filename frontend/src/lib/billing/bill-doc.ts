@@ -12,10 +12,26 @@ export const FONTS: Record<BillFont, string> = {
   elegant: "'Palatino Linotype', 'Book Antiqua', Palatino, serif",
   display: "Impact, 'Arial Black', sans-serif",
   hand: "'Segoe Print', 'Comic Sans MS', cursive",
+  // bundled with the app (styles/fonts), so they look the same on every till
+  'plex-mono': "'IBM Plex Mono', Consolas, 'Courier New', monospace",
+  'roboto-condensed': "'Roboto Condensed', 'Arial Narrow', Arial, sans-serif",
+  'noto-sans': "'Noto Sans', system-ui, sans-serif",
+  'noto-serif': "'Noto Serif', Georgia, serif",
+  oswald: "Oswald, Impact, sans-serif",
+  montserrat: "Montserrat, system-ui, sans-serif",
+  bitter: "Bitter, Georgia, serif",
 };
 export const FONT_LABELS: Record<BillFont, string> = {
   mono: 'Typewriter', sans: 'Clean', serif: 'Classic', rounded: 'Friendly', condensed: 'Narrow', elegant: 'Elegant', display: 'Poster', hand: 'Handwritten',
+  'plex-mono': 'Typewriter Pro', 'roboto-condensed': 'Narrow Pro', 'noto-sans': 'Clear Pro', 'noto-serif': 'Serif Pro', oswald: 'Poster Pro',
+  montserrat: 'Modern Pro', bitter: 'Slab Pro',
 };
+
+/** What the restaurant entered under Bill details, ready to print. Empty = not entered. */
+export interface BillDetails {
+  upiId: string; upiName: string; reviewUrl: string; socials: ReadonlyArray<string>; offerText: string; offerUntil: string;
+  gstin: string; legalName: string; fssai: string;
+}
 
 /** Everything a bill shows. The figures (`items`, `totals`) always come from the app, never from a style. */
 export interface BillData {
@@ -23,6 +39,11 @@ export interface BillData {
   tableLabel: string; dateStr: string; timeStr: string; invoiceNo: number | null;
   customerName: string; customerPhone: string; customerGstin: string;
   items: ReadonlyArray<MergedItem>; totals: BillTotals; sym: string; taxPercent: number;
+  details: BillDetails;
+  /** The parcel's number ("P4"), which is what the customer is given; null on dine-in bills. */
+  token: string | null;
+  /** What the payment QR asks for: the bill total on a live bill, null (the customer types it) on a reprint of a paid bill. */
+  payAmount: number | null;
 }
 
 export const invoiceLabel = (n: number | null): string => (n === null ? '' : `INV-${String(n).padStart(6, '0')}`);

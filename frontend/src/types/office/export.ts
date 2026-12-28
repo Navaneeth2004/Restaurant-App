@@ -39,7 +39,7 @@ export interface Gstr9 {
 }
 
 export interface MenuImportResult {
-  success: boolean; categories_added: number; items_added: number; items_skipped: number; images_imported?: number;
+  success: boolean; categories_added: number; items_added: number; items_skipped: number; images_imported?: number; kitchens_added?: number;
 }
 
 /** `GET /export/revenue` (JSON). Money is in the restaurant's currency; `revenue` is before tax. */

@@ -16,7 +16,7 @@ module.exports = async (t) => {
   check('a range over a year is refused', r.status === 400, r);
 
   const R = new Client(base);
-  await R.post('/api/root/login', { phone: '9999900000', password: 'rootpassword1' });
+  await t.rootLogin(R);
   await R.put('/api/root/features/reports.analytics_advanced', { off: true, message: 'Advanced is off' });
   r = await C.get(advanced);
   check('advanced switched off -> refused', r.status === 403 && r.data.code === 'feature_disabled', r);

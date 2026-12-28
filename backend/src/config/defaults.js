@@ -17,10 +17,18 @@ const DEFAULT_SETTINGS = {
   sac_code: '9963',
   b2b_enabled: 'false',
   admin_lock_config: JSON.stringify({ enabled: false, timeout_mins: 5 }),
+  // bill details (printed by the bill style's QR, social, offer and business blocks)
+  upi_id: '',
+  upi_name: '',
+  review_url: '',
+  social_handles: '',
+  offer_text: '',
+  offer_days: '',
+  fssai: '',
 };
 
 /** Never sent to the browser and never writable through the settings API (invoice_seq = the never-reused invoice counter). */
-const SECRET_SETTING_KEYS = new Set(['invoice_seq', 'bill_style']);
+const SECRET_SETTING_KEYS = new Set(['invoice_seq', 'bill_style', 'bill_style_parcel']);
 
 const DEFAULT_CATEGORIES = ['Starters', 'Mains', 'Sides', 'Drinks', 'Desserts'];
 

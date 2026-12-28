@@ -1,6 +1,6 @@
 'use strict';
 /**
- * The root export: one zip with the subscriptions, global switches, owners and restaurants (always), and optionally
+ * The root export: one zip with the subscriptions, global switches, bill styles (designs, rules, pictures), owners and restaurants (always), and optionally
  * every restaurant's database + photos, the support tickets and the audit log. Devices and root accounts are never included.
  */
 const fs = require('fs');
@@ -28,12 +28,18 @@ async function createExport(include) {
   try {
     const restaurants = transfer.allRestaurants();
     const owners = transfer.allOwners();
+    const styles = transfer.allBillStyles();
     json(archive, 'manifest.json', {
       format: FORMAT, version: VERSION, created_at: new Date().toISOString(), includes: include,
-      counts: { restaurants: restaurants.length, owners: owners.length },
+      counts: { restaurants: restaurants.length, owners: owners.length, bill_styles: styles.length },
     });
     json(archive, 'subscriptions.json', transfer.allSubscriptions());
     json(archive, 'switches.json', transfer.allSwitches());
+    json(archive, 'bill-styles.json', styles);
+    json(archive, 'bill-style-rules.json', transfer.allBillStyleRules());
+    const pictures = transfer.allBillAssets();
+    json(archive, 'bill-assets.json', pictures.map(({ id, created_at }) => ({ id, created_at })));
+    pictures.forEach(p => archive.append(p.data, { name: `bill-assets/${p.id}.webp` }));
     json(archive, 'owners.json', owners);
     json(archive, 'restaurants.json', restaurants);
 

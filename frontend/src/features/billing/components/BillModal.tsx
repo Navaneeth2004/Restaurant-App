@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import Icon from 'components/ui/base/Icon';
 import Modal from 'components/ui/base/Modal';
 import Spinner from 'components/ui/feedback/Spinner';
+import { billDetailsOf, parcelToken } from 'lib/billing/details/bill-details';
 import { billTotals, parseTaxPercent } from 'lib/orders/bill';
 import { formatDate, formatTime } from 'lib/format/local-time';
 import { formatMoney, sumLines } from 'lib/format/money';
@@ -11,6 +12,7 @@ import type { Order } from 'types/restaurant/orders';
 import type { Table } from 'types/restaurant/tables';
 import BillDocument from '../document/BillDocument';
 import { useBillLook } from '../hooks/useBillLook';
+import { useBillPrint } from '../hooks/useBillPrint';
 import { useCloseBill } from '../hooks/useCloseBill';
 import { usePaymentForm } from '../hooks/usePaymentForm';
 import { buildPaymentInput } from '../payment-input';
@@ -35,7 +37,8 @@ export default function BillModal({ orders, table, onClose, onClosed }: Props) {
   const [warning, setWarning] = useState<Warning>(null);
   const pay = usePaymentForm(totals.total, { orderType: table.is_parcel ? 'parcel' : 'dine_in', customerName: table.customer_name ?? '', customerPhone: table.customer_phone ?? '' });
   const { busy, close } = useCloseBill(orders, onClosed);
-  const look = useBillLook();
+  const look = useBillLook(pay.form.orderType);
+  const print = useBillPrint();
 
   const showPayment = (): void => { setTab('payment'); setVisited(true); };
   const submit = (): void => { setWarning(null); void close(buildPaymentInput(pay.form, totals.total)); };
@@ -50,7 +53,7 @@ export default function BillModal({ orders, table, onClose, onClosed }: Props) {
   const timeStr = formatTime(opened);
   return (
     <>
-      <Modal title="Bill" className="max-w-sm bill-sheet bill-print-area" padded={false} onClose={onClose}>
+      <Modal title="Bill" className={`max-w-sm bill-sheet bill-print-area${look.spec ? ' bill-styled' : ''}`} padded={false} onClose={onClose}>
         {!look.spec && <BillHeader name={settings.restaurant_name} address={settings.address} phone={settings.phone} logoUrl={settings.logo_url}
           tableLabel={table.label} dateStr={dateStr} timeStr={timeStr} />}
         <div className="bill-tabs no-print" role="tablist">
@@ -62,7 +65,8 @@ export default function BillModal({ orders, table, onClose, onClosed }: Props) {
             <BillDocument spec={look.spec} data={{
               name: settings.restaurant_name, address: settings.address, phone: settings.phone, logoUrl: settings.logo_url ?? '', footer: settings.bill_footer,
               tableLabel: table.label, dateStr, timeStr, invoiceNo: null, customerName: pay.form.customerName, customerPhone: pay.form.customerPhone,
-              customerGstin: gstin, items, totals, sym, taxPercent,
+              customerGstin: gstin, items, totals, sym, taxPercent, details: billDetailsOf(settings, opened), payAmount: totals.total,
+              token: pay.form.orderType === 'parcel' ? parcelToken(table.id) : null,
             }} />
           ) : (
             <BillItems items={items} totals={totals} sym={sym} taxPercent={taxPercent} footer={settings.bill_footer}
@@ -79,7 +83,7 @@ export default function BillModal({ orders, table, onClose, onClosed }: Props) {
             {busy ? <><Spinner />Processing…</> : <><Icon name="check" className="w-[18px] h-[18px]" strokeWidth={2.5} />Mark Paid &nbsp;·&nbsp; {formatMoney(pay.paid, sym)}</>}
           </button>
           <div className="flex gap-2">
-            <button type="button" className="bill-btn" onClick={() => window.print()}><Icon name="printer" className="w-4 h-4" />Print Bill</button>
+            <button type="button" className="bill-btn" onClick={print}><Icon name="printer" className="w-4 h-4" />Print Bill</button>
             <button type="button" className="bill-btn" onClick={onClose} disabled={busy}>Close</button>
           </div>
           <p style={{ textAlign: 'center', fontSize: 10, color: '#aaa', margin: '6px 0 0' }}>For thermal printer: set paper size to <strong>{look.paper}</strong></p>

@@ -48,7 +48,7 @@ export default function TableButton({ table, mobile, selected, nowMs, onSelect, 
   const small = 'w-6 h-6 rounded-lg flex items-center justify-center text-zinc-500 bg-surface-card/80 transition-colors';
   // Parcel slots: the dot gives way to the QR / X buttons on hover (always shown on touch screens, which cannot hover).
   const dotCls = parcel ? 'transition-opacity group-hover:opacity-0 group-focus-within:opacity-0 [@media(hover:none)]:hidden' : '';
-  // Room for the buttons is reserved only while they are visible, so the name is not cut off at rest.
+  // Room for the buttons is reserved only beside the id (the label sits below them), and only while they are visible.
   const nameRoom = parcel ? 'group-hover:pr-14 group-focus-within:pr-14 [@media(hover:none)]:pr-14' : '';
   const actionsCls = 'absolute flex gap-1 transition-opacity opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto';
 
@@ -57,9 +57,9 @@ export default function TableButton({ table, mobile, selected, nowMs, onSelect, 
       <button type="button" onClick={() => onSelect(table)} style={{ minHeight: 108 }} aria-pressed={selected}
         className={`w-full rounded-2xl border text-left transition-all cursor-pointer select-none flex flex-col ${mobile ? 'p-4 active:scale-95' : 'p-3.5 duration-150'} ${v.frame} ${selected ? 'ring-2 ring-brand-500 ring-offset-1 ring-offset-surface-card' : ''}`}>
         <div className="flex items-start justify-between gap-2">
-          <div className={`min-w-0 flex-1 ${nameRoom}`}>
-            <div className={`font-mono font-bold leading-none ${mobile ? 'text-2xl' : 'text-xl'} ${parcel ? 'text-indigo-300' : 'text-white'}`}>{table.id}</div>
-            <div className="text-zinc-400 text-xs mt-1.5 truncate leading-snug">{table.label}</div>
+          <div className="min-w-0 flex-1">
+            <div className={`font-mono font-bold leading-none ${nameRoom} ${mobile ? 'text-2xl' : 'text-xl'} ${parcel ? 'text-indigo-300' : 'text-white'}`}>{table.id}</div>
+            <div className="text-zinc-400 text-xs mt-2.5 truncate leading-snug">{table.label}</div>
           </div>
           <span className={`block w-2.5 h-2.5 rounded-full mt-1 flex-shrink-0 ${v.dot} ${dotCls}`} />
         </div>

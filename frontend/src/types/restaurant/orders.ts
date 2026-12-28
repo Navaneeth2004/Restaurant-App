@@ -19,6 +19,8 @@ export interface Order {
   tax_percent_snapshot?: number | null;
   invoice_no?: number | null;
   closed_at?: string | null;
+  /** 1 = paid, but the kitchen has not handed the food over yet (parcels), so it stays on the kitchen screen. */
+  kitchen_pending?: number;
 }
 export interface NewOrderItem { menu_item_id: number; name: string; price: number; quantity: number; note: string; kitchen_id?: number | null }
 export interface PaymentInput {

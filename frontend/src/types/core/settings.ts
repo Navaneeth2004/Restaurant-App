@@ -14,5 +14,13 @@ export interface Settings {
   sac_code?: string;
   b2b_enabled?: string;
   admin_lock_config?: string;
+  /** Bill details: printed by the bill style's QR, social, offer and business blocks. */
+  upi_id?: string;
+  upi_name?: string;
+  review_url?: string;
+  social_handles?: string;
+  offer_text?: string;
+  offer_days?: string;
+  fssai?: string;
 }
 export type SettingsPatch = Partial<Omit<Settings, 'admin_lock_config'>>;

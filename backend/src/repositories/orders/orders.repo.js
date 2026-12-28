@@ -12,6 +12,9 @@ function withItems(id) {
   return order || null;
 }
 const listActive = () => items.attachTo(db.prepare("SELECT * FROM orders WHERE status = 'active' ORDER BY created_at ASC").all());
+/** The kitchen screen: rounds still being made, plus PAID parcels the kitchen has not handed over yet. */
+const listKitchen = () => items.attachTo(db.prepare(
+  "SELECT * FROM orders WHERE status = 'active' OR kitchen_pending = 1 ORDER BY created_at ASC").all());
 const activeForTable = (tableId) => db.prepare("SELECT * FROM orders WHERE table_id = ? AND status = 'active'").get(tableId);
 const lastDeliveredForTable = (tableId) =>
   db.prepare("SELECT * FROM orders WHERE table_id = ? AND status = 'delivered' ORDER BY delivered_at DESC LIMIT 1").get(tableId);
@@ -26,7 +29,7 @@ const sessionOrders = (tableId, sessionId) => items.attachTo(db.prepare(
 const sessionRows = (tableId, sessionId) =>
   db.prepare('SELECT id, created_at, delivered_at, closed_at FROM orders WHERE table_id = ? AND session_id IS ?').all(tableId, sessionId);
 const openInSession = (tableId, sessionId) =>
-  db.prepare(`SELECT id, total FROM orders WHERE table_id = ? AND session_id IS ? AND ${OPEN}`).all(tableId, sessionId);
+  db.prepare(`SELECT id, total, status FROM orders WHERE table_id = ? AND session_id IS ? AND ${OPEN}`).all(tableId, sessionId);
 const closedInSession = (tableId, sessionId) =>
   db.prepare("SELECT * FROM orders WHERE table_id = ? AND session_id IS ? AND status = 'closed' ORDER BY created_at ASC").all(tableId, sessionId);
 const countOpenAtTable = (tableId) => db.prepare(`SELECT COUNT(*) AS c FROM orders WHERE table_id = ? AND ${OPEN}`).get(tableId).c;
@@ -42,6 +45,11 @@ const insert = (o) => db.prepare(
 const recalcTotal = (id) => db.prepare(
   'UPDATE orders SET total = ROUND((SELECT COALESCE(SUM(price * quantity), 0) FROM order_items WHERE order_id = ?), 2) WHERE id = ?').run(id, id);
 const markDelivered = (id, at) => db.prepare("UPDATE orders SET status = 'delivered', delivered_at = ? WHERE id = ?").run(at, id);
+/** A paid parcel whose food is still being made stays on the kitchen screen until the kitchen hands it over. */
+const holdInKitchen = (tableId, sessionId) => db.prepare(
+  "UPDATE orders SET kitchen_pending = 1 WHERE table_id = ? AND session_id IS ? AND status = 'active'").run(tableId, sessionId);
+const releaseFromKitchen = (id, at) => db.prepare(
+  'UPDATE orders SET kitchen_pending = 0, delivered_at = COALESCE(delivered_at, ?) WHERE id = ?').run(at, id);
 const deleteById = (id) => db.prepare('DELETE FROM orders WHERE id = ?').run(id);
 const deleteAll = () => db.prepare('DELETE FROM orders').run();
 
@@ -89,7 +97,7 @@ const setDates = (id, createdAt, deliveredAt, closedAt) =>
   db.prepare('UPDATE orders SET created_at = ?, delivered_at = ?, closed_at = ? WHERE id = ?').run(createdAt, deliveredAt, closedAt, id);
 
 module.exports = {
-  byId, withItems, listActive, activeForTable, lastDeliveredForTable, activeIdsForTable, history,
+  byId, withItems, listActive, listKitchen, holdInKitchen, releaseFromKitchen, activeForTable, lastDeliveredForTable, activeIdsForTable, history,
   latestSessionId, sessionOrders, sessionRows, openInSession, closedInSession, countOpenAtTable,
   sessionHasInvoice, canonicalOfSession, insert, recalcTotal, markDelivered, deleteById, deleteAll,
   closeSession, setPaymentOnClose, nextInvoiceNo, setInvoiceNo, editPayment, setOrderTypeForSession,

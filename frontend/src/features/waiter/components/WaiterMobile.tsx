@@ -34,7 +34,7 @@ export default function WaiterMobile({ w }: { w: WaiterState }) {
             {w.table ? (
               <div className="flex items-center gap-2 mb-2">
                 <p className="font-semibold text-white text-sm">{w.table.label}</p>
-                {isParcelTable(w.table) && <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">Parcel</span>}
+                {isParcelTable(w.table) && <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">Parcel</span>}
               </div>
             ) : <p className="text-zinc-500 text-xs pb-2.5 text-center">Select a table or parcel slot first</p>}
             <CategoryTabs categories={w.menu.categories} activeId={w.categoryId} onSelect={w.setCategoryId} />

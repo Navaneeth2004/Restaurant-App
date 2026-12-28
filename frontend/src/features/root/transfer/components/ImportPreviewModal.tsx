@@ -19,7 +19,9 @@ const CONTAINS: ReadonlyArray<[keyof ImportPreview['includes'], string]> = [['te
 /** Shown when "Import file" is pressed: what will be added, what is kept as it is, and what to expect. Nothing is written yet. */
 export default function ImportPreviewModal({ preview: p, busy, onCancel, onConfirm }: Props) {
   const rows = p ? [
-    { label: 'Subscriptions', ...p.subscriptions }, { label: 'Screen switches', ...p.switches }, { label: 'Owners', ...p.owners },
+    { label: 'Subscriptions', ...p.subscriptions }, { label: 'Screen switches', ...p.switches },
+    { label: 'Bill styles', ...p.bill_styles }, { label: 'Bill style rules', ...p.bill_style_rules }, { label: 'Bill style pictures', ...p.bill_assets },
+    { label: 'Owners', ...p.owners },
     { label: 'Restaurants', ...p.restaurants }, { label: 'Tickets', ...p.tickets }, { label: 'Audit entries', ...p.audit },
   ] : [];
   const total = rows.reduce((s, r) => s + r.add, 0);

@@ -72,6 +72,27 @@ module.exports = async (t) => {
   r = await A.get('/api/bill-styles/current');
   check('a free style can be picked and the bills use it', r.data && r.data.slug === 'plain' && r.data.spec.page.font === 'serif', r.data);
 
+  // parcel bills can use a style of their own
+  r = await A.get('/api/bill-styles/choice');
+  check('parcel bills follow the main style until a style is picked for them', r.data.main === 'plain' && r.data.parcel === '', r.data);
+  r = await A.get('/api/bill-styles/current?for=parcel');
+  check('so a parcel bill uses the main style', r.data && r.data.slug === 'plain', r.data);
+  r = await A.put('/api/bill-styles/selected', { slug: 'banner', for: 'parcel' });
+  r = await A.get('/api/bill-styles/current?for=parcel');
+  check('a parcel style is used for parcel bills only', r.data && r.data.slug === 'banner', r.data);
+  r = await A.get('/api/bill-styles/current');
+  check('and dine-in bills keep the main style', r.data && r.data.slug === 'plain', r.data);
+  r = await A.put('/api/bill-styles/selected', { slug: '_standard', for: 'parcel' });
+  r = await A.get('/api/bill-styles/current?for=parcel');
+  check('parcel bills can use the standard bill while dine-in uses a style', r.status === 200 && r.data === null, r);
+  r = await A.put('/api/bill-styles/selected', { slug: 'classic', for: 'parcel' });
+  check('a locked style cannot be picked for parcels either', r.status === 403 && r.data.code === 'style_locked', r);
+  r = await A.put('/api/bill-styles/selected', { slug: 'nope', for: 'parcel' });
+  check('an unknown style cannot be picked for parcels', r.status === 404, r);
+  r = await A.put('/api/bill-styles/selected', { slug: '', for: 'parcel' });
+  r = await A.get('/api/bill-styles/choice');
+  check('an empty choice puts parcels back on the main style', r.data.parcel === '', r.data);
+
   r = await R.put('/api/root/bill-styles/classic/rules', { rules: [{ target: 'plan:nope', mode: 'free' }] });
   check('a rule for an unknown subscription is refused', r.status === 400, r);
   r = await R.put('/api/root/bill-styles/classic/rules', { rules: [{ target: 'plan:trial', mode: 'free' }] });
@@ -103,4 +124,33 @@ module.exports = async (t) => {
   check('a restaurant using a deleted style falls back to the standard bill', r.status === 200 && r.data === null, r);
   r = await anon.get(`/api/bill-assets/${asset}`);
   check('a picture used by a design is kept when another style is deleted', r.status === 200, r.status);
+
+  // ---- bundled fonts, the blocks that print the restaurant's own details, and the Bill details settings
+  const rich = [...core, { type: 'upi', size: 150 }, { type: 'review' }, { type: 'social' }, { type: 'offer' }, { type: 'business' }, { type: 'token' }];
+  r = await R.post('/api/root/bill-styles', { name: 'Rich', price: 0, spec: design(rich, { font: 'plex-mono' }) });
+  const kinds = r.status === 201 ? r.data.spec.blocks.map(b => b.type).join() : '';
+  check('a style can use a bundled font and the payment, review, social, offer, business and token blocks',
+    r.status === 201 && r.data.spec.page.font === 'plex-mono' && kinds.endsWith('upi,review,social,offer,business,token'), r);
+  const got = (type) => r.data.spec.blocks.find(b => b.type === type);
+  check('blanks get the standard wording; the token shows what was chosen',
+    got('upi').caption === 'Scan to pay' && got('review').caption === 'Rate us on Google' && got('offer').boxed === true && got('token').label === 'TOKEN' && got('token').size === 48 && got('token').only === undefined, r.data);
+  await R.del('/api/root/bill-styles/rich');
+  r = await R.post('/api/root/bill-styles', { name: 'Bad', spec: design(core, { font: 'comic-neue' }) });
+  check('a font that is not bundled is refused', r.status === 400, r);
+  r = await R.post('/api/root/bill-styles', { name: 'Bad', spec: design([...core, { type: 'upi', size: 9 }]) });
+  check('a QR that is too small to scan is refused', r.status === 400, r);
+
+  const detail = { upi_id: 'cafe@okhdfc', upi_name: 'Cafe Subash', review_url: 'https://g.page/r/abc123/review', social_handles: '@subash_kitchen\n+91 98765 43210', offer_text: '10% off your next visit', offer_days: '30', fssai: '12345678901234' };
+  r = await A.put('/api/settings', detail);
+  check('an admin saves the bill details', r.status === 200, r);
+  r = await A.get('/api/settings');
+  check('and they come back with the settings', r.data.upi_id === 'cafe@okhdfc' && r.data.offer_days === '30' && r.data.social_handles.split('\n').length === 2, r.data);
+  for (const [bad, why] of [[{ upi_id: 'not-a-upi-id' }, 'a UPI ID without @bank'], [{ review_url: 'http://g.page/x' }, 'a review link that is not https'],
+    [{ review_url: 'javascript:alert(1)' }, 'a script link'], [{ social_handles: 'a\nb\nc\nd\ne' }, 'too many social handles'],
+    [{ fssai: '123' }, 'an FSSAI number that is not 14 digits'], [{ offer_days: '0' }, 'an offer valid for 0 days'], [{ offer_text: 'x'.repeat(121) }, 'an offer that is too long']]) {
+    r = await A.put('/api/settings', bad);
+    check(`${why} is refused`, r.status === 400, r);
+  }
+  r = await A.put('/api/settings', { upi_id: '', review_url: '', offer_days: '' });
+  check('a detail can be cleared again', r.status === 200, r);
 };

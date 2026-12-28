@@ -4,6 +4,8 @@ import type { NewOrderItem, Order, PaymentEditInput, PaymentInput, DeletedRecord
 const oid = (id: string) => encodeURIComponent(id);
 
 export const listActiveOrders = (signal?: AbortSignal) => request<Order[]>('/orders/active', { signal });
+/** The rounds the kitchen screen shows: still being made, plus paid parcels it has not handed over yet. */
+export const listKitchenOrders = (signal?: AbortSignal) => request<Order[]>('/orders/kitchen', { signal });
 export const listTableOrders = (tableId: string, signal?: AbortSignal) =>
   request<Order[]>(`/orders/table/${encodeURIComponent(tableId)}/all`, { signal });
 

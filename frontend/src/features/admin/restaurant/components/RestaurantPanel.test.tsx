@@ -1,18 +1,19 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { getSubscription } from 'api/access/subscription.api';
-import { listBillStyles } from 'api/restaurant/billstyles.api';
+import { getBillStyleChoice, listBillStyles } from 'api/restaurant/billstyles.api';
 import { updateSettings } from 'api/restaurant/settings.api';
 import RestaurantPanel from './RestaurantPanel';
 
 jest.mock('api/restaurant/settings.api', () => ({ updateSettings: jest.fn(), uploadLogo: jest.fn() }));
 jest.mock('api/access/subscription.api', () => ({ getSubscription: jest.fn() }));
-jest.mock('api/restaurant/billstyles.api', () => ({ listBillStyles: jest.fn(), selectBillStyle: jest.fn() }));
+jest.mock('api/restaurant/billstyles.api', () => ({ listBillStyles: jest.fn(), selectBillStyle: jest.fn(), selectParcelBillStyle: jest.fn(), getBillStyleChoice: jest.fn(), PARCEL_STANDARD: '_standard' }));
 const mockUpdate = updateSettings as jest.Mock;
 
 beforeEach(() => {
   mockUpdate.mockReset(); mockUpdate.mockResolvedValue(undefined);
   (getSubscription as jest.Mock).mockReturnValue(new Promise(() => undefined));
   (listBillStyles as jest.Mock).mockReturnValue(new Promise(() => undefined));
+  (getBillStyleChoice as jest.Mock).mockReturnValue(new Promise(() => undefined));
 });
 
 test('Save is disabled until something changes, and re-disables after saving', async () => {

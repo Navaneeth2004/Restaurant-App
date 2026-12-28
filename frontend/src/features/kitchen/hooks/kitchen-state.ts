@@ -21,11 +21,14 @@ export type KitchenAction =
   | { type: 'dismiss-addition'; id: string }
   | { type: 'dismiss-cancellation'; id: string };
 
+/** Still being made, or paid (a parcel) and not handed over yet. */
+const isInKitchen = (o: Order): boolean => o.status === 'active' || o.kitchen_pending === 1;
+
 const withoutOrder = <T extends { orderId: string }>(list: T[], orderId: string): T[] => list.filter(x => x.orderId !== orderId);
 
 /**
  * Every transition is idempotent: a REST reply and a socket event for the same order may arrive in either order.
- * The kitchen only ever shows rounds that are still being made ('active'): a delivered round never comes back,
+ * The kitchen only ever shows rounds that are still being made ('active', or a paid parcel it has not handed over): a delivered round never comes back,
  * for example when the waiter cancels one of its items afterwards.
  */
 export function kitchenReducer(s: KitchenState, a: KitchenAction): KitchenState {
@@ -33,7 +36,7 @@ export function kitchenReducer(s: KitchenState, a: KitchenAction): KitchenState 
     case 'loaded':
       return { ...s, orders: a.orders };
     case 'order':
-      return { ...s, orders: a.order.status === 'active' ? upsertById(s.orders, a.order) : removeById(s.orders, a.order.id) };
+      return { ...s, orders: isInKitchen(a.order) ? upsertById(s.orders, a.order) : removeById(s.orders, a.order.id) };
     case 'delivered':
       return { ...s, orders: removeById(s.orders, a.orderId), additions: withoutOrder(s.additions, a.orderId) };
     case 'addition':

@@ -28,9 +28,9 @@ router.get('/download', access.admin, feature.of('backup.download'), adminLock.g
 
 router.post('/restore', access.admin, feature.of('backup.restore'), adminLock.guard, upload.single('backup'), handle((req, res) => {
   if (!req.file) fail(400, 'No file uploaded');
-  const { imagesRestored } = restoreFromZip(req.restaurantId, req.file.buffer);
+  const { imagesRestored, warnings } = restoreFromZip(req.restaurantId, req.file.buffer);
   ['tables_updated', 'menu_updated', 'categories_updated'].forEach(e => req.io.emit(e));
-  res.json({ success: true, message: `Restored. ${imagesRestored} images restored. Everyone must log in again.`, images_restored: imagesRestored });
+  res.json({ success: true, message: `Restored. ${imagesRestored} images restored. Everyone must log in again.`, images_restored: imagesRestored, warnings });
 }));
 
 module.exports = router;

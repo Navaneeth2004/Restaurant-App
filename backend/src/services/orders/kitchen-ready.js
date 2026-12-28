@@ -16,7 +16,7 @@ function markReady(orderId, kitchenId) {
 
   const allReady = tx(() => {
     const order = orders.byId(orderId);
-    if (!order || order.status !== 'active') fail(404, 'Order not found or already delivered');
+    if (!order || (order.status !== 'active' && !order.kitchen_pending)) fail(404, 'Order not found or already delivered');
     orderItems.markKitchenReady(orderId, kitchen.id, !!kitchen.is_main, new Date().toISOString());
     return orderItems.countNotReady(orderId) === 0;
   });

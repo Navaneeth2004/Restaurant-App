@@ -9,7 +9,7 @@ import WaiterMobile from './WaiterMobile';
 
 /** One layout is mounted at a time (not both, hidden with CSS), so nothing is duplicated in the DOM. */
 export default function WaiterView() {
-  const desktop = useMediaQuery('(min-width: 768px)');
+  const desktop = useMediaQuery('(min-width: 1024px)');
   const w = useWaiter();
   return (
     <div className="flex h-full overflow-hidden">

@@ -1,5 +1,5 @@
 'use strict';
-/** Imports a menu.zip (or a plain JSON body). Existing categories/items are never changed; only new ones are added. */
+/** Imports a menu.zip (or a plain JSON body). Existing categories/items/kitchens are never changed; only new ones are added. */
 const path = require('path');
 const AdmZip = require('adm-zip');
 const tx = require('../../db/tenant/tx');
@@ -7,7 +7,9 @@ const { fail } = require('../../lib/http');
 const { clip } = require('../../lib/input');
 const { round2 } = require('../../lib/money');
 const categories = require('../../repositories/catalog/categories.repo');
+const kitchenRepo = require('../../repositories/catalog/kitchens.repo');
 const menu = require('../../repositories/catalog/menu.repo');
+const kitchenService = require('../catalog/kitchens');
 const images = require('../files/images');
 
 const MAX_CATEGORIES = 200, MAX_ITEMS = 5000, MAX_ENTRIES = 6000, MAX_IMAGES = 2000;
@@ -43,7 +45,20 @@ async function readZip(rid, buffer) {
     const url = await images.storeImageBuffer(rid, original, data);
     if (url) { imageMap[original] = url; imagesImported++; }
   }
-  return { categories: parsed.categories, items: parsed.items, imageMap, imagesImported };
+  return { categories: parsed.categories, items: parsed.items, kitchens: parsed.kitchens, imageMap, imagesImported };
+}
+
+/** The kitchen an item goes to: an existing one with that name, else a new one (when the plan allows), else the main kitchen (null). */
+function kitchenFor(name, results) {
+  const clean = clip(name, 40);
+  if (!clean) return null;
+  const have = kitchenRepo.byName(clean);
+  if (have) return have.id;
+  try {
+    const made = kitchenService.create(clean);
+    results.kitchens_added++;
+    return made.id;
+  } catch (_) { return null; }
 }
 
 function insertAll({ categories: cats, items, imageMap }, results) {
@@ -64,7 +79,7 @@ function insertAll({ categories: cats, items, imageMap }, results) {
     menu.insert({
       name, description: clip(item.description, 500), price: round2(price), categoryId: catId, available: item.available ? 1 : 0,
       imagePath: item.image_path ? (imageMap[path.basename(String(item.image_path))] || null) : null,
-      sortOrder: menu.maxSort(catId) + 1,
+      sortOrder: menu.maxSort(catId) + 1, kitchenId: kitchenFor(item.kitchen_name, results),
     });
     results.items_added++;
   }
@@ -79,7 +94,7 @@ async function importMenu(rid, source) {
   if (!Array.isArray(data.categories) || !Array.isArray(data.items)) fail(400, 'Invalid menu file — missing categories or items.');
   if (data.categories.length > MAX_CATEGORIES || data.items.length > MAX_ITEMS) fail(400, 'The menu file is too large.');
 
-  const results = { categories_added: 0, items_added: 0, items_skipped: 0, images_imported: data.imagesImported };
+  const results = { categories_added: 0, kitchens_added: 0, items_added: 0, items_skipped: 0, images_imported: data.imagesImported };
   tx(() => insertAll(data, results));
   return results;
 }

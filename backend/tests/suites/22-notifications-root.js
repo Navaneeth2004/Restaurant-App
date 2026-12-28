@@ -61,7 +61,7 @@ module.exports = async (t) => {
   r = await Y.A.post(`/api/notifications/${pollId}/vote`, { option: 0 });
   check('each restaurant has its own vote', r.data.poll.results[0].votes === 2, r.data);
 
-  await X.A.post('/api/staff', { name: 'Wally', pin: '5937', role: 'waiter' });
+  await X.A.post('/api/staff', { name: 'Wally', pin: '5937', role: 'waiter', admin_pin: X.pin });
   const W = new Client(base);
   await W.post('/api/auth/owner/login', { email: X.email, password: PASSWORD });
   await W.post('/api/staff/verify', { pin: '5937' });

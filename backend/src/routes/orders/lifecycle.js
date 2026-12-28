@@ -41,7 +41,9 @@ router.patch('/:id/close', access.floor, feature.of('waiter'), handle((req, res)
   const result = closeSession(req.params.id, req.body || {});
   if (result.alreadyClosed) return res.json({ success: true, note: 'Order was already closed by another device.' });
   // every round that was closed is announced, so kitchen screens and customer phones drop all of them
-  result.closedIds.forEach(id => events.orderClosed(req.io, id, result.tableId));
+  const held = new Set(result.pendingOrders.map(o => o.id));
+  result.closedIds.forEach(id => events.orderClosed(req.io, id, result.tableId, held.has(id)));
+  result.pendingOrders.forEach(o => events.orderUpdated(req.io, o));
   events.tablesChanged(req.io);
   return res.json({ success: true });
 }));

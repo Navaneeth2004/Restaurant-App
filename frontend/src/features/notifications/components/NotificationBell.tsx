@@ -29,7 +29,7 @@ export default function NotificationBell() {
           <div className="fixed left-3 right-3 top-[3.75rem] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 z-50 rounded-xl border border-surface-border bg-surface-card shadow-2xl overflow-hidden">
             <p className="px-4 py-2.5 border-b border-surface-border text-[10px] font-bold uppercase tracking-widest text-zinc-500">Notifications · from Developer</p>
             {items.length === 0 && <p className="px-4 py-6 text-center text-zinc-500 text-xs">Nothing here yet.</p>}
-            <ul className="max-h-[60vh] sm:max-h-72 overflow-y-auto">
+            <ul className="max-h-[60dvh] sm:max-h-72 overflow-y-auto">
               {items.slice(0, RECENT).map(i => (
                 <li key={i.id}>
                   <button type="button" onClick={() => show(i.id)} className="w-full text-left px-4 py-2.5 flex items-start gap-2.5 hover:bg-surface-raised border-b border-surface-border/60 last:border-0">

@@ -10,7 +10,7 @@ module.exports = async (t) => {
 
   const C = new Client(base);
   S.C = C;                                   // the admin session left over for the next suite
-  await C.post('/api/auth/owner/login', { phone: '9876543210', password: 'password123' });
+  await C.post('/api/auth/owner/login', t.OWNER);
   r = await C.get('/api/auth/subscription');
   check('a device without a PIN session cannot read it', r.status === 401, r);
   r = await C.post('/api/staff/verify', { pin: '4826' });
@@ -24,7 +24,7 @@ module.exports = async (t) => {
   check('removing a device ends its PIN session, so login works elsewhere', r.status === 200, r);
 
   const R = new Client(base);
-  await R.post('/api/root/login', { phone: '9999900000', password: 'rootpassword1' });
+  await t.rootLogin(R);
   r = await R.get('/api/root/audit?source=app&limit=500');
   const actions = r.data.map(x => x.action);
   check('restaurant activity reaches the audit log',

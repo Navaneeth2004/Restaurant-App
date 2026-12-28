@@ -44,9 +44,9 @@ export default function MenuCard({ item, qty, canOrder, stepper, sym, onAdd, onD
       <div className="p-2.5">
         <p className="text-xs font-semibold leading-snug line-clamp-2 text-white">{item.name}</p>
         {item.description && <p className="text-zinc-600 text-[10px] mt-0.5 line-clamp-1">{item.description}</p>}
-        <div className="flex items-center justify-between mt-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mt-1.5">
           <p className="font-mono font-semibold text-brand-400 text-sm">{formatMoney(item.price, sym)}</p>
-          {inCart && <span className="text-[9px] font-bold uppercase tracking-wide text-brand-400 bg-brand-500/15 px-1.5 py-0.5 rounded-full">In order</span>}
+          {inCart && <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wide text-brand-400 bg-brand-500/15 px-1.5 py-0.5 rounded-full">In order</span>}
         </div>
       </div>
     </div>

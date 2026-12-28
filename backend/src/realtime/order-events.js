@@ -29,7 +29,8 @@ function orderDelivered(io, order) {
 
 const orderUpdated = (io, order) => io.emit('order_updated', { order, isNew: false });
 
-const orderClosed = (io, orderId, tableId) => io.emit('order_closed', { orderId, tableId });
+/** kitchenPending: a paid parcel the kitchen is still making, so kitchen screens keep it. */
+const orderClosed = (io, orderId, tableId, kitchenPending = false) => io.emit('order_closed', { orderId, tableId, kitchenPending });
 
 function itemCancelled(io, orderId, r) {
   if (r.orderCancelled) {

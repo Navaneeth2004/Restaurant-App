@@ -32,6 +32,15 @@ test('restore needs the PIN, uploads the file, shows the server message and sign
   expect(mockToast).toHaveBeenCalledWith('Restored. 3 images restored. Everyone must log in again.', 'success');
 });
 
+test('restore also shows what the backup could not bring back', async () => {
+  (restoreBackup as jest.Mock).mockResolvedValue({ success: true, message: 'Restored.', warnings: ['The bill style "classic" does not exist on this server.'] });
+  render(<BackupView />);
+  fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [zip('mine.zip')] } });
+  fireEvent.click(await screen.findByRole('button', { name: 'enter pin' }));
+  await waitFor(() => expect(mockLogout).toHaveBeenCalled());
+  expect(mockToast).toHaveBeenCalledWith('Restored. The bill style "classic" does not exist on this server.', 'success');
+});
+
 test('a file above the server limit is refused before any PIN or upload', () => {
   render(<BackupView />);
   fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [zip('huge.zip', 61 * 1024 * 1024)] } });

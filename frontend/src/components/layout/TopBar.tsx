@@ -30,7 +30,7 @@ export default function TopBar({ items, active, onSelect }: Props) {
       <header className="h-14 flex-shrink-0 flex items-center px-4 gap-2 border-b border-surface-border bg-surface-card">
         <div className="flex items-center gap-2.5 mr-3 flex-shrink-0">
           {settings.logo_url && <img src={`${API_ORIGIN}${settings.logo_url}`} alt="" className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />}
-          <span className="font-display font-bold text-white text-sm tracking-tight hidden sm:block truncate max-w-[140px]">{settings.restaurant_name || 'POS'}</span>
+          <span className="font-display font-bold text-white text-sm tracking-tight hidden sm:block truncate max-w-[140px] lg:max-w-[240px]">{settings.restaurant_name || 'POS'}</span>
         </div>
         <div className="w-px h-5 bg-surface-border mx-1 hidden sm:block flex-shrink-0" />
         <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar" aria-label="Main">
@@ -45,7 +45,7 @@ export default function TopBar({ items, active, onSelect }: Props) {
         <div className="ml-auto flex items-center gap-2 flex-shrink-0">
           <div className="hidden sm:flex items-center gap-2">
             <div className="w-7 h-7 rounded-full bg-brand-500/20 border border-brand-500/30 flex items-center justify-center text-brand-400 text-xs font-bold flex-shrink-0">{user?.name.charAt(0).toUpperCase()}</div>
-            <div className="leading-none">
+            <div className="leading-none hidden lg:block">
               <div className="text-xs font-medium text-white">{user?.name}</div>
               <div className="text-[10px] text-zinc-500 capitalize">{user?.role}</div>
             </div>

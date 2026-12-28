@@ -11,18 +11,19 @@ import { StyleForm, styleProblem, toStyleInput } from '../hooks/style-form';
 import BlockList from './BlockList';
 import BlockProps from './BlockProps';
 import PageProps from './PageProps';
+import ThermalTips from './ThermalTips';
 import { Check } from './props/controls';
 
 interface Props { title: string; initial: StyleForm; busy: boolean; onSave: (input: BillStyleInput) => void; onClose: () => void }
 const TABS = [{ key: 'block', label: 'Selected block' }, { key: 'page', label: 'Whole bill' }];
-const VIEWS = [{ key: 'screen', label: 'Screen' }, { key: 'thermal', label: 'Thermal paper' }];
+const VIEWS = [{ key: 'thermal', label: 'Thermal paper' }, { key: 'screen', label: 'Screen' }];
 
 /** Design a bill: blocks on the left, the selected block's settings in the middle, a live sample bill on the right. */
 export default function StyleEditor({ title, initial, busy, onSave, onClose }: Props) {
   const [form, setForm] = useState<StyleForm>(initial);
   const [selected, setSelected] = useState<string | null>(initial.spec.blocks[0]?.id ?? null);
   const [tab, setTab] = useState('block');
-  const [view, setView] = useState('screen');
+  const [view, setView] = useState('thermal');
   const [shown, setShown] = useState(false);
   const problem = styleProblem(form);
   const spec = form.spec;
@@ -55,7 +56,10 @@ export default function StyleEditor({ title, initial, busy, onSave, onClose }: P
           </div>
           <div className="lg:sticky lg:top-2 space-y-2">
             <PillTabs tabs={VIEWS} active={view} onSelect={setView} label="Preview" />
-            <BillPreview spec={spec} id="draft" mode={view === 'thermal' ? 'thermal' : 'screen'} />
+            <div className="lg:max-h-[calc(100dvh-14rem)] overflow-y-auto rounded-xl [&_.bill-sheet]:max-h-none" tabIndex={0} aria-label="Preview of the bill, scrollable">
+              <BillPreview spec={spec} id="draft" mode={view === 'thermal' ? 'thermal' : 'screen'} scrollable />
+            </div>
+            <ThermalTips spec={spec} />
           </div>
         </div>
         {shown && problem && <p role="alert" className="px-3 py-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs">{problem}</p>}

@@ -8,8 +8,11 @@ const orders = require('../../repositories/orders/orders.repo');
 
 const router = express.Router();
 
-// the kitchen screen reads this one (and the admin floor view)
+// the admin floor view reads this one
 router.get('/active', access.any, feature.of('kitchen', 'admin.floor'), (req, res) => res.json(orders.listActive()));
+
+// the kitchen screen (and the admin floor's parcel strip) read this one: like /active, plus paid parcels it has not handed over yet
+router.get('/kitchen', access.any, feature.of('kitchen', 'admin.floor'), (req, res) => res.json(orders.listKitchen()));
 
 router.get('/table/:tableId/all', access.floor, feature.of('waiter', 'admin.floor'), (req, res) => {
   const sessionId = orders.latestSessionId(req.params.tableId);

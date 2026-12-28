@@ -7,6 +7,9 @@ const { stateFinder } = require('./access');
 const { readSpec } = require('./spec');
 
 const KEY = 'bill_style';
+/** Parcel bills: '' = the same style as above, STANDARD = the standard bill, else a style's slug. */
+const PARCEL_KEY = 'bill_style_parcel';
+const STANDARD = '_standard';
 
 function list(restaurant) {
   const stateOf = stateFinder(restaurant);
@@ -17,22 +20,37 @@ function list(restaurant) {
   }));
 }
 
-/** @param slug a style, or null for the standard bill */
-function select(restaurant, slug) {
-  if (slug === null) { settings.set(KEY, ''); return; }
+/** What is picked: for dine-in (and parcels too, until they have their own) and for parcels. */
+const choice = () => ({ main: settings.get(KEY) || '', parcel: settings.get(PARCEL_KEY) || '' });
+
+/**
+ * @param slug a style, or null for the standard bill
+ * @param forParcel true: this is the parcel bills' own choice, where null = the same as the main style and STANDARD = the standard bill
+ */
+function select(restaurant, slug, forParcel = false) {
+  const key = forParcel ? PARCEL_KEY : KEY;
+  if (slug === null) { settings.set(key, ''); return; }
+  if (forParcel && slug === STANDARD) { settings.set(key, STANDARD); return; }
   const row = typeof slug === 'string' ? repo.bySlug(slug) : null;
   const state = row ? stateFinder(restaurant)(row) : 'hidden';
   if (state === 'hidden') fail(404, 'Bill style not found.');
   if (state === 'locked') fail(403, 'This bill style is not unlocked for your restaurant yet.', { code: 'style_locked' });
-  settings.set(KEY, row.slug);
+  settings.set(key, row.slug);
 }
 
-/** The style the bills use now, or null (standard look). Checked again here, so a lost right never prints a locked style. */
-function current(restaurant) {
-  const row = repo.bySlug(settings.get(KEY) || '');
+/** The style a bill of this kind uses now, or null (standard look). Checked again here, so a lost right never prints a locked style. */
+function current(restaurant, forParcel = false) {
+  const own = forParcel ? settings.get(PARCEL_KEY) || '' : '';
+  const slug = own === STANDARD ? '' : own || settings.get(KEY) || '';
+  const row = repo.bySlug(slug);
   const spec = row ? readSpec(row.spec_json) : null;
   if (!row || !spec || stateFinder(restaurant)(row) !== 'free') return null;
   return { slug: row.slug, name: row.name, spec };
 }
 
-module.exports = { list, select, current };
+/** The saved style's slug when this server has no such style (a restore from another server), else null. Runs in the restaurant's context. */
+function missingChoice() {
+  return [settings.get(KEY), settings.get(PARCEL_KEY)].find(slug => slug && slug !== STANDARD && !repo.bySlug(slug)) || null;
+}
+
+module.exports = { list, select, current, choice, missingChoice };

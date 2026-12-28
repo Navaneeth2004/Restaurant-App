@@ -12,7 +12,7 @@ export default function TableList({ w, mobile }: { w: WaiterState; mobile: boole
   const { isOn } = useFeatures();
   const dineIn = tables.filter(t => !isParcelTable(t));
   const parcels = tables.filter(isParcelTable);
-  const grid = mobile ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-2 gap-2.5';
+  const grid = mobile ? 'grid grid-cols-2 gap-3' : 'grid grid-cols-1 xl:grid-cols-2 gap-2.5';
   const card = (t: (typeof tables)[number]) => (
     <TableButton key={t.id} table={t} mobile={mobile} nowMs={w.nowMs} selected={w.table?.id === t.id}
       onSelect={w.select} onRemoveParcel={w.askRemoveParcel} onShowQr={w.setQrTable} />
@@ -26,7 +26,7 @@ export default function TableList({ w, mobile }: { w: WaiterState; mobile: boole
       {parcels.length > 0 && (
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <p className="text-[9px] font-bold uppercase tracking-widest text-indigo-400/70 flex-shrink-0">Parcel / Takeaway</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-indigo-400/70 flex-shrink-0">Parcel / Takeaway</p>
             <div className="h-px flex-1 bg-indigo-500/15" />
           </div>
           <div className={grid}>{parcels.map(card)}</div>

@@ -10,7 +10,8 @@ export type ImportOutcome = { kind: 'ok'; text: string } | { kind: 'error'; text
 
 export function summarizeImport(r: MenuImportResult): string {
   const images = r.images_imported ? `, ${r.images_imported} images` : '';
-  return `Done — ${r.categories_added} categories added, ${r.items_added} items added${images}, ${r.items_skipped} skipped`;
+  const kitchens = r.kitchens_added ? `, ${r.kitchens_added} kitchens` : '';
+  return `Done — ${r.categories_added} categories added, ${r.items_added} items added${images}${kitchens}, ${r.items_skipped} skipped`;
 }
 
 export function useMenuTransfer() {

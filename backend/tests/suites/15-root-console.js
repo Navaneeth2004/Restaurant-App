@@ -1,7 +1,7 @@
 'use strict';
 /** Suite: root console */
 module.exports = async (t) => {
-  const { A, anon, base, check, Client, S } = t;
+  const { A, anon, base, check, Client, S, ROOT } = t;
   const { token } = S;
   let r;
 
@@ -9,23 +9,23 @@ module.exports = async (t) => {
   const owners = require('../../src/repositories/central/owners.repo');
   const providers = require('../../src/services/auth/providers');
   const { uuid } = require('../../src/lib/crypto');
-  owners.insert({ id: uuid(), phone: '919999900000', passwordHash: await providers.get('password').hash('rootpassword1'), role: 'root', now: new Date().toISOString() });
+  owners.insert({ id: uuid(), phone: '919999900000', email: ROOT.email, emailVerifiedAt: new Date().toISOString(), passwordHash: await providers.get('password').hash(ROOT.password), role: 'root', now: new Date().toISOString() });
   const R = new Client(base);
   r = await R.get('/api/root/overview');
   check('root needs login', r.status === 401);
-  r = await R.post('/api/root/login', { phone: '9999900000', password: 'rootpassword1' });
+  r = await t.rootLogin(R);
   check('root login', r.status === 200, r);
   r = await R.get('/api/root/overview');
   check('overview', r.status === 200 && r.data.restaurants.total === 1 && r.data.connected_sockets !== null, r.data);
   r = await R.get('/api/root/restaurants');
   const rid = r.data[0].id;
   r = await R.get(`/api/root/restaurants/${rid}`);
-  check('restaurant detail', r.status === 200 && r.data.counts.orders_total >= 1 && r.data.database.schema_version === 5, r.data.database);
-  r = await R.post('/api/root/restaurants', { restaurant_name: 'Second', owner_phone: '9123456780' });
+  check('restaurant detail', r.status === 200 && r.data.counts.orders_total >= 1 && r.data.database.schema_version === 6, r.data.database);
+  r = await R.post('/api/root/restaurants', { restaurant_name: 'Second', owner_email: 'second@test.example', owner_phone: '9123456780' });
   check('root creates a restaurant', r.status === 201 && r.data.temp_owner_password && r.data.admin_pin, r);
   r = await R.patch(`/api/root/restaurants/${rid}`, { plan: 'standard', limits: { max_staff: 2 } });
   check('root edits plan/limits', r.status === 200 && r.data.plan === 'standard', r.data);
-  r = await A.post('/api/staff', { name: 'Third', pin: '2468', role: 'waiter' });
+  r = await A.post('/api/staff', { name: 'Third', pin: '2468', role: 'waiter', admin_pin: '4826' });
   check('staff plan limit enforced', r.status === 403 && r.data.code === 'plan_limit', r);
   r = await R.post(`/api/root/restaurants/${rid}/suspend`, { reason: 'test' });
   check('suspend', r.status === 200);

@@ -4,7 +4,7 @@ import { BLOCK_LABELS, isRequired } from 'lib/billing/bill-blocks';
 import type { BillBlock, BlockType } from 'types/core/bill-style';
 
 const idOf = (b: BillBlock): string => b.id;
-const TYPES: ReadonlyArray<BlockType> = ['logo', 'restaurant', 'meta', 'text', 'image', 'divider', 'spacer', 'items', 'totals'];
+const TYPES: ReadonlyArray<BlockType> = ['logo', 'restaurant', 'meta', 'text', 'image', 'divider', 'spacer', 'items', 'totals', 'upi', 'review', 'social', 'offer', 'business', 'token'];
 interface Props {
   blocks: ReadonlyArray<BillBlock>; selected: string | null; has: (type: BlockType) => boolean;
   onSelect: (id: string) => void; onReorder: (next: BillBlock[]) => void; onAdd: (type: BlockType) => void; onCopy: (id: string) => void; onRemove: (id: string) => void;

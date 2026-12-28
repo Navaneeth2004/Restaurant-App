@@ -11,7 +11,10 @@ const { randomHex } = require('../../lib/crypto');
 const { parseJson } = require('../../lib/json');
 const assets = require('../../repositories/central/bill-assets.repo');
 
-const FONTS = ['mono', 'sans', 'serif', 'rounded', 'condensed', 'elegant', 'display', 'hand'];
+const FONTS = [
+  'mono', 'sans', 'serif', 'rounded', 'condensed', 'elegant', 'display', 'hand',
+  'plex-mono', 'roboto-condensed', 'noto-sans', 'noto-serif', 'oswald', 'montserrat', 'bitter', // bundled with the app (frontend/src/styles/fonts)
+];
 const HEX = /^#[0-9a-f]{6}$/i;
 const ID_RE = /^[a-z0-9]{3,16}$/;
 const ASSET_RE = /^[a-f0-9]{24}$/;
@@ -37,6 +40,8 @@ function color(raw, fallback) {
   return String(raw).toLowerCase();
 }
 const label = (raw, key) => clip(raw && raw[key], LABEL_MAX) || LABELS[key];
+/** Wording that may be blank on purpose: only a missing value gets the fallback. */
+const words = (raw, fallback, max) => (raw === undefined ? fallback : clip(raw, max));
 
 const TYPES = {
   logo: (b) => ({ size: int(b.size, 24, 160, 64, 'Logo size') }),
@@ -66,11 +71,20 @@ const TYPES = {
   },
   divider: (b) => ({ line: pick(b.line, ['dashed', 'solid', 'dotted', 'double'], 'dashed', 'line'), thickness: int(b.thickness, 1, 4, 1, 'Thickness'), color: color(b.color, '') }),
   spacer: (b) => ({ height: int(b.height, 2, 80, 12, 'Space height') }),
+  // the next blocks print what the restaurant entered under Bill details; the style only decides how they look
+  upi: (b) => ({ size: int(b.size, 80, 220, 140, 'QR size'), caption: words(b.caption, 'Scan to pay', 40) }),
+  review: (b) => ({ size: int(b.size, 80, 220, 140, 'QR size'), caption: words(b.caption, 'Rate us on Google', 40) }),
+  social: (b) => ({ size: int(b.size, 9, 20, 12, 'Text size'), bold: bool(b.bold, true), caption: words(b.caption, 'Follow us', 30) }),
+  offer: (b) => ({ size: int(b.size, 9, 20, 12, 'Text size'), title: words(b.title, 'Next visit offer', 30), boxed: bool(b.boxed, true) }),
+  business: (b) => ({
+    size: int(b.size, 8, 14, 11, 'Text size'), showGstin: bool(b.showGstin, true), showLegalName: bool(b.showLegalName, true), showFssai: bool(b.showFssai, true),
+  }),
+  token: (b) => ({ size: int(b.size, 24, 96, 48, 'Token size'), label: words(b.label, 'TOKEN', 16) }),
 };
 
 function cleanBlock(raw, taken) {
   if (!raw || typeof raw !== 'object' || !TYPES[raw.type]) fail(400, 'A block has an unknown type.');
-  let id = ID_RE.test(String(raw.id)) && !taken.has(raw.id) ? raw.id : randomHex(4);
+  let id = typeof raw.id === 'string' && ID_RE.test(raw.id) && !taken.has(raw.id) ? raw.id : randomHex(4);
   while (taken.has(id)) id = randomHex(4);
   taken.add(id);
   const required = raw.type === 'items' || raw.type === 'totals';

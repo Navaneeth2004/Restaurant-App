@@ -1,11 +1,13 @@
- import { render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import EmptyState from './EmptyState';
 
+jest.mock('components/ui/base/Icon', () => ({ __esModule: true, default: () => <span data-testid="icon" /> }));
+
 test('shows the title and hint, and an icon tile only when an icon is given', () => {
-  const { container, rerender } = render(<EmptyState title="Nothing here" hint="Come back later" />);
+  const { rerender } = render(<EmptyState title="Nothing here" hint="Come back later" />);
   expect(screen.getByText('Nothing here')).toBeInTheDocument();
   expect(screen.getByText('Come back later')).toBeInTheDocument();
-  expect(container.querySelector('svg')).toBeNull();
+  expect(screen.queryByTestId('icon')).not.toBeInTheDocument();
   rerender(<EmptyState title="Nothing has been deleted" icon="trash" />);
-  expect(container.querySelector('svg')).not.toBeNull();
+  expect(screen.getByTestId('icon')).toBeInTheDocument();
 });

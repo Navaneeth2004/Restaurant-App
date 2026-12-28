@@ -37,3 +37,18 @@ test('a logo the server would refuse is refused here first', () => {
   expect(logoProblem({ name: 'a.jfif', type: 'image/jpeg', size: 100 })).toMatch(/JPG, PNG/);
   expect(logoProblem({ name: 'a.png', type: 'image/png', size: 3 * 1024 * 1024 })).toMatch(/2 MB/);
 });
+
+test('bill details are checked like the server checks them', () => {
+  expect(validateSettings({ ...ok, upi_id: 'cafe@okhdfc', review_url: 'https://g.page/r/x/review', fssai: '12345678901234', offer_days: '30' })).toBeNull();
+  expect(validateSettings({ ...ok, upi_id: 'cafe' })).toMatch(/UPI/);
+  expect(validateSettings({ ...ok, review_url: 'http://g.page/x' })).toMatch(/https/);
+  expect(validateSettings({ ...ok, review_url: 'not a link' })).toMatch(/https/);
+  expect(validateSettings({ ...ok, social_handles: 'a\nb\nc\nd\ne' })).toMatch(/at most 4/);
+  expect(validateSettings({ ...ok, fssai: '123' })).toMatch(/14 digits/);
+  expect(validateSettings({ ...ok, offer_days: '0' })).toMatch(/1 to 365/);
+});
+test('the patch tidies the social handles and trims the details', () => {
+  const p = toPatch({ ...ok, social_handles: ' @cafe \n\n @cafe_wa ', upi_id: ' cafe@okhdfc ' });
+  expect(p.social_handles).toBe('@cafe\n@cafe_wa');
+  expect(p.upi_id).toBe('cafe@okhdfc');
+});

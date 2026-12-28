@@ -11,13 +11,13 @@ export default function MenuColumn({ w }: { w: WaiterState }) {
           {w.table ? (
             <>
               <span className="font-semibold text-white text-sm">{w.table.label}</span>
-              {isParcelTable(w.table) && <span className="text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">Parcel</span>}
+              {isParcelTable(w.table) && <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">Parcel</span>}
             </>
           ) : <span className="text-zinc-500 text-sm">Select a table or parcel slot</span>}
         </div>
         <CategoryTabs categories={w.menu.categories} activeId={w.categoryId} onSelect={w.setCategoryId} />
       </div>
-      <div className="flex-1 overflow-y-auto p-4"><MenuGrid w={w} stepper={false} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" /></div>
+      <div className="flex-1 overflow-y-auto p-4"><MenuGrid w={w} stepper={false} cols="grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]" /></div>
     </div>
   );
 }

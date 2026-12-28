@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { getFeatureAdmin } from 'api/platform/root.api';
 import type { RestaurantDetail } from 'types/office/root';
 import FeatureOverrides from './FeatureOverrides';
@@ -28,8 +28,8 @@ test('existing overrides are shown selected and "Inherit" removes them from what
   render(<FeatureOverrides detail={detail({ feature_overrides: { kiosk: false } })} busy={false} onSave={onSave} />);
   await screen.findByText('Customer QR ordering');
   const group = screen.getByRole('group', { name: 'Customer QR ordering setting' });
-  expect(group.querySelector('[aria-pressed="true"]')).toHaveTextContent('Off');
-  fireEvent.click(group.querySelectorAll('button')[0]);                  // Inherit
+  expect(within(group).getByRole('button', { pressed: true })).toHaveTextContent('Off');
+  fireEvent.click(within(group).getAllByRole('button')[0]);              // Inherit
   fireEvent.click(screen.getByRole('button', { name: 'Save feature settings' }));
   expect(onSave).toHaveBeenCalledWith({});
 });

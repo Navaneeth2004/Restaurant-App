@@ -1,5 +1,5 @@
 'use strict';
-/** Parcel (takeaway) slots are special tables with ids P1, P2 ... */
+/** Parcel (takeaway) slots are special tables with ids P1, P2 ... The number is what the customer is given. */
 const { fail } = require('../../lib/http');
 const { clip } = require('../../lib/input');
 const { isParcelId, newKioskToken } = require('../../lib/ids');
@@ -8,10 +8,10 @@ const orders = require('../../repositories/orders/orders.repo');
 
 const MAX_ACTIVE_SLOTS = 50;
 
+/** One more than the highest parcel number ever made (archived slots count), so the numbers only go up: P4, then P5. */
 function nextParcelId() {
-  const used = new Set(tables.parcelIds());   // includes archived slots so ids never collide
-  for (let n = 1; n <= 999; n++) if (!used.has(`P${n}`)) return `P${n}`;
-  return `P${Date.now()}`;
+  const highest = tables.parcelIds().reduce((max, id) => Math.max(max, Number(id.slice(1)) || 0), 0);
+  return `P${highest + 1}`;
 }
 
 function createSlot(rid, { customer_name, customer_phone } = {}) {

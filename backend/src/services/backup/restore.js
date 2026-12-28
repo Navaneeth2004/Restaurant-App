@@ -12,6 +12,8 @@ const restaurants = require('../../repositories/central/restaurants.repo');
 const limits = require('../restaurants/limits');
 const files = require('../files/paths');
 const { MAX_ITEM_IMAGE } = require('../files/images');
+const ctx = require('../../db/context');
+const selection = require('../billstyles/selection');
 const { tidyRestoredData } = require('./tidy');
 
 const MAX_ENTRIES = 3000;
@@ -51,7 +53,13 @@ function assertWithinPlan(rid, stats) {
   if (!limits.check(r, 'max_tables', Math.max(0, stats.tables - 1)).ok) fail(403, 'This backup has more tables than your plan allows.', { code: 'plan_limit' });
 }
 
-/** @returns { imagesRestored } */
+/** Things the restore could not bring back because they live outside the restaurant's own database. */
+function restoreWarnings(rid) {
+  const slug = ctx.run({ restaurantId: rid }, () => selection.missingChoice());
+  return slug ? [`The bill style "${slug}" from this backup does not exist on this server, so bills use the standard look until you pick another style.`] : [];
+}
+
+/** @returns { imagesRestored, warnings } */
 function restoreFromZip(rid, buffer) {
   const { entries, dbEntry } = readZip(buffer);
   const stage = path.join(os.tmpdir(), `pos_restore_${rid}_${Date.now()}.db`);
@@ -69,7 +77,7 @@ function restoreFromZip(rid, buffer) {
 
     tenants.get(rid);                  // reopen
     tidyRestoredData(rid);
-    return { imagesRestored: restorePhotos(rid, entries) };
+    return { imagesRestored: restorePhotos(rid, entries), warnings: restoreWarnings(rid) };
   } finally {
     try { fs.unlinkSync(stage); } catch (_) { /* already gone */ }
   }

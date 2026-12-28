@@ -22,7 +22,7 @@ module.exports = async (t) => {
 
   // a waiter on a new device
   const W = new Client(base);
-  await W.post('/api/auth/owner/login', { phone: '9876543210', password: 'password123' });
+  await W.post('/api/auth/owner/login', t.OWNER);
   r = await W.post('/api/staff/verify', { pin: '5937' });
   check('waiter login on a new device', r.status === 200, r);
 
@@ -62,7 +62,7 @@ module.exports = async (t) => {
 
   // PIN lockout (shared budget, 5 wrong PINs then locked)
   const L = new Client(base);
-  await L.post('/api/auth/owner/login', { phone: '9876543210', password: 'password123' });
+  await L.post('/api/auth/owner/login', t.OWNER);
   for (let i = 0; i < 5; i++) await L.post('/api/staff/verify', { pin: '0001' });
   r = await L.post('/api/staff/verify', { pin: '0001' });
   check('five wrong PINs lock the device', r.status === 429, r);

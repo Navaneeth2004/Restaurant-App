@@ -1,0 +1,39 @@
+/* Thermal paper is 1-bit: black ink on white, no grey, no colour. ONE rule set draws both the paper preview (.bill-thermal-sim) and the
+   real print (html.bill-printing, set by useBillPrint), so what the designer sees is what comes out of the printer. It keeps the style's
+   sizes, alignment, order and layout; it only turns colour into black or white. Only styled bills (.bill-styled) use it. */
+
+.bill-only-thermal { display: none; }
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-only-thermal { display: block; }
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-only-screen { display: none !important; }
+
+/* the paper preview: a roll of real width (CSS mm) lying on a desk */
+.bill-thermal-sim { width: 58mm; max-width: 100%; margin: 0 auto; padding: 1mm 3mm !important; box-sizing: border-box; border-radius: 0 !important; max-height: none !important; overflow: visible !important; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35); }
+.bill-thermal-sim[data-paper="80mm"] { width: 80mm; }
+.bill-desk { background: #d1d5db; padding: 16px 8px; }
+
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-doc,
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-doc * {
+  color: #000 !important; background: transparent !important; background-image: none !important; border-color: #000 !important;
+  box-shadow: none !important; text-shadow: none !important; font-weight: 700 !important; line-height: 1.3 !important; letter-spacing: 0 !important;
+}
+/* the roll's side margin replaces the screen gutter; a font with no bold (Impact) stays as it is instead of being smeared */
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-doc { --bill-gutter: 0px; font-synthesis-weight: none; }
+/* a coloured band becomes solid black with white text */
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-block[data-tone="dark"] { background: #000 !important; }
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-block[data-tone="dark"] * { color: #fff !important; border-color: #fff !important; }
+
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) :is(.bill-logo, .bill-art) { filter: grayscale(1) contrast(3) !important; border-radius: 0 !important; object-fit: contain !important; }
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-gstin-box { border: 1px solid #000 !important; border-radius: 0 !important; }
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-grand { border-width: 2px !important; border-radius: 0 !important; }
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-totals { border-top: 1px dashed #000 !important; }
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-table thead tr { border-bottom: 1px dashed #000 !important; }
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-table :is(th, td) { padding: 2px 2px !important; }
+
+/* 58 mm is too narrow for four columns: the item name gets its own line, then quantity, price and total under it */
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-doc[data-paper="58mm"] :is(table, thead, tbody) { display: block !important; width: 100% !important; }
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-doc[data-paper="58mm"] tr { display: grid !important; grid-template-columns: 1fr 1fr 1fr; column-gap: 2px; break-inside: avoid; }
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-doc[data-paper="58mm"] :is(th, td) { display: block !important; width: auto !important; border: none !important; padding: 1px 0 !important; }
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-doc[data-paper="58mm"] :is(th, td):first-child { grid-column: 1 / -1; text-align: left !important; }
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-doc[data-paper="58mm"] :is(th, td):nth-child(2) { text-align: left !important; }
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-doc[data-paper="58mm"] :is(th, td):nth-child(3) { text-align: center !important; }
+:is(.bill-thermal-sim, html.bill-printing .bill-styled) .bill-doc[data-paper="58mm"] :is(th, td):nth-child(4) { text-align: right !important; }
