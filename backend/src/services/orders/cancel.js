@@ -6,6 +6,7 @@ const orderItems = require('../../repositories/orders/order-items.repo');
 const tables = require('../../repositories/catalog/tables.repo');
 const kot = require('../print/kot');
 const counts = require('../inventory/counts');
+const recipeStock = require('../inventory/recipe-stock');
 
 /** After removing an order: empty table if no open round is left, "waiting for bill" if only delivered rounds remain. */
 function freeTableIfDone(order) {
@@ -41,6 +42,7 @@ function cancelItem(orderId, itemId) {
     return { orderCancelled: false, updatedOrder: orders.withItems(orderId), cancelledItem: item, orderStatus: order.status, tableNowEmpty: false };
   });
   counts.afterCancel([result.cancelledItem]);
+  recipeStock.afterCancel([result.cancelledItem]);
   kot.afterCancel(result.tableId || result.updatedOrder.table_id, result.orderStatus, [result.cancelledItem]);
   return result;
 }
@@ -56,6 +58,7 @@ function cancelRound(orderId) {
     return { tableId: order.table_id, items, orderStatus: order.status, tableNowEmpty };
   });
   counts.afterCancel(result.items);
+  recipeStock.afterCancel(result.items);
   kot.afterCancel(result.tableId, result.orderStatus, result.items);
   return result;
 }

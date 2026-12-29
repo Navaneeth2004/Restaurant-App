@@ -6,6 +6,9 @@ const feature = require('../middleware/feature');
 const { handle } = require('../lib/http');
 const jobs = require('../services/print/jobs');
 const rules = require('../services/print/rules');
+const helper = require('../services/print/helper');
+const billJobs = require('../services/print/bill-jobs');
+const ctx = require('../db/context');
 
 const router = express.Router();
 
@@ -19,7 +22,16 @@ router.put('/rules', access.any, feature.of('kitchen'), handle((req, res) => {
   req.io.emit('kitchens_updated');
   res.json(rules.rulesFor(kitchenId === undefined || kitchenId === null ? null : Number(kitchenId)));
 }));
-router.get('/', access.any, feature.of('kitchen'), handle((req, res) => res.json(jobs.list(kitchenParam(req.query)))));
+// helper_online: a print helper is taking the tickets, so a kitchen screen must not print them too
+router.get('/', access.any, feature.of('kitchen'), handle((req, res) => res.json({ ...jobs.list(kitchenParam(req.query)), helper_online: helper.onlineCount(ctx.restaurantId(), kitchenParam(req.query)) > 0 })));
+// a waiter sees tickets that did not print, and can print one again (after confirming on screen)
+router.get('/problems', access.floor, feature.of('waiter', 'admin.floor'), handle((req, res) => res.json(jobs.problems())));
+router.post('/problems/:id/reprint', access.floor, feature.of('waiter', 'admin.floor'), handle((req, res) => res.status(201).json(jobs.reprint(Number(req.params.id)))));
+router.get('/helper', access.any, feature.of('kitchen', 'waiter', 'admin.floor'), handle((req, res) => res.json({ online: helper.onlineCount(ctx.restaurantId()), bill: helper.onlineCount(ctx.restaurantId(), 'bill') })));
+
+// a customer bill goes to the print helper's bill printer (the waiter confirmed first); 409 = none is connected, so print from the browser instead
+router.post('/bill', access.floor, feature.of('waiter', 'admin.floor'), handle((req, res) => res.status(201).json(billJobs.create(req.body))));
+router.get('/bill/:id', access.floor, feature.of('waiter', 'admin.floor'), handle((req, res) => res.json(billJobs.status(Number(req.params.id)))));
 router.post('/:id/claim', access.any, feature.of('kitchen'), handle((req, res) => res.json(jobs.claim(Number(req.params.id)))));
 router.post('/:id/printed', access.any, feature.of('kitchen'), handle((req, res) => { jobs.printed(Number(req.params.id)); res.json({ success: true }); }));
 router.post('/:id/failed', access.any, feature.of('kitchen'), handle((req, res) => {

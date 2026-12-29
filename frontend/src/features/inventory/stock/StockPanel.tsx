@@ -36,7 +36,7 @@ export default function StockPanel() {
     <div>
       {confirm.dialog && <ConfirmDialog {...confirm.dialog} />}
       <div>
-        <div className="max-w-4xl space-y-4">
+        <div className="max-w-4xl mx-auto space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <input aria-label="Search ingredients" className="input !w-auto flex-1 min-w-[10rem] max-w-xs" placeholder="Search…" value={q} onChange={e => setQ(e.target.value)} />
             <button type="button" aria-pressed={lowOnly} className={`btn btn-sm ${lowOnly ? 'btn-brand' : ''}`} onClick={() => setLowOnly(v => !v)}>Low only{inv.lowCount > 0 ? ` (${inv.lowCount})` : ''}</button>

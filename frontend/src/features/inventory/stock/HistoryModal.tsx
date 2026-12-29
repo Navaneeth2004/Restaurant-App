@@ -9,7 +9,7 @@ import type { Ingredient, StockMove } from 'types/restaurant/inventory';
 
 interface Props { item: Ingredient; onClose: () => void }
 
-const WHY: Record<StockMove['reason'], string> = { opening: 'Opening stock', purchase: 'Received', wastage: 'Wastage', stocktake: 'Stocktake', adjustment: 'Adjustment' };
+const WHY: Record<StockMove['reason'], string> = { opening: 'Opening stock', purchase: 'Received', wastage: 'Wastage', stocktake: 'Stocktake', adjustment: 'Adjustment', sale: 'Sold', sale_return: 'Given back' };
 
 /** Every change to one ingredient, newest first: what, how much, who and when. */
 export default function HistoryModal({ item, onClose }: Props) {

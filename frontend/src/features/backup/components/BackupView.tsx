@@ -14,7 +14,7 @@ export default function BackupView() {
     <div className="flex flex-col h-full overflow-hidden">
       <ViewHeader title="Backup" />
       <div className="flex-1 overflow-y-auto p-4 sm:p-5">
-        <div className="space-y-4 max-w-2xl">
+        <div className="space-y-4 max-w-2xl mx-auto">
           <div><h3 className="font-bold text-white text-sm mb-1">Backup &amp; Restore</h3>
             <p className="text-zinc-500 text-xs leading-relaxed">Protects your menu, orders, staff and settings. Back up regularly and keep the file somewhere safe.</p></div>
           {isOn(FEATURE.backupDownload) && <DownloadCard />}

@@ -32,6 +32,9 @@ const DEFAULT_SETTINGS = {
   // portion counts: start the day automatically (HH:MM local) - off until the owner switches it on
   counts_auto_reset: 'false',
   counts_reset_time: '06:00',
+  // recipes (optional): the owner's switch for recipes, and whether a dish is marked Sold Out when an ingredient runs out
+  recipes_enabled: 'false',
+  recipes_auto_soldout: 'false',
   // kitchen output: 'screen' (kitchen display), 'kot' (printed tickets) or 'both'; paper roll 58 or 80 mm; which kinds of ticket are switched off when there is no kitchen list (comma list; with several kitchens each kitchen has its own)
   kitchen_output: 'screen',
   kot_paper_mm: '58',
@@ -39,7 +42,7 @@ const DEFAULT_SETTINGS = {
 };
 
 /** Never sent to the browser and never writable through the settings API (invoice_seq = the never-reused invoice counter). */
-const SECRET_SETTING_KEYS = new Set(['invoice_seq', 'bill_style', 'bill_style_parcel', 'report_last_sent', 'kot_off', 'counts_last_reset']);
+const SECRET_SETTING_KEYS = new Set(['invoice_seq', 'bill_style', 'bill_style_parcel', 'report_last_sent', 'kot_off', 'counts_last_reset', 'recipes_enabled', 'recipes_auto_soldout']);
 
 const DEFAULT_CATEGORIES = ['Starters', 'Mains', 'Sides', 'Drinks', 'Desserts'];
 

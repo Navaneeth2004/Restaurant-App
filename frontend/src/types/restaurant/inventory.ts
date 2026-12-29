@@ -10,7 +10,7 @@ export interface Ingredient {
 }
 export interface InventoryList { ingredients: Ingredient[]; low_count: number; units: Unit[]; can_manage: boolean }
 export interface StockMove {
-  id: number; reason: 'opening' | 'purchase' | 'wastage' | 'stocktake' | 'adjustment';
+  id: number; reason: 'opening' | 'purchase' | 'wastage' | 'stocktake' | 'adjustment' | 'sale' | 'sale_return';
   quantity: number; unit_cost: number | null; supplier: string; note: string; by: string; at: string;
 }
 export interface IngredientForm { name: string; unit: Unit; low_level: string; cost: string; opening?: string }

@@ -14,7 +14,7 @@ const pairFails = failTracker({ max: 8, windowMs: 15 * 60 * 1000, lockMs: 15 * 6
 const lockedMsg = (ms) => `Too many wrong attempts. Try again in ${Math.max(1, Math.ceil(ms / 60000))} minute(s).`;
 
 function createCode(restaurantId, roleLockInput, fallbackOrigin) {
-  const roleLock = ['waiter', 'kitchen'].includes(roleLockInput) ? roleLockInput : null;
+  const roleLock = ['waiter', 'kitchen', 'printer'].includes(roleLockInput) ? roleLockInput : null;
   const now = new Date().toISOString();
   codes.purge(now);
   if (codes.countFor(restaurantId) >= MAX_UNUSED) fail(429, 'Too many unused codes. Wait for them to expire.');
@@ -30,8 +30,11 @@ function createCode(restaurantId, roleLockInput, fallbackOrigin) {
   return fail(500, 'Could not create a code. Try again.');
 }
 
-/** Uses a code. @returns { restaurant: {id, name}, roleLock } */
-function redeemCode(rawCode, ip) {
+/**
+ * Uses a code. A code made for the print helper only works in the helper, and a staff code never works there.
+ * @returns { restaurant: {id, name}, roleLock }
+ */
+function redeemCode(rawCode, ip, { helper = false } = {}) {
   const failKey = `pair|${ip}`;
   const wait = pairFails.check(failKey);
   if (wait) fail(429, lockedMsg(wait), { code: 'locked', retry_after: Math.ceil(wait / 1000) });
@@ -41,6 +44,9 @@ function redeemCode(rawCode, ip) {
 
   const now = new Date().toISOString();
   const peek = codes.peek(sha256(code), now);
+  if (peek && (peek.role_lock === 'printer') !== helper) {
+    fail(400, helper ? 'That code is for a phone or tablet. In the admin Restaurant tab, make a code for the print helper.' : 'That code is for the print helper. Type it into the helper app on the printer computer.');
+  }
   if (peek && limits.deviceLimitReached(peek.restaurant_id)) fail(403, limits.LIMIT_MSG, { code: 'plan_limit' });
 
   const row = codes.redeem(sha256(code), now);

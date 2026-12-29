@@ -57,6 +57,13 @@ module.exports = async (t) => {
   r = await A.post(`/api/print-jobs/${list[1].id}/failed`, { error: 'Printer is off' });
   const recent = (await A.get('/api/print-jobs')).data.recent;
   check('a failed ticket keeps its reason', recent.find(j => j.id === list[1].id).status === 'failed' && recent.find(j => j.id === list[1].id).error === 'Printer is off', recent);
+  r = await A.get('/api/print-jobs/problems');
+  check('the waiter is told about the ticket that did not print', r.status === 200 && r.data.some(j => j.id === list[1].id && j.status === 'failed' && j.ticket.table_id), r.data);
+  check('a ticket that printed is not a problem', !r.data.some(j => j.id === first.id), r.data);
+  r = await A.post(`/api/print-jobs/problems/${list[1].id}/reprint`);
+  check('the waiter prints it again', r.status === 201 && r.data.duplicate === true, r);
+  r = await A.get('/api/print-jobs/problems');
+  check('once printed again the failure is no longer shown', !r.data.some(j => j.id === list[1].id), r.data);
   r = await A.post(`/api/print-jobs/${list[1].id}/reprint`);
   check('a reprint is a new waiting ticket marked DUPLICATE', r.status === 201 && r.data.duplicate === true && r.data.status === 'pending', r);
 

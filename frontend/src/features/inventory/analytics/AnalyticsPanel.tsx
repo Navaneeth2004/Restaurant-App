@@ -11,13 +11,14 @@ import Overview from './Overview';
 import PeriodBar from './PeriodBar';
 import LedgerSection from './sections/LedgerSection';
 import PurchasesSection from './sections/PurchasesSection';
+import RecipesSection from './sections/RecipesSection';
 import SoldSection from './sections/SoldSection';
 import StockValueSection from './sections/StockValueSection';
 import UsageSection from './sections/UsageSection';
 import WastageSection from './sections/WastageSection';
 
 const TABS = [
-  { key: 'overview', label: 'Overview' }, { key: 'sold', label: 'Sold' }, { key: 'wastage', label: 'Wastage' }, { key: 'purchases', label: 'Purchases' },
+  { key: 'overview', label: 'Overview' }, { key: 'sold', label: 'Counted dishes' }, { key: 'wastage', label: 'Wastage' }, { key: 'purchases', label: 'Purchases' },
   { key: 'usage', label: 'Usage' }, { key: 'stock', label: 'Stock value' }, { key: 'ledger', label: 'Ledger' },
 ];
 
@@ -28,14 +29,18 @@ export default function AnalyticsPanel() {
   const [tab, setTab] = useState('overview');
   const [drill, setDrill] = useState<number | null>(null);
   const a = x.data;
+  const recipes = a && a.recipes.available ? a.recipes : null;
+  const tabs = recipes ? [...TABS.slice(0, 5), { key: 'recipes', label: 'Recipes' }, ...TABS.slice(5)] : TABS;
   return (
-    <div className="space-y-4 max-w-6xl">
-      <div className="flex flex-wrap items-end justify-between gap-3"><PeriodBar period={x.period} onChange={x.setPeriod} /><PillTabs tabs={TABS} active={tab} onSelect={setTab} label="Inventory analytics sections" /></div>
+    <div className="space-y-4 max-w-6xl mx-auto">
+      <PeriodBar {...x.bar} />
+      <PillTabs tabs={tabs} active={recipes || tab !== 'recipes' ? tab : 'overview'} onSelect={setTab} label="Inventory analytics sections" />
       {x.loading && !a && <PageSpinner />}
       <ErrorNotice error={x.error} onRetry={x.reload} fallback="Could not load the analytics" />
       {a && (
         <>
-          {tab === 'overview' && <Overview a={a} onTab={setTab} />}
+          {(tab === 'overview' || (tab === 'recipes' && !recipes)) && <Overview a={a} onTab={setTab} recipesOn={isOn(FEATURE.inventoryRecipes)} />}
+          {tab === 'recipes' && recipes && <RecipesSection r={recipes} sym={a.currency} />}
           {tab === 'sold' && <SoldSection sold={a.sold} sym={a.currency} />}
           {tab === 'wastage' && <WastageSection w={a.wastage} sym={a.currency} />}
           {tab === 'purchases' && <PurchasesSection p={a.purchases} sym={a.currency} />}

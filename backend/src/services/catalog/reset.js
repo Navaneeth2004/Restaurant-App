@@ -10,6 +10,7 @@ const { fail } = require('../../lib/http');
 const orders = require('../../repositories/orders/orders.repo');
 const printJobs = require('../../repositories/orders/print-jobs.repo');
 const ingredients = require('../../repositories/inventory/ingredients.repo');
+const recipeLines = require('../../repositories/inventory/recipes.repo');
 const orderItems = require('../../repositories/orders/order-items.repo');
 const sessions = require('../../repositories/staff/staff-sessions.repo');
 const tables = require('../../repositories/catalog/tables.repo');
@@ -27,6 +28,7 @@ function factoryReset(rid, confirm) {
     orders.deleteAll();
     printJobs.deleteAll();
     ingredients.deleteAll();
+    recipeLines.deleteAll();
     sessions.removeAll();
     tables.deleteAll();
     menu.deleteAll();

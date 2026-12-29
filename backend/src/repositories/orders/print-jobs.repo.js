@@ -9,9 +9,21 @@ const insert = ({ kind, kitchenId, payload, duplicate = 0, now }) => db.prepare(
 
 /** Waiting for a printer: new, or taken by a screen that never finished (claimed before `staleBefore`). Oldest first. */
 const waiting = (kitchenId, staleBefore) => db.prepare(
-  "SELECT * FROM print_jobs WHERE kitchen_id IS ? AND (status = 'pending' OR (status = 'claimed' AND claimed_at < ?)) ORDER BY id").all(kitchenId, staleBefore);
+  "SELECT * FROM print_jobs WHERE kind != 'bill' AND kitchen_id IS ? AND (status = 'pending' OR (status = 'claimed' AND claimed_at < ?)) ORDER BY id").all(kitchenId, staleBefore);
 
-const recent = (kitchenId, limit) => db.prepare('SELECT * FROM print_jobs WHERE kitchen_id IS ? ORDER BY id DESC LIMIT ?').all(kitchenId, limit);
+/** Every kitchen's waiting tickets (what a print helper takes), oldest first. */
+const waitingAll = (staleBefore) => db.prepare(
+  "SELECT * FROM print_jobs WHERE status = 'pending' OR (status = 'claimed' AND claimed_at < ?) ORDER BY id").all(staleBefore);
+
+/** Tickets the waiter should hear about: failed, or still waiting (or taken and never finished) after `staleBefore`; nothing older than `since`. */
+const problems = (staleBefore, since) => db.prepare(
+  `SELECT * FROM print_jobs WHERE kind != 'bill' AND created_at >= ? AND (status = 'failed'
+     OR (status = 'pending' AND created_at < ?) OR (status = 'claimed' AND claimed_at < ?)) ORDER BY id`).all(since, staleBefore, staleBefore);
+
+/** A failed ticket that was printed again is no longer a problem. */
+const markReprinted = (id) => db.prepare("UPDATE print_jobs SET status = 'reprinted' WHERE id = ? AND status = 'failed'").run(id).changes === 1;
+
+const recent = (kitchenId, limit) => db.prepare("SELECT * FROM print_jobs WHERE kind != 'bill' AND kitchen_id IS ? ORDER BY id DESC LIMIT ?").all(kitchenId, limit);
 
 /** @returns true when this call took the job (two screens can never print the same ticket) */
 const claim = (id, now, staleBefore) => db.prepare(
@@ -25,4 +37,4 @@ const markFailed = (id, error) => db.prepare("UPDATE print_jobs SET status = 'fa
 const purgePrintedBefore = (iso) => db.prepare("DELETE FROM print_jobs WHERE status = 'printed' AND printed_at < ?").run(iso);
 const deleteAll = () => db.prepare('DELETE FROM print_jobs').run();
 
-module.exports = { byId, insert, waiting, recent, claim, markPrinted, markFailed, purgePrintedBefore, deleteAll };
+module.exports = { byId, insert, waiting, waitingAll, problems, markReprinted, recent, claim, markPrinted, markFailed, purgePrintedBefore, deleteAll };

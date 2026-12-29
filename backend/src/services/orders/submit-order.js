@@ -14,6 +14,7 @@ const { normalizeItems } = require('./order-input');
 const { requireTable, sessionIdForNewOrder } = require('./session');
 const kot = require('../print/kot');
 const counts = require('../inventory/counts');
+const recipeStock = require('../inventory/recipe-stock');
 
 /** @param source 'staff' (client prices trusted) | 'kiosk' (prices read from the menu) */
 function submitOrder({ tableId, items, source = 'staff' }) {
@@ -44,6 +45,7 @@ function submitOrder({ tableId, items, source = 'staff' }) {
     return { order: orders.withItems(id), isNew: true, additions: lines };
   });
   counts.afterSubmit(result);
+  recipeStock.afterSubmit(result);
   kot.afterSubmit(result);
   return result;
 }

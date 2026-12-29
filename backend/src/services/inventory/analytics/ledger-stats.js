@@ -82,13 +82,12 @@ function wastage(rows, purchaseTotal) {
  * What is missing is what was used (or lost) in between. @returns { counts: [...], rate: { ingredientId: perDay } }
  */
 function stocktakes(all) {
-  const counts = [], rate = {}, base = {}, balance = {};
+  const counts = [], rate = {}, base = {};
   for (const m of all) {
     const id = m.ingredient_id;
     if (base[id] === undefined) base[id] = Date.parse(m.created_at);
-    balance[id] = (balance[id] || 0) + m.quantity;
     if (m.reason !== 'stocktake') continue;
-    const counted = Math.round(balance[id] * 1000) / 1000;
+    const counted = Math.round(fromBase(m.bal, m.unit) * 1000) / 1000;
     const expected = Math.round((counted - m.quantity) * 1000) / 1000;
     const days = (Date.parse(m.created_at) - base[id]) / DAY_MS;
     const used = m.quantity < 0 ? -m.quantity : 0;

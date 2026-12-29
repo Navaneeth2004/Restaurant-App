@@ -12,6 +12,9 @@ module.exports = async (t) => {
   check('pair device B', r.status === 200 && r.data.linked, r);
   r = await anon.post('/api/auth/device/pair', { code });
   check('code is single-use', r.status === 400);
+  r = await A.post('/api/auth/pairing-code', { role_lock: 'printer' });
+  r = await anon.post('/api/auth/device/pair', { code: r.data.code });
+  check('a phone cannot use a code made for the print helper', r.status === 400 && /print helper/i.test(r.data.error), r);
   r = await B.post('/api/staff/verify', { pin: '5937' });
   check('role-locked (kitchen) device refuses waiter', r.status === 403, r);
   r = await B.post('/api/staff/verify', { pin: '7351' });

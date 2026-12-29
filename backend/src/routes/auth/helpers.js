@@ -18,9 +18,11 @@ function clearLinkCookies(res) {
   res.clearCookie(STAFF_COOKIE, { path: '/' });
 }
 
-const ipLimit = limit({ windowMs: 15 * 60 * 1000, max: 40, message: 'Too many attempts. Please wait a few minutes.' });
+const ipLimit = limit({ windowMs: 15 * 60 * 1000, max: cfg.IP_ATTEMPTS_MAX, message: 'Too many attempts. Please wait a few minutes.' });
 const registerLimit = limit({ windowMs: 60 * 60 * 1000, max: 5, message: 'Too many accounts created from this network. Try again later.' });
+// the print helper pairs from the restaurant's own network, with its own budget (a wrong code is also counted by the pairing-code lock)
+const helperLimit = limit({ windowMs: 15 * 60 * 1000, max: 20, message: 'Too many attempts. Please wait a few minutes.' });
 // one budget for the whole platform: a botnet (or an IPv6 range) cannot create unlimited restaurants
 const globalRegisterLimit = limit({ windowMs: 60 * 60 * 1000, max: 100, message: 'Sign-ups are busy right now. Please try again later.', key: () => 'global' });
 
-module.exports = { linkAndSetCookie, clearLinkCookies, ipLimit, registerLimit, globalRegisterLimit };
+module.exports = { linkAndSetCookie, clearLinkCookies, ipLimit, helperLimit, registerLimit, globalRegisterLimit };

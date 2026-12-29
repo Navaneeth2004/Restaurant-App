@@ -9,14 +9,16 @@ interface Props {
   cancelLabel?: string;
   danger?: boolean;
   busy?: boolean;
+  /** Stack level; raise it to ask from inside a dialog that is itself raised. */
+  z?: number;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-export default function ConfirmDialog({ title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = false, busy = false, onConfirm, onCancel }: Props) {
+export default function ConfirmDialog({ title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = false, busy = false, z = 60, onConfirm, onCancel }: Props) {
   const tone = danger ? 'bg-red-500/15 border border-red-500/25 text-red-400' : 'bg-brand-500/15 border border-brand-500/25 text-brand-400';
   return (
-    <Modal title={title} onClose={onCancel} z={60}>
+    <Modal title={title} onClose={onCancel} z={z}>
       <div className="flex items-start gap-3 mb-4">
         <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${tone}`}>
           <Icon name={danger ? 'warning' : 'alert'} />

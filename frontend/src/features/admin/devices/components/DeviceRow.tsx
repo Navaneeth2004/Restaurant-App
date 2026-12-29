@@ -10,7 +10,7 @@ export default function DeviceRow({ device: d, onRemove }: { device: Device; onR
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-white text-sm font-semibold truncate">{d.name}</span>
           {d.is_current && <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">This device</span>}
-          {d.role_lock && <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">{d.role_lock} only</span>}
+          {d.role_lock && <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">{d.role_lock === 'printer' ? 'print helper' : `${d.role_lock} only`}</span>}
         </div>
         <p className="text-zinc-500 text-[11px] mt-0.5">Last used {timeAgo(d.last_seen_at)} · added {timeAgo(d.created_at)}{d.created_via === 'pairing' ? ' with a code' : d.created_via ? ' by owner login' : ''}</p>
       </div>

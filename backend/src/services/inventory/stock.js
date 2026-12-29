@@ -10,6 +10,7 @@ const { clip, limitParam } = require('../../lib/input');
 const { UNITS, MAX_BASE, isUnit, toBase, fromBase } = require('../../lib/units');
 const repo = require('../../repositories/inventory/ingredients.repo');
 const limits = require('../restaurants/limits');
+const recipeStock = require('./recipe-stock');
 
 const MAX_INGREDIENTS = 1000;
 const MAX_COST = 1000000;
@@ -81,7 +82,7 @@ function update(id, body) {
   return view(repo.byId(id));
 }
 
-function remove(id) { load(id); repo.archive(id); return { success: true }; }
+function remove(id) { load(id); repo.archive(id); recipeStock.sync(); return { success: true }; }
 
 /** A delivery: one or more lines, optionally with the price paid (which becomes the ingredient's current cost). */
 function receive(body) {
@@ -89,7 +90,7 @@ function receive(body) {
   if (!lines.length || lines.length > 100) fail(400, 'Add at least one item received.');
   const supplier = clip(body.supplier, 60);
   const note = clip(body.note, 200);
-  return tx(() => {
+  const out = tx(() => {
     for (const l of lines) {
       const ing = load(Number(l.ingredient_id));
       const qty = amount(l.quantity, ing.unit, 'The quantity received');
@@ -103,12 +104,15 @@ function receive(body) {
     }
     return list();
   });
+  recipeStock.sync();
+  return out;
 }
 
 function wastage(body) {
   const ing = load(Number(body.ingredient_id));
   const qty = amount(body.quantity, ing.unit, 'The quantity');
   repo.addMovement({ ingredientId: ing.id, qty: -qty, reason: 'wastage', unitCost: ing.cost, note: clip(body.reason, 200), by: who(), at: now() });
+  recipeStock.sync();
   return view(repo.byId(ing.id));
 }
 
@@ -116,7 +120,7 @@ function wastage(body) {
 function stocktake(body) {
   const counts = Array.isArray(body.counts) ? body.counts : [];
   if (!counts.length || counts.length > MAX_INGREDIENTS) fail(400, 'Enter at least one counted amount.');
-  return tx(() => {
+  const out = tx(() => {
     let fixed = 0;
     for (const c of counts) {
       const ing = load(Number(c.ingredient_id));
@@ -126,6 +130,8 @@ function stocktake(body) {
     }
     return { ...list(), corrected: fixed };
   });
+  recipeStock.sync();
+  return out;
 }
 
 function history(id, limit) {

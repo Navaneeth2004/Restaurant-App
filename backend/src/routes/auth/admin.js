@@ -4,6 +4,7 @@ const express = require('express');
 const access = require('../../middleware/access');
 const feature = require('../../middleware/feature');
 const ctx = require('../../db/context');
+const { blockedBy } = require('../../services/features/resolve');
 const { handle, fail } = require('../../lib/http');
 const { createCode } = require('../../services/devices/pairing');
 const deviceService = require('../../services/devices/devices');
@@ -14,7 +15,12 @@ const router = express.Router();
 const on = feature.of('admin.devices');
 
 router.post('/pairing-code', access.admin, on, handle((req, res) => {
-  const { restaurantId } = ctx.get();
+  const { restaurantId, restaurant } = ctx.get();
+  // a code for a print helper needs the print helper in the plan
+  if ((req.body || {}).role_lock === 'printer') {
+    const block = blockedBy(restaurant, ['print.helper']);
+    if (block) fail(403, block.message, { code: 'feature_disabled', feature: block.feature });
+  }
   const origin = `${req.protocol}://${req.get('host')}`;
   res.json(createCode(restaurantId, (req.body || {}).role_lock, origin));
 }));

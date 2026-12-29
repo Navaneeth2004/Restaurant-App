@@ -1,37 +1,31 @@
-import { monthStartStr, toDateInput, todayStr } from 'lib/format/local-time';
+import PillTabs from 'components/layout/PillTabs';
+import RefreshButton from 'components/ui/base/RefreshButton';
+import { todayStr } from 'lib/format/local-time';
+import type { Period } from 'api/restaurant/inventory-analytics.api';
 
-const addDaysLocal = (now: Date, n: number): string => toDateInput(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n));
+export type Span = 7 | 30 | 90 | 'custom';
+export const SPANS: ReadonlyArray<Span> = [7, 30, 90, 'custom'];
+const TABS = SPANS.map(s => ({ key: String(s), label: s === 'custom' ? 'Custom' : `${s} days` }));
 
-export interface Period { from: string; to: string }
-export type PeriodKey = '7' | '30' | 'month';
+export interface BarProps { span: Span; onSpan: (s: Span) => void; custom: Period; onCustom: (p: Period) => void; error: string; loading: boolean; onRefresh: () => void }
 
-const PRESETS: ReadonlyArray<{ key: PeriodKey; label: string }> = [{ key: '7', label: 'Last 7 days' }, { key: '30', label: 'Last 30 days' }, { key: 'month', label: 'This month' }];
-
-export const presetPeriod = (key: PeriodKey, now: Date = new Date()): Period => {
-  const to = todayStr(now);
-  return key === 'month' ? { from: monthStartStr(now), to } : { from: addDaysLocal(now, key === '7' ? -6 : -29), to };
-};
-
-export const activeKey = (p: Period): PeriodKey | null => PRESETS.find(x => { const r = presetPeriod(x.key); return r.from === p.from && r.to === p.to; })?.key ?? null;
-
-interface Props { period: Period; onChange: (p: Period) => void }
-
-export default function PeriodBar({ period, onChange }: Props) {
+/** The same period picker as Reports → Analytics: 7 / 30 / 90 days or a custom range, and a refresh button. */
+export default function PeriodBar({ span, onSpan, custom, onCustom, error, loading, onRefresh }: BarProps) {
   const today = todayStr();
-  const active = activeKey(period);
-  const field = 'input !w-auto px-2.5 text-[13px]';
+  const field = `input w-full px-2.5 text-[13px] ${error ? 'border-red-500/60' : ''}`;
   return (
-    <div className="flex flex-wrap items-end gap-2">
-      <div className="flex gap-1.5">
-        {PRESETS.map(p => (
-          <button key={p.key} type="button" aria-pressed={active === p.key} onClick={() => onChange(presetPeriod(p.key))}
-            className={`px-3 py-2 rounded-lg border text-xs font-semibold transition-all ${active === p.key ? 'bg-brand-500 border-brand-600 text-white' : 'border-surface-border text-zinc-400 hover:text-white hover:border-zinc-600'}`}>{p.label}</button>
-        ))}
+    <div className="space-y-2">
+      <div className="flex items-center gap-2 flex-wrap">
+        <div className="min-w-0"><PillTabs tabs={TABS} active={String(span)} label="Inventory period" onSelect={k => { const s = SPANS.find(x => String(x) === k); if (s) onSpan(s); }} /></div>
+        <RefreshButton onClick={onRefresh} loading={loading} />
       </div>
-      <div className="flex items-end gap-2">
-        <div><label className="label" htmlFor="ia-from">From</label><input id="ia-from" type="date" className={field} value={period.from} max={period.to} onChange={e => e.target.value && onChange({ ...period, from: e.target.value })} /></div>
-        <div><label className="label" htmlFor="ia-to">To</label><input id="ia-to" type="date" className={field} value={period.to} min={period.from} max={today} onChange={e => e.target.value && onChange({ ...period, to: e.target.value })} /></div>
-      </div>
+      {span === 'custom' && (
+        <div className="grid grid-cols-2 gap-3 rounded-xl border border-surface-border bg-surface-card p-3 sm:w-fit sm:grid-cols-[11rem,11rem]">
+          <div className="min-w-0"><label className="label" htmlFor="ia-from">From</label><input id="ia-from" type="date" className={field} value={custom.from} max={today} onChange={e => onCustom({ ...custom, from: e.target.value })} /></div>
+          <div className="min-w-0"><label className="label" htmlFor="ia-to">To</label><input id="ia-to" type="date" className={field} value={custom.to} max={today} onChange={e => onCustom({ ...custom, to: e.target.value })} /></div>
+        </div>
+      )}
+      {error && <p role="alert" className="text-red-400 text-xs">{error}</p>}
     </div>
   );
 }

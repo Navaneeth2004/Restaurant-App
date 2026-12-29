@@ -7,6 +7,7 @@ const menu = require('../../repositories/catalog/menu.repo');
 const categories = require('../../repositories/catalog/categories.repo');
 const kitchens = require('../../repositories/catalog/kitchens.repo');
 const files = require('../files/paths');
+const recipeLines = require('../../repositories/inventory/recipes.repo');
 
 const MAX_PRICE = 1000000;
 const MAX_ITEMS = 3000;
@@ -78,6 +79,9 @@ function update(rid, id, body, file) {
       if (existing.image_path) files.removeUpload(rid, existing.image_path);
       imagePath = files.publicUrl(rid, file.filename);
     }
+    const nextAvailable = forced !== null ? forced : available !== undefined ? (available === 'true' || available === true ? 1 : 0) : null;
+    // a person changing availability takes over from the recipe auto sold-out
+    if (nextAvailable !== null && nextAvailable !== existing.available) recipeLines.markAuto(id, false);
     menu.update(id, {
       name: name ? clip(name, 80) : null,
       description: description === undefined ? null : clip(description, 500),
@@ -103,6 +107,7 @@ function remove(rid, id) {
   }
   if (item.image_path) files.removeUpload(rid, item.image_path);
   menu.remove(id);
+  recipeLines.deleteForDish(id);
   return { success: true };
 }
 

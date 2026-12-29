@@ -29,7 +29,7 @@ export default function BillStylesPanel() {
   });
 
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className="space-y-4 max-w-4xl mx-auto">
       {confirm.dialog && <ConfirmDialog {...confirm.dialog} />}
       <div className="flex flex-col sm:flex-row sm:items-start gap-3">
         <div className="min-w-0 flex-1">

@@ -12,6 +12,9 @@ const repo = require('../../repositories/inventory/ingredients.repo');
 const stats = require('./analytics/ledger-stats');
 const { sold } = require('./analytics/sold');
 const attention = require('./analytics/attention');
+const recipeStats = require('./analytics/recipe-stats');
+const recipes = require('./recipes');
+const usageRepo = require('../../repositories/inventory/usage.repo');
 
 const MAX_DAYS = 400;
 
@@ -43,10 +46,14 @@ function build({ from, to, offset }) {
   for (const c of takes.counts) lastCount[c.ingredient_id] = c.at;
   const salesData = sold({ from: r.from, to: r.to, offset });
 
+  // with recipes on, "used" is what the sales took (the recipes' expected use); without, it is what the stocktakes found missing
+  const rec = recipes.enabled() ? recipeStats.build({ r, offset, takes: takesInRange, sales: salesData }) : { available: false };
+  const periodDays = Math.max(1, (Date.parse(r.to) - Date.parse(r.from)) / 86400000 + 1);
   const usage = view.map(i => {
-    const perDay = takes.rate[i.id] || null;
+    const exp = rec.available ? (rec.expected[i.id] || { used: 0 }) : null;
+    const perDay = exp ? (exp.used > 0 ? exp.used / periodDays : null) : (takes.rate[i.id] || null);
     const inPeriod = takesInRange.filter(c => c.ingredient_id === i.id);
-    const used = inPeriod.reduce((s, c) => s + c.used, 0);
+    const used = exp ? exp.used : inPeriod.reduce((s, c) => s + c.used, 0);
     const daysLeft = perDay ? Math.round((i.stock / perDay) * 10) / 10 : null;
     return {
       id: i.id, name: i.name, unit: i.unit, stock: i.stock, used: Math.round(used * 1000) / 1000, used_value: round2(used * i.cost),
@@ -68,7 +75,7 @@ function build({ from, to, offset }) {
     stock: view, purchases: { ...purchases, price_changes: changes }, wastage: waste,
     usage: usage.sort((a, b) => b.used_value - a.used_value), stocktakes: takesInRange.reverse(),
     sold: salesData,
-    recipes: { available: false },
+    recipes: rec.available ? { ...rec, expected: undefined } : rec,
   };
 }
 
@@ -97,12 +104,16 @@ function series(id, { from, to, offset }) {
   if (!ing) fail(404, 'Ingredient not found');
   const r = range(from, to, offset);
   const rows = repo.allMovements().filter(m => m.ingredient_id === id).map(m => stats.shape(m, offset));
+  // the stock at the end of each day: the ledger's movements plus what sales took (summed per day, as there are many)
+  const delta = {};
+  for (const m of rows) delta[m.day] = (delta[m.day] || 0) + m.quantity;
+  for (const s of usageRepo.dailyNet(id, offset)) delta[s.day] = (delta[s.day] || 0) + fromBase(s.qty, ing.unit);
   let level = 0;
   const byDay = {};
-  for (const m of rows) { level += m.quantity; byDay[m.day] = Math.round(level * 1000) / 1000; }
+  for (const d of Object.keys(delta).sort()) { level += delta[d]; byDay[d] = Math.round(level * 1000) / 1000; }
   const days = [];
   let carry = 0;
-  for (const m of rows) if (m.day < r.from) carry = byDay[m.day];
+  for (const d of Object.keys(byDay).sort()) if (d < r.from) carry = byDay[d];
   for (let d = r.from; d <= r.to; d = addDaysStr(d, 1)) { if (byDay[d] !== undefined) carry = byDay[d]; days.push({ date: d, stock: carry }); }
   const inside = rows.filter(m => inRange(m, r));
   return {

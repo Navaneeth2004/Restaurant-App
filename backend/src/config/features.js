@@ -41,8 +41,10 @@ const FEATURES = [
   { key: 'orders.payment_edit', label: 'Edit payment of closed bills', group: 'Capabilities' },
   { key: 'inventory.stock', label: 'Inventory screen (raw-material stock)', group: 'Inventory' },
   { key: 'inventory.analytics', label: 'Inventory analytics (needs the Inventory screen)', group: 'Inventory' },
+  { key: 'inventory.recipes', label: 'Recipes (cost per dish, stock taken off by sales; needs the Inventory screen)', group: 'Inventory' },
   { key: 'export.inventory', label: 'Inventory export (stock, ledger, wastage)', group: 'Export' },
   { key: 'inventory.counts', label: 'Portion counts on menu items (auto sold out)', group: 'Inventory' },
+  { key: 'print.helper', label: 'Print helper (installer download, pairing, silent printing)', group: 'Capabilities' },
   { key: 'orders.delete_records', label: 'Delete closed visits from history', group: 'Capabilities' },
 ];
 

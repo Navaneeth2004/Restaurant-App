@@ -39,7 +39,7 @@ function make(kind, tableId, items, extra = {}) {
   jobs.purgePrintedBefore(new Date(Date.now() - KEEP_PRINTED_MS).toISOString());
   return [...groupByKitchen(items)].filter(([kitchenId]) => rules.prints(kitchenId, kind)).map(([kitchenId, lines]) => {
     const payload = {
-      kind, table: label, parcel, at: now, ...extra,
+      kind, table: label, table_id: tableId, parcel, at: now, ...extra,
       items: lines.map(i => ({ name: i.name, quantity: i.quantity, note: i.note || '' })),
     };
     const id = jobs.insert({ kind, kitchenId, payload, now });

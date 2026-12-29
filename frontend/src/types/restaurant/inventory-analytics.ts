@@ -1,3 +1,4 @@
+import type { Coverage } from './recipes';
 import type { Unit } from './inventory';
 
 export interface Attention { level: 'bad' | 'warn' | 'info'; kind: string; text: string; ingredient_id?: number }
@@ -30,9 +31,18 @@ export interface Sold {
   summary: { sales: number; bills: number; items_sold: number; avg_bill: number }; items: SoldItem[];
   daily: Array<{ date: string; sales: number; bills: number; items_sold: number }>; counted_days: CountedDay[]; counted_items: CountedItem[]; currency: string;
 }
+export interface DishCost { id: number; name: string; sold: number; revenue: number; cost: number; cost_pct: number | null }
+export interface IngredientUse { id: number; name: string; unit: Unit; expected_used: number; used_value: number; counted_gap: number; gap_value: number }
+/** What the recipes add (only when recipes are switched on). counted_gap < 0: a stocktake found less than the sales explain. */
+export interface RecipeStats {
+  available: true;
+  summary: { cost: number; sales: number; food_cost_pct: number | null; gap_value: number; costed_dishes: number };
+  coverage: Coverage; by_dish: DishCost[]; by_ingredient: IngredientUse[]; daily: Array<{ date: string; cost: number }>;
+  missing: Array<{ id: number; name: string; sold: number; revenue: number }>;
+}
 export interface Analytics {
   period: { from: string; to: string }; currency: string; summary: Summary; attention: Attention[]; stock: StockLine[];
-  purchases: Purchases; wastage: Wastage; usage: UsageLine[]; stocktakes: StocktakeLine[]; sold: Sold; recipes: { available: boolean };
+  purchases: Purchases; wastage: Wastage; usage: UsageLine[]; stocktakes: StocktakeLine[]; sold: Sold; recipes: RecipeStats | { available: false };
 }
 export interface LedgerRow {
   id: number; at: string; day: string; ingredient_id: number; name: string; unit: Unit; reason: string; quantity: number;

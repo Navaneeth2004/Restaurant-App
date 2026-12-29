@@ -51,7 +51,7 @@ export function usePrintStation(enabled: boolean, kitchenId: number | null) {
       const list = await listPrintJobs(kitchenId);
       if (!mounted()) return;
       setJobs(list); setError(null);
-      if (enabled && !working.current && list.waiting.length > 0) {
+      if (enabled && list.helper_online !== true && !working.current && list.waiting.length > 0) {
         await processWaiting(list.waiting);
         const after = await listPrintJobs(kitchenId);
         if (mounted()) setJobs(after);
@@ -72,5 +72,5 @@ export function usePrintStation(enabled: boolean, kitchenId: number | null) {
     catch (e) { toast(errorMessage(e, 'Could not print it again'), 'error'); }
   }, [toast, refresh]);
 
-  return { jobs, error, current, printNow, reprint };
+  return { jobs, error, current, printNow, reprint, helperOnline: jobs.helper_online === true };
 }

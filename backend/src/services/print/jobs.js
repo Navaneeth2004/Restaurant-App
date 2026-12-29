@@ -7,6 +7,7 @@ const jobs = require('../../repositories/orders/print-jobs.repo');
 
 const STALE_MS = 60000;
 const RECENT = 20;
+const PROBLEM_WINDOW_MS = 12 * 3600000;
 
 const shape = (row) => ({
   id: row.id, kind: row.kind, kitchen_id: row.kitchen_id, status: row.status, duplicate: row.duplicate === 1,
@@ -32,13 +33,17 @@ function failed(id, error) {
   if (!jobs.markFailed(id, String(error || 'Printing failed').slice(0, 200))) fail(404, 'Ticket not found');
 }
 
+/** Tickets the waiter should know about: they failed to print, or nobody has printed them for over a minute. */
+const problems = () => jobs.problems(staleIso(), new Date(Date.now() - PROBLEM_WINDOW_MS).toISOString()).map(shape);
+
 /** A new copy of a ticket, marked DUPLICATE on paper. */
 function reprint(id) {
   const row = jobs.byId(id);
   if (!row) fail(404, 'Ticket not found');
+  jobs.markReprinted(id);
   const newId = jobs.insert({ kind: row.kind, kitchenId: row.kitchen_id, payload: JSON.parse(row.payload), duplicate: 1, now: new Date().toISOString() });
   bus.emit(ctx.restaurantId(), 'print_job', { id: newId, kitchenId: row.kitchen_id });
   return shape(jobs.byId(newId));
 }
 
-module.exports = { list, claim, printed, failed, reprint };
+module.exports = { list, problems, claim, printed, failed, reprint, shapeRow: shape };

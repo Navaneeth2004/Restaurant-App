@@ -23,6 +23,8 @@ module.exports = {
   TENANT_DIR: path.join(DATA_DIR, 'tenants'),
   FILES_DIR: path.join(DATA_DIR, 'files'),
   TICKETS_DIR: path.join(DATA_DIR, 'tickets'),
+  // where the print helper installer (.exe) is put on the server
+  HELPER_DIR: process.env.HELPER_DIR ? path.resolve(process.env.HELPER_DIR) : path.join(DATA_DIR, 'helper'),
 
   COOKIE_SECURE: bool(process.env.COOKIE_SECURE, IS_PROD),
   ALLOW_INSECURE_COOKIES: bool(process.env.ALLOW_INSECURE_COOKIES, false),
@@ -52,6 +54,8 @@ module.exports = {
   MAIL_FROM: process.env.MAIL_FROM || '',
   OTP_MINUTES: 10,
   OTP_RESEND_MS: IS_TEST ? 0 : 60 * 1000,
+  // sign-in / pairing attempts per IP per 15 minutes (the test run signs in far more often than a person does)
+  IP_ATTEMPTS_MAX: IS_TEST ? 400 : 40,
 
   ROOT_SESSION_HOURS: 8,
   ROOT_IDLE_HOURS: 2,

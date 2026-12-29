@@ -30,7 +30,7 @@ export default function DevicesPanel() {
   });
 
   return (
-    <div className="space-y-5 max-w-3xl">
+    <div className="space-y-5 max-w-3xl mx-auto">
       {confirm.dialog && <ConfirmDialog {...confirm.dialog} />}
       <div>
         <h3 className="font-bold text-white text-sm">Linked devices</h3>
