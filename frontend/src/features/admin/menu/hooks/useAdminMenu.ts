@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { createMenuItem, deleteMenuItem, listCategories, listMenu, reorderMenu, updateMenuItem } from 'api/restaurant/catalog.api';
+import { createMenuItem, deleteMenuItem, listCategories, listMenu, reorderMenu, startOfDay, updateMenuItem } from 'api/restaurant/catalog.api';
 import { listKitchens } from 'api/restaurant/kitchens.api';
 import { EVENTS } from 'config/events';
 import { useAsync } from 'hooks/async/useAsync';
@@ -58,6 +58,7 @@ export function useAdminMenu() {
     save: (fd: FormData, id?: number) => (id === undefined
       ? mutate(() => createMenuItem(fd), 'Added', 'Could not add the item')
       : mutate(() => updateMenuItem(id, fd), 'Updated', 'Could not update the item')),
+    startDay: () => mutate(() => startOfDay(), 'Counts reset for the new day', 'Could not reset the counts'),
     remove: (id: number) => mutate(() => deleteMenuItem(id), 'Deleted', 'Could not delete — the item may be in an active order'),
   };
 }

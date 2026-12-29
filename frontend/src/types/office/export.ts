@@ -42,6 +42,9 @@ export interface MenuImportResult {
   success: boolean; categories_added: number; items_added: number; items_skipped: number; images_imported?: number; kitchens_added?: number;
 }
 
+/** `POST /export/bill-styles/import`: `skipped` says why a style in the file was not added. A name that is already used gets a number. */
+export interface BillStylesImportResult { success: boolean; added: number; renamed: number; skipped: string[] }
+
 /** `GET /export/revenue` (JSON). Money is in the restaurant's currency; `revenue` is before tax. */
 export interface RevenueVisit {
   id: string; session_id: string | null; table: string; order_type: 'dine_in' | 'parcel'; created_at: string; status: string;

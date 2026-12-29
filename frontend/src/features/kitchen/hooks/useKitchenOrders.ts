@@ -9,17 +9,20 @@ import { useRefetchOnReconnect } from 'realtime/useRefetchOnReconnect';
 import { useSocketEvent } from 'realtime/useSocketEvent';
 import type {
   NewOrderEvent, OrderAdditionsEvent, OrderClosedEvent, OrderDeliveredEvent, OrderItemCancelledEvent,
-  OrderRoundCancelledEvent, OrderUpdatedEvent,
+  OrderRoundCancelledEvent, OrderUpdatedEvent, TablesMovedEvent,
 } from 'types/core/realtime';
-import { initialKitchen, kitchenReducer } from './kitchen-state';
+import type { AlertPrefs } from '../alerts/alert-prefs';
+import { initialKitchen, kitchenReducer, TableMove } from './kitchen-state';
 
 let seq = 0; // monotonic suffix: ids stay unique even when events land in the same millisecond
 const noticeId = (prefix: string, orderId: string): string => `${prefix}-${orderId}-${Date.now()}-${++seq}`;
 
-export function useKitchenOrders() {
+/** `alerts` only decides which chimes play; every order, addition, cancellation and move is still applied to the screen's data. */
+export function useKitchenOrders(alerts: AlertPrefs) {
   const [state, dispatch] = useReducer(kitchenReducer, initialKitchen);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
+  const [moves, setMoves] = useState<TableMove[]>([]);
   const [tick, setTick] = useState(0);
   const latest = useRef(0);
   const later = useTimeouts();
@@ -43,14 +46,14 @@ export function useKitchenOrders() {
   }, [later]);
 
   useSocketEvent<NewOrderEvent>(EVENTS.newOrder, ({ order }) => {
-    playNewOrder();
+    if (alerts.newOrder) playNewOrder();
     dispatch({ type: 'order', order });
   });
   useSocketEvent<OrderUpdatedEvent>(EVENTS.orderUpdated, ({ order }) => {
     dispatch({ type: 'order', order });
   });
   useSocketEvent<OrderAdditionsEvent>(EVENTS.orderAdditions, d => {
-    playNewOrder();
+    if (alerts.additions) playNewOrder();
     const addition = { id: noticeId('add', d.orderId), orderId: d.orderId, tableId: d.tableId, additions: d.additions, createdAt: d.createdAt };
     dispatch({ type: 'addition', addition });
     expire('dismiss-addition', addition.id);
@@ -58,21 +61,28 @@ export function useKitchenOrders() {
   // A round that was already delivered is not the kitchen's business any more: no "stop making" notice for it.
   useSocketEvent<OrderItemCancelledEvent>(EVENTS.orderItemCancelled, d => {
     if (d.orderStatus !== 'active') return;
-    playCancel();
+    if (alerts.cancellations) playCancel();
     const cancellation = { id: noticeId('cancel-item', d.orderId), orderId: d.orderId, tableId: d.tableId, type: 'item' as const, items: [d.cancelledItem], createdAt: new Date().toISOString() };
     dispatch({ type: 'item-cancelled', cancellation, updatedOrder: d.updatedOrder ?? null });
     expire('dismiss-cancellation', cancellation.id);
   });
   useSocketEvent<OrderRoundCancelledEvent>(EVENTS.orderRoundCancelled, d => {
     if (d.orderStatus !== 'active') return;
-    playCancel();
+    if (alerts.cancellations) playCancel();
     const cancellation = { id: noticeId('cancel-round', d.orderId), orderId: d.orderId, tableId: d.tableId, type: 'round' as const, items: d.cancelledItems, createdAt: new Date().toISOString() };
     dispatch({ type: 'round-cancelled', cancellation });
     expire('dismiss-cancellation', cancellation.id);
+  });
+  useSocketEvent<TablesMovedEvent>(EVENTS.tablesMoved, d => {
+    const move = { id: noticeId('move', d.orderIds.join('-')), mode: d.mode, from: d.from.label, to: d.to.label, orderIds: d.orderIds, createdAt: d.createdAt };
+    setMoves(list => [...list, move]);
+    later(() => setMoves(list => list.filter(m => m.id !== move.id)), KITCHEN_NOTICE_TTL_MS);
   });
   useSocketEvent<OrderDeliveredEvent>(EVENTS.orderDelivered, ({ order }) => dispatch({ type: 'delivered', orderId: order.id }));
   // a paid parcel the kitchen is still making stays on the screen (its own order_updated carries the new state)
   useSocketEvent<OrderClosedEvent>(EVENTS.orderClosed, ({ orderId, kitchenPending }) => { if (!kitchenPending) dispatch({ type: 'delivered', orderId }); });
 
-  return { ...state, loading, error, reload, dispatch };
+  const dismissMove = useCallback((id: string) => setMoves(list => list.filter(m => m.id !== id)), []);
+
+  return { ...state, moves, dismissMove, loading, error, reload, dispatch };
 }

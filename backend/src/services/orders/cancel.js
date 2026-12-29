@@ -4,6 +4,8 @@ const { fail } = require('../../lib/http');
 const orders = require('../../repositories/orders/orders.repo');
 const orderItems = require('../../repositories/orders/order-items.repo');
 const tables = require('../../repositories/catalog/tables.repo');
+const kot = require('../print/kot');
+const counts = require('../inventory/counts');
 
 /** After removing an order: empty table if no open round is left, "waiting for bill" if only delivered rounds remain. */
 function freeTableIfDone(order) {
@@ -23,7 +25,7 @@ function loadOpenOrder(orderId) {
 /** Removes one line. If it was the last line the whole order disappears. */
 function cancelItem(orderId, itemId) {
   if (!itemId) fail(400, 'item_id required');
-  return tx(() => {
+  const result = tx(() => {
     const order = loadOpenOrder(orderId);
     const item = orderItems.byIdInOrder(itemId, orderId);
     if (!item) fail(400, 'Item not found');
@@ -38,11 +40,14 @@ function cancelItem(orderId, itemId) {
     }
     return { orderCancelled: false, updatedOrder: orders.withItems(orderId), cancelledItem: item, orderStatus: order.status, tableNowEmpty: false };
   });
+  counts.afterCancel([result.cancelledItem]);
+  kot.afterCancel(result.tableId || result.updatedOrder.table_id, result.orderStatus, [result.cancelledItem]);
+  return result;
 }
 
 /** Removes a whole kitchen round. */
 function cancelRound(orderId) {
-  return tx(() => {
+  const result = tx(() => {
     const order = loadOpenOrder(orderId);
     const items = orderItems.forOrder(orderId);
     orderItems.removeForOrder(orderId);
@@ -50,6 +55,9 @@ function cancelRound(orderId) {
     const tableNowEmpty = freeTableIfDone(order);
     return { tableId: order.table_id, items, orderStatus: order.status, tableNowEmpty };
   });
+  counts.afterCancel(result.items);
+  kot.afterCancel(result.tableId, result.orderStatus, result.items);
+  return result;
 }
 
 module.exports = { cancelItem, cancelRound };

@@ -6,6 +6,8 @@ const tenants = require('./src/db/tenant/manager');
 const owners = require('./src/repositories/central/owners.repo');
 const restaurants = require('./src/repositories/central/restaurants.repo');
 const cleanup = require('./src/services/maintenance/cleanup');
+const closingEmail = require('./src/services/reports/closing-email');
+const countsStartOfDay = require('./src/services/inventory/auto-reset');
 const { createApp } = require('./src/app');
 
 // ── safety checks for a public (cloud) deployment ──
@@ -28,6 +30,8 @@ server.listen(cfg.PORT, '0.0.0.0', () => {
   console.log(`  Secure cookies: ${cfg.COOKIE_SECURE ? 'ON' : 'OFF (development only!)'}\n`);
 });
 cleanup.schedule();
+closingEmail.schedule();
+countsStartOfDay.schedule();
 
 let closing = false;
 function shutdown(code = 0) {

@@ -30,6 +30,7 @@ export default function MenuItemCard({ item, sym, props, dragging, over, busy, o
           <div className="flex items-center gap-2 mt-1.5">
             <span className="font-mono text-brand-400 text-sm font-semibold">{formatMoney(item.price, sym)}</span>
             <span className="text-zinc-600 text-[10px]">·</span><span className="text-zinc-600 text-[10px]">{item.category_name}</span>
+            {item.stock_count != null && <span className="text-[10px] font-semibold text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-full">{Math.max(0, item.stock_count)} left</span>}
           </div>
         </div>
         <div className="flex flex-col gap-1.5 flex-shrink-0">

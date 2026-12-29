@@ -9,7 +9,7 @@ const { fail } = require('../../lib/http');
 const { clip } = require('../../lib/input');
 const { randomHex } = require('../../lib/crypto');
 const { parseJson } = require('../../lib/json');
-const assets = require('../../repositories/central/bill-assets.repo');
+const assets = require('../../repositories/catalog/bill-assets.repo');
 
 const FONTS = [
   'mono', 'sans', 'serif', 'rounded', 'condensed', 'elegant', 'display', 'hand',
@@ -134,7 +134,7 @@ function fromV1(s) {
   };
 }
 
-/** @param raw a spec from the root console (version 2, or an old version 1). Throws 400 for anything else. */
+/** @param raw a spec from the admin screen (version 2, or an old version 1). Throws 400 for anything else. */
 function cleanSpec(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail(400, 'The style is missing.');
   return cleanV2(raw.v === 2 ? raw : fromV1(raw));

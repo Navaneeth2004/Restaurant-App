@@ -92,5 +92,11 @@ export function useOrderActions({ table, cart, hasActiveRound, clearCart, refres
     action: async () => { await cancelOrder(orderId); toast('Round cancelled', 'success'); refresh(); },
   }), [ask, toast, refresh]);
 
-  return { busy, sendToKitchen, prepareBill, cancelItem, cancelRound };
+  /** With printed tickets only there is no kitchen screen to tap: the waiter says the round was served. */
+  const markServed = useCallback((orderId: string) => run(async () => {
+    try { await deliverOrder(orderId); toast('Marked as served', 'success'); } catch (e) { toast(errorMessage(e, 'Could not mark it as served'), 'error'); }
+    refresh();
+  }), [run, toast, refresh]);
+
+  return { busy, sendToKitchen, prepareBill, cancelItem, cancelRound, markServed };
 }

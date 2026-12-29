@@ -17,6 +17,8 @@ const FEATURES = [
   ['/kitchens',      require('./catalog/kitchens')],
   ['/parcel',        require('./catalog/parcel')],
   ['/orders',        require('./orders')],
+  ['/print-jobs',    require('./print-jobs')],
+  ['/inventory',     require('./inventory')],
   ['/staff',         require('./staff')],
   ['/reports',       require('./reports')],
   ['/export',        require('./export')],

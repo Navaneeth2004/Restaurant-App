@@ -13,6 +13,10 @@ const listForCli = () => central.prepare(`
   FROM restaurants r JOIN owners o ON o.id = r.owner_id ORDER BY r.created_at`).all();
 const activeForOwner = (ownerId) =>
   central.prepare("SELECT id, name FROM restaurants WHERE owner_id = ? AND status = 'active' ORDER BY created_at").all(ownerId);
+/** Everything the daily closing report needs to know about each restaurant that is open for business. */
+const reportTargets = () => central.prepare(`
+  SELECT r.id, r.name, r.status, r.plan, r.trial_ends_at, r.suspended_reason, r.feature_overrides_json, o.email AS owner_email
+  FROM restaurants r JOIN owners o ON o.id = r.owner_id WHERE r.status = 'active'`).all();
 const accessRow = (id) => central.prepare(`
   SELECT id, owner_id, name, status, plan, trial_ends_at, limits_json, meta_json, feature_overrides_json, suspended_reason
   FROM restaurants WHERE id = ?`).get(id);
@@ -53,7 +57,6 @@ const deleteCentral = (id) => central.transaction(() => {
   central.prepare('DELETE FROM announcement_reads WHERE restaurant_id = ?').run(id);
   central.prepare('DELETE FROM poll_votes WHERE restaurant_id = ?').run(id);
   central.prepare('DELETE FROM announcement_targets WHERE target = ?').run(`rest:${id}`);
-  central.prepare('DELETE FROM bill_style_rules WHERE target = ?').run(`rest:${id}`);
   central.prepare('DELETE FROM announcements WHERE automatic = 1 AND id NOT IN (SELECT announcement_id FROM announcement_targets)').run();
   central.prepare('DELETE FROM restaurants WHERE id = ?').run(id);
 })();
@@ -83,5 +86,5 @@ const idsOnPlan = (slug) => central.prepare('SELECT id FROM restaurants WHERE pl
 
 module.exports = {
   byId, withOwner, listWithOwner, listForCli, activeForOwner, accessRow, planRow, insert, update, suspend, activate, close, activatePending,
-  deleteCentral, createWithOwner, countByStatus, trialEndingBefore, recentlyActive, countAll, idsAndFiles, idsOnPlan,
+  deleteCentral, createWithOwner, countByStatus, trialEndingBefore, recentlyActive, countAll, idsAndFiles, idsOnPlan, reportTargets,
 };

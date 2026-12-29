@@ -1,15 +1,15 @@
 import { DEFAULT_BILL_SPEC } from 'lib/billing/bill-blocks';
-import type { BillStyleSpec } from 'types/core/bill-style';
-import type { BillStyleInput, RootBillStyle } from 'types/office/bill-styles';
+import type { BillStyle, BillStyleSpec } from 'types/core/bill-style';
+import type { BillStyleInput } from 'types/office/bill-styles';
 
-/** The editable part of a bill style as form text. Price 0 = free for everyone. */
-export interface StyleForm { name: string; description: string; price: string; published: boolean; spec: BillStyleSpec }
+/** The editable part of a bill style as form text. */
+export interface StyleForm { name: string; description: string; spec: BillStyleSpec }
 
-export const emptyStyleForm = (): StyleForm => ({ name: '', description: '', price: '0', published: true, spec: DEFAULT_BILL_SPEC });
+export const emptyStyleForm = (): StyleForm => ({ name: '', description: '', spec: DEFAULT_BILL_SPEC });
 
 /** `copy` = start a new style from an existing one ("Copy of …"). */
-export const toStyleForm = (s: RootBillStyle, copy = false): StyleForm =>
-  ({ name: copy ? `Copy of ${s.name}` : s.name, description: s.description, price: String(s.price), published: s.published, spec: s.spec });
+export const toStyleForm = (s: BillStyle, copy = false): StyleForm =>
+  ({ name: copy ? `Copy of ${s.name}` : s.name, description: s.description, spec: s.spec });
 
 const HEX6 = /^#[0-9a-fA-F]{6}$/;
 const MAX_BLOCKS = 30;
@@ -28,10 +28,7 @@ export function specProblem(spec: BillStyleSpec): string | null {
 /** A problem with the form, or null (the server checks again). */
 export function styleProblem(f: StyleForm): string | null {
   if (!f.name.trim()) return 'Give the style a name.';
-  const price = Number(f.price);
-  if (f.price.trim() === '' || !Number.isInteger(price) || price < 0) return 'The price must be a whole number (0 = free).';
   return specProblem(f.spec);
 }
 
-export const toStyleInput = (f: StyleForm): BillStyleInput =>
-  ({ name: f.name.trim(), description: f.description.trim(), price: Number(f.price), published: f.published, spec: f.spec });
+export const toStyleInput = (f: StyleForm): BillStyleInput => ({ name: f.name.trim(), description: f.description.trim(), spec: f.spec });

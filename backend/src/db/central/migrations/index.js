@@ -11,4 +11,5 @@ module.exports = [
   require('./009-bill-styles'),
   require('./010-bill-assets'),
   require('./011-device-setup'),
+  require('./012-drop-bill-styles'),
 ];

@@ -3,13 +3,12 @@ import SectionCard from 'components/ui/base/SectionCard';
 import ErrorNotice from 'components/ui/feedback/ErrorNotice';
 import Spinner from 'components/ui/feedback/Spinner';
 import StylePreviewModal from 'features/billing/preview/StylePreviewModal';
-import { useSettings } from 'state/settings/useSettings';
-import type { AvailableBillStyle } from 'types/core/bill-style';
+import type { BillStyle } from 'types/core/bill-style';
 import { useBillStyles } from '../hooks/useBillStyles';
 import ParcelStyleRow from './ParcelStyleRow';
 import StyleCard from './StyleCard';
 
-const NONE: AvailableBillStyle[] = [];
+const NONE: BillStyle[] = [];
 const SEARCH_FROM = 6;
 
 /**
@@ -18,10 +17,9 @@ const SEARCH_FROM = 6;
  */
 export default function BillStylesSection() {
   const b = useBillStyles();
-  const sym = useSettings().currency_symbol || '₹';
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
-  const [previewing, setPreviewing] = useState<AvailableBillStyle | null>(null);
+  const [previewing, setPreviewing] = useState<BillStyle | null>(null);
   const styles = b.data ?? NONE;
   const current = styles.find(s => s.selected);
   const needle = q.trim().toLowerCase();
@@ -30,9 +28,7 @@ export default function BillStylesSection() {
   return (
     <SectionCard title="Bill Style" desc="Choose how your bills look on screen and on paper. Only the design and wording change: amounts and tax are never touched.">
       <ErrorNotice error={b.error} onRetry={b.reload} fallback="Could not load the bill styles" />
-      {b.data === null ? (!b.error && <Spinner className="w-4 h-4 border-zinc-700 border-t-brand-500" />) : styles.length === 0 ? (
-        <p className="text-zinc-600 text-xs">No bill styles are available yet.</p>
-      ) : (
+      {b.data === null ? (!b.error && <Spinner className="w-4 h-4 border-zinc-700 border-t-brand-500" />) : (
         <>
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-sm text-zinc-400 flex-1 min-w-0 truncate">{b.parcelChoice === '' ? 'Using' : 'Dine-in bills'}: <span className="text-white font-semibold">{current ? current.name : 'Standard bill'}</span></p>
@@ -45,7 +41,7 @@ export default function BillStylesSection() {
               {styles.length > SEARCH_FROM && <input aria-label="Search bill styles" className="input py-1.5 text-xs" placeholder="Search styles…" value={q} onChange={e => setQ(e.target.value)} />}
               <div className="max-h-[26rem] overflow-y-auto pr-1">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {shown.map(s => <StyleCard key={s.slug} style={s} sym={sym} busy={b.busy} onUse={slug => { void b.use(slug); }} onRequest={x => { void b.requestUnlock(x); }} onPreview={setPreviewing} />)}
+                  {shown.map(s => <StyleCard key={s.slug} style={s} busy={b.busy} onUse={slug => { void b.use(slug); }} onPreview={setPreviewing} />)}
                 </div>
                 {shown.length === 0 && <p className="text-zinc-600 text-xs py-4 text-center">No style matches.</p>}
               </div>

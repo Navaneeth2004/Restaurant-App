@@ -17,7 +17,7 @@ export default function ExportCard() {
   const { form, patch } = x;
   return (
     <Section title="Export">
-      <p className="text-zinc-400 text-xs leading-relaxed mb-4">One file with your subscriptions, screen switches, bill styles (designs, rules and pictures), restaurant details and their owners’ logins. Tick what else to include.</p>
+      <p className="text-zinc-400 text-xs leading-relaxed mb-4">One file with your subscriptions, screen switches, restaurant details and their owners’ logins. Tick what else to include.</p>
       <ul className="space-y-3 mb-4">
         <Option label="Every restaurant’s data" hint="Orders, menu, tables, staff and photos. Needed to bring a restaurant back with everything it had." on={form.tenants} onChange={() => patch('tenants', !form.tenants)} />
         <Option label="Support tickets" hint="With their screenshots." on={form.tickets} onChange={() => patch('tickets', !form.tickets)} />

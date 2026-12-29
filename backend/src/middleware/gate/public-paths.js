@@ -5,7 +5,6 @@ const PUBLIC = [
   /^\/auth\/config$/,
   /^\/auth\/owner\/(register|login|verify|resend|forgot|reset)$/,
   /^\/auth\/device\/(pair|status)$/,
-  /^\/bill-assets\/[a-f0-9]{24}$/,
 ];
 
 /** Kiosk sub-paths that are for STAFF (they build the QR code), not for customers. */

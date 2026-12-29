@@ -6,6 +6,7 @@ import { isParcelTable } from 'lib/input/ids';
 import { elapsedLabel, minutesSince } from 'lib/format/local-time';
 import Spinner from 'components/ui/feedback/Spinner';
 import ErrorNotice from 'components/ui/feedback/ErrorNotice';
+import { useReadOnly } from 'state/device/useReadOnly';
 import { useSettings } from 'state/settings/useSettings';
 import type { WaiterState } from '../../hooks/useWaiter';
 import ActionButtons from './ActionButtons';
@@ -21,9 +22,11 @@ function seatedTone(mins: number): string {
 }
 
 export default function OrderPanel({ w }: { w: WaiterState }) {
-  const sym = useSettings().currency_symbol || '₹';
+  const settings = useSettings();
+  const sym = settings.currency_symbol || '₹';
   const { anyOn } = useFeatures();
   const kitchens = useKitchens(anyOn([FEATURE.kitchen, FEATURE.adminKitchens, FEATURE.adminMenu]));
+  const readOnly = useReadOnly();
   const { table, rounds, carts, actions, orders } = w;
   const hasCart = carts.cart.length > 0;
   const ready = !rounds.active && (rounds.kitchen.length > 0 || rounds.direct.length > 0);
@@ -49,6 +52,13 @@ export default function OrderPanel({ w }: { w: WaiterState }) {
             </span>
           )}
         </div>
+        {!isParcelTable(table) && orders.orders.length > 0 && (
+          <button type="button" onClick={() => w.setMoveOpen(true)} disabled={hasCart || readOnly}
+            title={hasCart ? 'Send or clear the new items first' : 'Move or merge this table'}
+            className="ml-auto flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full border border-surface-border text-zinc-300 hover:border-brand-500/50 disabled:opacity-35 disabled:cursor-not-allowed flex-shrink-0">
+            <Icon name="split" className="w-3 h-3" />Move
+          </button>
+        )}
         {orders.orders.length > 0 && (
           <span className={`text-[9px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border flex-shrink-0 ${ready ? 'text-emerald-400 bg-emerald-500/15 border-emerald-500/25' : 'text-brand-400 bg-brand-500/15 border-brand-500/25'}`}>{ready ? 'Ready' : 'Active'}</span>
         )}
@@ -56,7 +66,8 @@ export default function OrderPanel({ w }: { w: WaiterState }) {
       <div className="flex-1 overflow-y-auto">
         {orders.error && orders.orders.length === 0 ? <div className="p-3"><ErrorNotice error={orders.error} onRetry={orders.reload} fallback="Could not load this table's orders" /></div> : null}
         {orders.loading && orders.orders.length === 0 && !orders.error && <div className="flex justify-center py-6"><Spinner className="w-5 h-5 border-zinc-700 border-t-brand-500" /></div>}
-        <OrderRounds rounds={rounds} sym={sym} hasCart={hasCart} onCancelItem={actions.cancelItem} onCancelRound={actions.cancelRound} />
+        <OrderRounds rounds={rounds} sym={sym} hasCart={hasCart} onCancelItem={actions.cancelItem} onCancelRound={actions.cancelRound}
+          onServed={settings.kitchen_output === 'kot' ? actions.markServed : undefined} />
         <CartList cart={carts.cart} sym={sym} heading={heading} kitchens={kitchens} onQty={carts.changeQty} onNote={carts.setNote} onKitchen={carts.setKitchen} />
         {!hasCart && !orders.loading && orders.orders.length === 0 && !orders.error && <p className="text-xs text-center text-zinc-600 py-8">Tap menu items to add</p>}
       </div>

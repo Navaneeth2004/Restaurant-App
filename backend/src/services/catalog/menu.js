@@ -28,6 +28,15 @@ function parseKitchen(value) {
   return id;
 }
 
+/** '' / null = not counted (null); otherwise a whole number 0..100000. `undefined` = leave as it is. */
+function parseCount(value, current) {
+  if (value === undefined) return current;
+  if (value === null || value === '') return null;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0 || n > 100000) fail(400, 'A portion count must be a whole number from 0 to 100000.');
+  return n;
+}
+
 /** @param file multer file (or undefined) */
 function create(rid, body, file) {
   const discard = () => { if (file) files.removeUpload(rid, file.filename); };
@@ -42,6 +51,7 @@ function create(rid, body, file) {
       imagePath: file ? files.publicUrl(rid, file.filename) : null, sortOrder: menu.maxSort(categoryId) + 1,
       kitchenId: parseKitchen(body.kitchen_id),
     });
+    if (body.stock_count !== undefined || body.stock_start !== undefined) return update(rid, id, { stock_count: body.stock_count, stock_start: body.stock_start });
     return menu.withCategory(id);
   } catch (e) { discard(); throw e; }
 }
@@ -58,6 +68,11 @@ function update(rid, id, body, file) {
     if (categoryId !== null && !categories.byId(categoryId)) fail(400, 'Category not found');
     const newPrice = price !== undefined && price !== '' ? parsePrice(price) : null;
     const kitchenId = body.kitchen_id === undefined ? existing.kitchen_id : parseKitchen(body.kitchen_id);
+    const stockCount = parseCount(body.stock_count, existing.stock_count);
+    const stockStart = parseCount(body.stock_start, existing.stock_start);
+    const countChanged = stockCount !== existing.stock_count;
+    // an item with nothing left is Sold Out; giving a sold-out counted item stock puts it back on sale
+    const forced = stockCount !== null && countChanged ? (stockCount > 0 ? 1 : 0) : null;
 
     if (file) {
       if (existing.image_path) files.removeUpload(rid, existing.image_path);
@@ -66,8 +81,8 @@ function update(rid, id, body, file) {
     menu.update(id, {
       name: name ? clip(name, 80) : null,
       description: description === undefined ? null : clip(description, 500),
-      price: newPrice, categoryId, imagePath, kitchenId,
-      available: available !== undefined ? (available === 'true' || available === true ? 1 : 0) : null,
+      price: newPrice, categoryId, imagePath, kitchenId, stockCount, stockStart,
+      available: forced !== null ? forced : available !== undefined ? (available === 'true' || available === true ? 1 : 0) : null,
     });
     return menu.withCategory(id);
   } catch (e) { discard(); throw e; }

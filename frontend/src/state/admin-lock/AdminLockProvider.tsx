@@ -4,7 +4,6 @@ import { updateSettings } from 'api/restaurant/settings.api';
 import { errorMessage } from 'api/errors';
 import PinModal from 'components/pin/PinModal';
 import { WINDOW_EVENTS } from 'config/events';
-import { STORAGE } from 'config/storage-keys';
 import { useSettingsState } from 'state/settings/useSettings';
 import { useToast } from 'state/toast/useToast';
 import { AdminLockContext } from './lock-context';
@@ -14,13 +13,6 @@ const CHECK_MS = 10_000;
 
 interface Prompt { title?: string; subtitle?: string }
 
-function readLocked(): boolean {
-  try { return sessionStorage.getItem(STORAGE.adminLockLocked) === 'true'; } catch { return false; }
-}
-function writeLocked(v: boolean): void {
-  try { if (v) sessionStorage.setItem(STORAGE.adminLockLocked, 'true'); else sessionStorage.removeItem(STORAGE.adminLockLocked); } catch { /* optional */ }
-}
-
 export default function AdminLockProvider({ children }: { children: ReactNode }) {
   const { settings } = useSettingsState();
   const toast = useToast();
@@ -29,16 +21,17 @@ export default function AdminLockProvider({ children }: { children: ReactNode })
   useEffect(() => { setOptimistic(null); }, [fromServer]);
   const config = optimistic ?? fromServer;
 
-  const [locked, setLocked] = useState(readLocked);
+  // Locked until the PIN is entered in this page: a reload forgets the unlock time, so the first visit always asks (and the tabs show the lock).
+  const [locked, setLocked] = useState(true);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const unlockedAt = useRef<number | null>(null);
   const pending = useRef<{ promise: Promise<boolean>; resolve: (ok: boolean) => void } | null>(null);
 
-  const lock = useCallback(() => { setLocked(true); writeLocked(true); }, []);
-  const unlock = useCallback(() => { setLocked(false); writeLocked(false); unlockedAt.current = Date.now(); }, []);
+  const lock = useCallback(() => { setLocked(true); }, []);
+  const unlock = useCallback(() => { setLocked(false); unlockedAt.current = Date.now(); }, []);
   const touch = useCallback(() => { unlockedAt.current = Date.now(); }, []);
 
-  useEffect(() => { if (!config.enabled && locked) { setLocked(false); writeLocked(false); } }, [config.enabled, locked]);
+  useEffect(() => { if (!config.enabled && locked) setLocked(false); }, [config.enabled, locked]);
 
   // A background tab's timers are slowed down by the browser, so the timeout is also checked the moment the tab comes back.
   useEffect(() => {

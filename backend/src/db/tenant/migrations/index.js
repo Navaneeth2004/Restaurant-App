@@ -9,6 +9,12 @@ const MIGRATIONS = [
   require('./004-closed-at-and-invoice-log'),
   require('./005-kitchens'),
   require('./006-kitchen-pending'),
+  require('./007-bill-styles'),
+  require('./008-print-jobs'),
+  require('./009-kitchen-kot'),
+  require('./010-item-counts'),
+  require('./011-ingredients'),
+  require('./012-item-count-days'),
 ];
 
 module.exports = { migrate: (db) => runMigrations(db, MIGRATIONS), count: MIGRATIONS.length };

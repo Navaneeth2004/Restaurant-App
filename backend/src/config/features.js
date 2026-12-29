@@ -18,11 +18,13 @@ const FEATURES = [
   { key: 'admin.kitchens', label: 'Kitchens', group: 'Admin' },
   { key: 'admin.staff', label: 'Staff accounts', group: 'Admin' },
   { key: 'admin.devices', label: 'Devices and pairing codes', group: 'Admin' },
+  { key: 'bills.styles', label: 'Bill styles (designs, bill details, style choice)', group: 'Admin' },
 
   { key: 'reports.analytics', label: 'Analytics', group: 'Reports' },
   { key: 'reports.analytics_advanced', label: 'Advanced analytics (needs Analytics)', group: 'Reports' },
   { key: 'reports.history', label: 'History', group: 'Reports' },
   { key: 'reports.deleted', label: 'Deleted records log', group: 'Reports' },
+  { key: 'reports.daily_email', label: 'Daily closing report by email', group: 'Reports' },
 
   { key: 'export.gstr1', label: 'GSTR-1 export', group: 'Export' },
   { key: 'export.gstr3b', label: 'GSTR-3B summary', group: 'Export' },
@@ -37,8 +39,11 @@ const FEATURES = [
   { key: 'parcel', label: 'Parcel / takeaway slots', group: 'Capabilities' },
   { key: 'menu.transfer', label: 'Menu import and export', group: 'Capabilities' },
   { key: 'orders.payment_edit', label: 'Edit payment of closed bills', group: 'Capabilities' },
+  { key: 'inventory.stock', label: 'Inventory screen (raw-material stock)', group: 'Inventory' },
+  { key: 'inventory.analytics', label: 'Inventory analytics (needs the Inventory screen)', group: 'Inventory' },
+  { key: 'export.inventory', label: 'Inventory export (stock, ledger, wastage)', group: 'Export' },
+  { key: 'inventory.counts', label: 'Portion counts on menu items (auto sold out)', group: 'Inventory' },
   { key: 'orders.delete_records', label: 'Delete closed visits from history', group: 'Capabilities' },
-  { key: 'bills.styles', label: 'Custom bill styles', group: 'Capabilities' },
 ];
 
 const KEYS = new Set(FEATURES.map(f => f.key));

@@ -3,6 +3,7 @@ import { useMediaQuery } from 'hooks/browser/useMediaQuery';
 import BillModal from 'features/billing/components/BillModal';
 import TableQrModal from 'features/qr/components/TableQrModal';
 import { useWaiter } from '../hooks/useWaiter';
+import MoveTableModal from './MoveTableModal';
 import ParcelModal from './ParcelModal';
 import WaiterDesktop from './WaiterDesktop';
 import WaiterMobile from './WaiterMobile';
@@ -15,6 +16,7 @@ export default function WaiterView() {
     <div className="flex h-full overflow-hidden">
       {w.confirm.dialog && <ConfirmDialog {...w.confirm.dialog} />}
       {w.parcelOpen && <ParcelModal onCreated={w.tables.reload} onClose={() => w.setParcelOpen(false)} />}
+      {w.moveOpen && w.table && <MoveTableModal from={w.table} tables={w.tables.tables} busy={w.moving.busy} onMove={(from, to) => { void w.moving.move(from, to); }} onClose={() => w.setMoveOpen(false)} />}
       {w.qrTable && <TableQrModal table={w.qrTable} onClose={() => w.setQrTable(null)} />}
       {desktop ? <WaiterDesktop w={w} /> : <WaiterMobile w={w} />}
       {w.billOrders && w.table && (

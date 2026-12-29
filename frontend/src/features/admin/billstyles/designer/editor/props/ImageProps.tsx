@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { uploadBillAsset } from 'api/platform/billstyles.api';
+import { uploadBillAsset } from 'api/restaurant/billstyles.api';
 import Spinner from 'components/ui/feedback/Spinner';
 import { API_ORIGIN } from 'config/env';
 import { useToastAction } from 'hooks/async/useToastAction';

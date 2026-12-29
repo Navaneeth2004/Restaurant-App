@@ -50,6 +50,10 @@ const holdInKitchen = (tableId, sessionId) => db.prepare(
   "UPDATE orders SET kitchen_pending = 1 WHERE table_id = ? AND session_id IS ? AND status = 'active'").run(tableId, sessionId);
 const releaseFromKitchen = (id, at) => db.prepare(
   'UPDATE orders SET kitchen_pending = 0, delivered_at = COALESCE(delivered_at, ?) WHERE id = ?').run(at, id);
+/** Re-labels the open rounds of one visit as belonging to another table (and visit): used by table move and merge. */
+const moveOpen = (fromTable, fromSession, toTable, toSession) => db.prepare(
+  `UPDATE orders SET table_id = ?, session_id = ? WHERE table_id = ? AND session_id IS ? AND ${OPEN}`)
+  .run(toTable, toSession, fromTable, fromSession);
 const deleteById = (id) => db.prepare('DELETE FROM orders WHERE id = ?').run(id);
 const deleteAll = () => db.prepare('DELETE FROM orders').run();
 
@@ -101,5 +105,5 @@ module.exports = {
   latestSessionId, sessionOrders, sessionRows, openInSession, closedInSession, countOpenAtTable,
   sessionHasInvoice, canonicalOfSession, insert, recalcTotal, markDelivered, deleteById, deleteAll,
   closeSession, setPaymentOnClose, nextInvoiceNo, setInvoiceNo, editPayment, setOrderTypeForSession,
-  clearPaymentElsewhere, setDates,
+  clearPaymentElsewhere, setDates, moveOpen,
 };

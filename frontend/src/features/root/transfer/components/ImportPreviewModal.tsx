@@ -20,7 +20,6 @@ const CONTAINS: ReadonlyArray<[keyof ImportPreview['includes'], string]> = [['te
 export default function ImportPreviewModal({ preview: p, busy, onCancel, onConfirm }: Props) {
   const rows = p ? [
     { label: 'Subscriptions', ...p.subscriptions }, { label: 'Screen switches', ...p.switches },
-    { label: 'Bill styles', ...p.bill_styles }, { label: 'Bill style rules', ...p.bill_style_rules }, { label: 'Bill style pictures', ...p.bill_assets },
     { label: 'Owners', ...p.owners },
     { label: 'Restaurants', ...p.restaurants }, { label: 'Tickets', ...p.tickets }, { label: 'Audit entries', ...p.audit },
   ] : [];

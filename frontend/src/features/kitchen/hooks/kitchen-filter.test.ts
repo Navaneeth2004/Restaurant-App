@@ -2,7 +2,7 @@ import type { Kitchen } from 'types/restaurant/kitchens';
 import type { Order, OrderItem } from 'types/restaurant/orders';
 import { additionsForKitchen, cancellationsForKitchen, mainKitchenId, ordersForKitchen } from './kitchen-filter';
 
-const kitchens: Kitchen[] = [{ id: 1, name: 'Food', is_main: 1 }, { id: 2, name: 'Ice cream', is_main: 0 }];
+const kitchens: Kitchen[] = [{ id: 1, name: 'Food', is_main: 1, kot_enabled: 1, kot_off: '' }, { id: 2, name: 'Ice cream', is_main: 0, kot_enabled: 1, kot_off: '' }];
 const item = (id: number, kitchen_id?: number | null, ready_at?: string | null): OrderItem =>
   ({ id, menu_item_id: id, name: `i${id}`, price: 1, quantity: 1, note: '', kitchen_id, ready_at });
 const order = (id: string, items: OrderItem[]): Order =>

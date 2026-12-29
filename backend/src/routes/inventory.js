@@ -1,0 +1,32 @@
+'use strict';
+/** /api/inventory: raw-material stock (admin). */
+const express = require('express');
+const access = require('../middleware/access');
+const feature = require('../middleware/feature');
+const { handle } = require('../lib/http');
+const stock = require('../services/inventory/stock');
+const analytics = require('../services/inventory/analytics');
+const { offsetFromQuery } = require('../lib/local-time');
+
+const router = express.Router();
+const on = feature.of('inventory.stock');
+const analyticsOn = feature.of('inventory.analytics');
+const changed = (req) => req.io.emit('inventory_updated');
+const body = (req) => req.body || {};
+
+router.get('/', access.any, on, handle((req, res) => res.json(stock.list())));
+router.post('/ingredients', access.admin, on, handle((req, res) => { const out = stock.create(body(req)); changed(req); res.status(201).json(out); }));
+router.put('/ingredients/:id', access.admin, on, handle((req, res) => { const out = stock.update(Number(req.params.id), body(req)); changed(req); res.json(out); }));
+router.delete('/ingredients/:id', access.admin, on, handle((req, res) => { const out = stock.remove(Number(req.params.id)); changed(req); res.json(out); }));
+router.get('/ingredients/:id/history', access.any, on, handle((req, res) => res.json(stock.history(Number(req.params.id), req.query.limit))));
+router.post('/receive', access.any, on, handle((req, res) => { const out = stock.receive(body(req)); changed(req); res.status(201).json(out); }));
+router.post('/wastage', access.any, on, handle((req, res) => { const out = stock.wastage(body(req)); changed(req); res.status(201).json(out); }));
+router.post('/stocktake', access.any, on, handle((req, res) => { const out = stock.stocktake(body(req)); changed(req); res.status(201).json(out); }));
+
+
+// analytics (admin): one payload for a date range, the filtered ledger, and one ingredient's stock over time
+router.get('/analytics', access.admin, on, analyticsOn, handle((req, res) => res.json(analytics.build({ from: req.query.from, to: req.query.to, offset: offsetFromQuery(req) }))));
+router.get('/ledger', access.admin, on, analyticsOn, handle((req, res) => res.json(analytics.ledger({ ...req.query, offset: offsetFromQuery(req) }))));
+router.get('/ingredients/:id/series', access.admin, on, analyticsOn, handle((req, res) => res.json(analytics.series(Number(req.params.id), { from: req.query.from, to: req.query.to, offset: offsetFromQuery(req) }))));
+
+module.exports = router;

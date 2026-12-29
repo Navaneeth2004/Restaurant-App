@@ -20,7 +20,7 @@ function createMenuArchive(rid) {
     kitchens: kitchenList.map(k => ({ name: k.name })),
     items: items.map(i => ({
       name: i.name, description: i.description, price: i.price, category_name: i.category_name,
-      available: i.available, sort_order: i.sort_order, image_path: i.image_path, kitchen_name: kitchenName(i.kitchen_id),
+      available: i.available, stock_count: i.stock_count, stock_start: i.stock_start, sort_order: i.sort_order, image_path: i.image_path, kitchen_name: kitchenName(i.kitchen_id),
     })),
   }, null, 2);
 

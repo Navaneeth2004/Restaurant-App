@@ -3,6 +3,9 @@ import { API_ORIGIN } from 'config/env';
 import { formatMoney } from 'lib/format/money';
 import type { MenuItem } from 'types/restaurant/catalog';
 
+/** A counted item shows how many are left once this few remain. */
+const LOW_COUNT = 5;
+
 interface Props {
   item: MenuItem; qty: number; canOrder: boolean; stepper: boolean; sym: string;
   onAdd: (item: MenuItem) => void; onDecrease: (id: number) => void;
@@ -46,6 +49,7 @@ export default function MenuCard({ item, qty, canOrder, stepper, sym, onAdd, onD
         {item.description && <p className="text-zinc-600 text-[10px] mt-0.5 line-clamp-1">{item.description}</p>}
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mt-1.5">
           <p className="font-mono font-semibold text-brand-400 text-sm">{formatMoney(item.price, sym)}</p>
+          {item.available === 1 && item.stock_count != null && item.stock_count <= LOW_COUNT && <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wide text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-full">{item.stock_count} left</span>}
           {inCart && <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wide text-brand-400 bg-brand-500/15 px-1.5 py-0.5 rounded-full">In order</span>}
         </div>
       </div>

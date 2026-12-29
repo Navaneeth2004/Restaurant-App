@@ -21,8 +21,9 @@ const insert = ({ name, description, price, categoryId, imagePath, sortOrder, av
 const update = (id, f) => db.prepare(`
   UPDATE menu_items SET
     name = COALESCE(?, name), description = COALESCE(?, description), price = COALESCE(?, price),
-    category_id = COALESCE(?, category_id), image_path = ?, available = COALESCE(?, available), kitchen_id = ?
-  WHERE id = ?`).run(f.name, f.description, f.price, f.categoryId, f.imagePath, f.available, f.kitchenId, id);
+    category_id = COALESCE(?, category_id), image_path = ?, available = COALESCE(?, available), kitchen_id = ?,
+    stock_count = ?, stock_start = ?
+  WHERE id = ?`).run(f.name, f.description, f.price, f.categoryId, f.imagePath, f.available, f.kitchenId, f.stockCount, f.stockStart, id);
 
 const reorder = (rows) => {
   const stmt = db.prepare('UPDATE menu_items SET sort_order = ? WHERE id = ?');
@@ -34,9 +35,20 @@ const inOpenOrder = (id) => !!db.prepare(`
   WHERE oi.menu_item_id = ? AND o.status IN ('active', 'delivered') LIMIT 1`).get(id);
 const imagePaths = () => db.prepare("SELECT id, image_path FROM menu_items WHERE image_path IS NOT NULL AND image_path != ''").all();
 const setImage = (id, path) => db.prepare('UPDATE menu_items SET image_path = ? WHERE id = ?').run(path, id);
+/** Moves a counted item's stock by `delta`; it becomes Sold Out at 0 or less and available again once above 0. Uncounted items are untouched. */
+const adjustCount = (id, delta) => db.prepare(`
+  UPDATE menu_items SET stock_count = stock_count + @d,
+    available = CASE WHEN stock_count + @d <= 0 THEN 0 WHEN stock_count <= 0 THEN 1 ELSE available END
+  WHERE id = @id AND stock_count IS NOT NULL`).run({ id, d: delta }).changes;
+/** Start of day: every item that has a start amount goes back to it. */
+const resetCounts = () => db.prepare(`
+  UPDATE menu_items SET stock_count = stock_start, available = CASE WHEN stock_start > 0 THEN 1 ELSE 0 END
+  WHERE stock_start IS NOT NULL`).run().changes;
+const setCounts = (id, count, start) => db.prepare('UPDATE menu_items SET stock_count = ?, stock_start = ?, available = CASE WHEN ? IS NOT NULL AND ? <= 0 THEN 0 ELSE available END WHERE id = ?').run(count, start, count, count, id);
+const withStart = () => db.prepare('SELECT id, stock_start FROM menu_items WHERE stock_start IS NOT NULL').all();
 const deleteAll = () => db.prepare('DELETE FROM menu_items').run();
 
 module.exports = {
   list, listAvailable, byCategory, withCategory, rawById, maxSort, existsByName, insert, update, reorder,
-  remove, inOpenOrder, imagePaths, setImage, deleteAll,
+  remove, inOpenOrder, imagePaths, setImage, deleteAll, adjustCount, resetCounts, withStart, setCounts,
 };

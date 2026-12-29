@@ -37,10 +37,8 @@ export type BlockType = BillBlock['type'];
 export interface BillPage { font: BillFont; size: number; color: string; bg: string; accent: string }
 export interface BillStyleSpec { v: 2; paper: BillPaper; page: BillPage; blocks: BillBlock[] }
 
-/** `GET /bill-styles` (admin): a style this restaurant may look at. `locked` = visible with its price, not usable yet. */
-export interface AvailableBillStyle {
-  slug: string; name: string; description: string; price: number; state: 'free' | 'locked'; selected: boolean; spec: BillStyleSpec;
-}
+/** `GET /bill-styles` (admin): a ready-made style (`builtin`, cannot be changed: copy it) or one of the restaurant's own. */
+export interface BillStyle { slug: string; name: string; description: string; builtin: boolean; selected: boolean; spec: BillStyleSpec }
 /** `GET /bill-styles/current`: the style the bills use (null = the standard bill). */
 /** What the admin picked: for dine-in bills (and parcels too, until they have their own) and for parcel bills ('' = same, '_standard' = standard bill). */
 export interface BillStyleChoice { main: string; parcel: string }

@@ -6,13 +6,11 @@ import BillPreview from 'features/billing/components/BillPreview';
 import { addBlock, duplicateBlock, removeBlock, replaceBlock } from 'lib/billing/bill-blocks';
 import type { BillBlock, BillStyleSpec, BlockType } from 'types/core/bill-style';
 import type { BillStyleInput } from 'types/office/bill-styles';
-import { Field } from '../../ui/Layout';
 import { StyleForm, styleProblem, toStyleInput } from '../hooks/style-form';
 import BlockList from './BlockList';
 import BlockProps from './BlockProps';
 import PageProps from './PageProps';
 import ThermalTips from './ThermalTips';
-import { Check } from './props/controls';
 
 interface Props { title: string; initial: StyleForm; busy: boolean; onSave: (input: BillStyleInput) => void; onClose: () => void }
 const TABS = [{ key: 'block', label: 'Selected block' }, { key: 'page', label: 'Whole bill' }];
@@ -38,12 +36,10 @@ export default function StyleEditor({ title, initial, busy, onSave, onClose }: P
     <Modal title={title} className="max-w-6xl" sheet showClose onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
         <h3 className="font-bold text-white text-base pr-10">{title}</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-[1fr,8rem,1fr] gap-3">
-          <Field label="Name" htmlFor="bs-name"><input id="bs-name" className="input" maxLength={60} value={form.name} onChange={e => set({ name: e.target.value })} autoFocus /></Field>
-          <Field label="Price (0 = free)" htmlFor="bs-price"><input id="bs-price" className="input font-mono" type="number" min={0} value={form.price} onChange={e => set({ price: e.target.value })} /></Field>
-          <Field label="Description" htmlFor="bs-desc"><input id="bs-desc" className="input" maxLength={300} value={form.description} onChange={e => set({ description: e.target.value })} /></Field>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label className="label" htmlFor="bs-name">Name</label><input id="bs-name" className="input" maxLength={60} value={form.name} onChange={e => set({ name: e.target.value })} autoFocus /></div>
+          <div><label className="label" htmlFor="bs-desc">Description</label><input id="bs-desc" className="input" maxLength={300} value={form.description} onChange={e => set({ description: e.target.value })} /></div>
         </div>
-        <Check label="Published (restaurants can see it)" value={form.published} onChange={published => set({ published })} />
         <div className="grid grid-cols-1 lg:grid-cols-[15rem,minmax(0,1fr),19rem] gap-5 items-start">
           <BlockList blocks={spec.blocks} selected={selected} has={type => spec.blocks.some(b => b.type === type)} onSelect={id => { setSelected(id); setTab('block'); }}
             onReorder={next => setSpec({ ...spec, blocks: next })} onAdd={add} onCopy={id => setSpec(duplicateBlock(spec, id))}

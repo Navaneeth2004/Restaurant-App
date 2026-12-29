@@ -1,0 +1,29 @@
+/* Kitchen tickets (KOT): 1-bit black on white at the real width of the paper roll. The same rules draw the preview and the paper. */
+.kot-ticket { background: #fff; color: #000; width: 58mm; max-width: 100%; box-sizing: border-box; padding: 2mm 3mm 6mm; margin: 0 auto;
+  font-family: Consolas, 'Lucida Console', Menlo, 'Courier New', monospace; font-weight: 700; font-size: 13px; line-height: 1.3; }
+.kot-ticket[data-paper="80"] { width: 80mm; font-size: 15px; }
+.kot-ticket p, .kot-ticket ul { margin: 0; padding: 0; list-style: none; }
+.kot-banner { text-align: center; font-size: 1.15em; letter-spacing: 0.08em; padding: 1mm 0; border-top: 2px solid #000; border-bottom: 2px solid #000; }
+.kot-ticket[data-kind="cancelled"] .kot-banner { background: #000; color: #fff; }
+.kot-duplicate { text-align: center; margin-top: 1mm; }
+.kot-table { text-align: center; font-size: 2.1em; line-height: 1.15; padding: 2mm 0 1mm; word-break: break-word; }
+.kot-note { text-align: center; margin-bottom: 1mm; }
+.kot-time { text-align: center; padding-bottom: 2mm; border-bottom: 1px dashed #000; }
+.kot-items { padding-top: 2mm; }
+.kot-item { display: grid; grid-template-columns: auto 1fr; column-gap: 2mm; padding: 1mm 0; font-size: 1.25em; break-inside: avoid; }
+.kot-qty { white-space: nowrap; }
+.kot-name { word-break: break-word; }
+.kot-item-note { grid-column: 2; font-size: 0.85em; }
+.kot-ticket[data-kind="cancelled"] .kot-name { text-decoration: line-through; }
+
+/* what the printer gets: only the ticket, on a roll as long as the ticket */
+@page kot58 { size: 58mm auto; margin: 0; }
+@page kot80 { size: 80mm auto; margin: 0; }
+.kot-print-area { display: none; }
+@media print {
+  .kot-print-area { display: block !important; position: fixed; top: 0; left: 0; width: 100%; background: #fff; }
+  .kot-print-area, .kot-print-area * { visibility: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .kot-print-area[data-paper="58"] { page: kot58; }
+  .kot-print-area[data-paper="80"] { page: kot80; }
+  .kot-print-area .kot-ticket { width: 100%; }
+}

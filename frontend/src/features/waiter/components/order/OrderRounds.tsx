@@ -7,10 +7,12 @@ interface Props {
   rounds: Rounds; sym: string; hasCart: boolean;
   onCancelItem: (orderId: string, itemId: number) => void;
   onCancelRound: (orderId: string) => void;
+  /** Given only when kitchen tickets are printed and there is no kitchen screen to say the round is ready. */
+  onServed?: (orderId: string) => void;
 }
 
 /** Past (delivered / direct-billed) rounds and the round currently in the kitchen. */
-export default function OrderRounds({ rounds, sym, hasCart, onCancelItem, onCancelRound }: Props) {
+export default function OrderRounds({ rounds, sym, hasCart, onCancelItem, onCancelRound, onServed }: Props) {
   const { direct, kitchen, active } = rounds;
   return (
     <>
@@ -27,7 +29,8 @@ export default function OrderRounds({ rounds, sym, hasCart, onCancelItem, onCanc
       ))}
       {active && active.items.length > 0 && (
         <RoundSection label={`${kitchen.length > 0 ? `Round ${kitchen.length + 1}` : 'Active Order'} — In Kitchen`} dot="bg-brand-500" labelClass="text-zinc-400"
-          sym={sym} total={sumLines(active.items)} divider={hasCart} onCancelRound={() => onCancelRound(active.id)}>
+          sym={sym} total={sumLines(active.items)} divider={hasCart} onCancelRound={() => onCancelRound(active.id)}
+          onServed={onServed && (() => onServed(active.id))}>
           <RoundItems items={active.items} sym={sym} onCancelItem={id => onCancelItem(active.id, id)} />
         </RoundSection>
       )}

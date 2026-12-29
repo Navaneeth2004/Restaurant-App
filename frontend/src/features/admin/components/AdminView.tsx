@@ -12,6 +12,7 @@ const Categories = lazy(() => import('../categories/components/CategoriesPanel')
 const Staff = lazy(() => import('../staff/components/StaffPanel'));
 const Devices = lazy(() => import('../devices/components/DevicesPanel'));
 const Kitchens = lazy(() => import('../kitchens/components/KitchensPanel'));
+const BillStyles = lazy(() => import('../billstyles/designer/components/BillStylesPanel'));
 
 const TABS = [
   { key: 'floor', label: 'Floor', feature: FEATURE.adminFloor, Component: Floor },
@@ -22,6 +23,7 @@ const TABS = [
   { key: 'kitchens', label: 'Kitchens', feature: FEATURE.adminKitchens, Component: Kitchens },
   { key: 'staff', label: 'Staff', feature: FEATURE.adminStaff, Component: Staff },
   { key: 'devices', label: 'Devices', feature: FEATURE.adminDevices, Component: Devices },
+  { key: 'billstyles', label: 'Bill Styles', feature: FEATURE.billStyles, Component: BillStyles },
 ];
 
 export default function AdminView() {

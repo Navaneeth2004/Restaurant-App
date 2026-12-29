@@ -6,7 +6,9 @@ module.exports = async (t) => {
   const { check } = t;
   const R = new t.Client(t.base);
   await t.rootLogin(R);
-  const A = (await makeRestaurant(t, R, '41')).A;
+  const shop = await makeRestaurant(t, R, '41');
+  const A = shop.A;
+  t.S.shopA = A; t.S.shopId = shop.id; t.S.shopPin = shop.pin; // the next suite reuses this signed-in restaurant (sign-in attempts are rate-limited per run)
   const menu = await A.get('/api/menu');
   const wings = menu.data.find(m => m.name === 'Crispy Wings');
   const line = { menu_item_id: wings.id, name: wings.name, price: wings.price, quantity: 1 };

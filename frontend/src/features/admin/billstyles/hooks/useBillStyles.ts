@@ -1,15 +1,10 @@
 import { useCallback } from 'react';
 import { getBillStyleChoice, listBillStyles, PARCEL_STANDARD, selectBillStyle, selectParcelBillStyle } from 'api/restaurant/billstyles.api';
-import { submitBugReport } from 'api/office/support.api';
 import { useAsync } from 'hooks/async/useAsync';
 import { useToastAction } from 'hooks/async/useToastAction';
-import { collectDiagnostics } from 'lib/support/diagnostics';
-import { useAuth } from 'state/auth/useAuth';
-import type { AvailableBillStyle } from 'types/core/bill-style';
 
-/** The styles this restaurant may see, picking one, and asking support to unlock a locked one (there is no payment yet: it is a ticket). */
+/** The restaurant's own styles and picking one for the bills (dine-in and parcel). */
 export function useBillStyles() {
-  const { user } = useAuth();
   const load = useCallback((s: AbortSignal) => listBillStyles(s), []);
   const { data, error, reload } = useAsync(load);
   const loadChoice = useCallback((s: AbortSignal) => getBillStyleChoice(s), []);
@@ -23,10 +18,5 @@ export function useBillStyles() {
   const useForParcels = (value: string): Promise<boolean> => run(async () => { await selectParcelBillStyle(value === '' ? null : value); choice.reload(); },
     { success: 'Parcel bill changed', failure: 'Could not change the parcel bill' });
 
-  const requestUnlock = (style: AvailableBillStyle): Promise<boolean> => run(() => submitBugReport({
-    title: `Bill style unlock: ${style.name}`, description: `Please unlock the "${style.name}" bill style for our restaurant.`, steps: [],
-    severity: 'low', category: 'subscription', diagnostics: collectDiagnostics(user, 'bill-styles'), screenshot: null,
-  }), { success: 'Request sent. Support will get back to you.', failure: 'Could not send the request' });
-
-  return { data, error, reload, busy, use, requestUnlock, parcelChoice: choice.data?.parcel ?? null, useForParcels, PARCEL_STANDARD };
+  return { data, error, reload, busy, use, parcelChoice: choice.data?.parcel ?? null, useForParcels, PARCEL_STANDARD };
 }

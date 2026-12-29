@@ -62,8 +62,15 @@ function billClosed(io, orderId, tableId) {
   tablesChanged(io);
 }
 
+/** A visit moved to another table (mode 'transfer') or joined the visit of an occupied one (mode 'merge'); `orders` are the moved rounds. */
+function tablesMoved(io, { mode, from, to, orders }) {
+  orders.forEach(order => io.emit('order_updated', { order, isNew: false }));
+  io.emit('tables_moved', { mode, from, to, orderIds: orders.map(o => o.id), createdAt: new Date().toISOString() });
+  tablesChanged(io);
+}
+
 const billRequested = (io, table) => io.emit('bill_requested', { tableId: table.id, tableLabel: table.label });
 
 module.exports = {
-  tablesChanged, featuresUpdated, notificationsUpdated, orderSubmitted, orderUpdated, orderDelivered, orderClosed, itemCancelled, roundCancelled, billClosed, billRequested,
+  tablesChanged, featuresUpdated, notificationsUpdated, orderSubmitted, orderUpdated, orderDelivered, orderClosed, itemCancelled, roundCancelled, billClosed, billRequested, tablesMoved,
 };

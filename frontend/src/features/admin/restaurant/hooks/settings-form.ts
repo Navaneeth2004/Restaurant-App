@@ -8,6 +8,9 @@ export interface FormShape {
   tax_percent: string; currency_symbol: string; kitchen_overdue_mins: string; brand_color: string;
   gstin: string; legal_name: string; state_name: string; sac_code: string; b2b_enabled: string;
   upi_id: string; upi_name: string; review_url: string; social_handles: string; offer_text: string; offer_days: string; fssai: string;
+  report_email_enabled: string; report_email_time: string; report_email_to: string;
+  kitchen_output: string; kot_paper_mm: string;
+  counts_auto_reset: string; counts_reset_time: string;
 }
 export type FormKey = keyof FormShape;
 
@@ -18,6 +21,9 @@ export const fromSettings = (s: Settings): FormShape => ({
   sac_code: s.sac_code || '9963', b2b_enabled: s.b2b_enabled || 'false',
   upi_id: s.upi_id ?? '', upi_name: s.upi_name ?? '', review_url: s.review_url ?? '', social_handles: s.social_handles ?? '',
   offer_text: s.offer_text ?? '', offer_days: s.offer_days ?? '', fssai: s.fssai ?? '',
+  report_email_enabled: s.report_email_enabled || 'false', report_email_time: s.report_email_time || '23:00', report_email_to: s.report_email_to ?? '',
+  kitchen_output: s.kitchen_output || 'screen', kot_paper_mm: s.kot_paper_mm || '58',
+  counts_auto_reset: s.counts_auto_reset || 'false', counts_reset_time: s.counts_reset_time || '06:00',
 });
 
 /**
@@ -48,6 +54,15 @@ function billDetailsProblem(f: FormShape): string | null {
   return null;
 }
 
+const countsProblem = (f: FormShape): string | null =>
+  (/^([01]\d|2[0-3]):[0-5]\d$/.test(f.counts_reset_time) ? null : 'Choose the time the day starts.');
+
+const reportProblem = (f: FormShape): string | null => {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(f.report_email_time)) return 'Choose the time of day for the daily report.';
+  if (f.report_email_to.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.report_email_to.trim())) return 'The report email address is not valid.';
+  return null;
+};
+
 /** null when the form may be saved, else the message to show. */
 export function validateSettings(f: FormShape): string | null {
   if (!inRange(f.tax_percent, LIMITS.taxMin, LIMITS.taxMax)) return `Tax % must be between ${LIMITS.taxMin} and ${LIMITS.taxMax}.`;
@@ -55,7 +70,7 @@ export function validateSettings(f: FormShape): string | null {
   if (!isHexColor(f.brand_color)) return 'Brand colour must look like #f97316.';
   if (f.gstin.trim() !== '' && f.gstin.trim().length !== LIMITS.gstin) return `GSTIN must be exactly ${LIMITS.gstin} characters (or leave it empty).`;
   if (f.currency_symbol.trim() === '') return 'Enter a currency symbol.';
-  return billDetailsProblem(f);
+  return billDetailsProblem(f) ?? reportProblem(f) ?? countsProblem(f);
 }
 
 /** Mirror of the server's logo rules (JPG, PNG, WEBP or GIF, at most 2 MB), so a bad file is refused before any upload. */
@@ -75,4 +90,7 @@ export const toPatch = (f: FormShape): SettingsPatch => ({
   sac_code: f.sac_code.trim(), b2b_enabled: f.b2b_enabled,
   upi_id: f.upi_id.trim(), upi_name: f.upi_name.trim(), review_url: f.review_url.trim(), social_handles: handleLines(f.social_handles).join('\n'),
   offer_text: f.offer_text.trim(), offer_days: f.offer_days.trim(), fssai: f.fssai.trim(),
+  report_email_enabled: f.report_email_enabled, report_email_time: f.report_email_time, report_email_to: f.report_email_to.trim(),
+  kitchen_output: f.kitchen_output, kot_paper_mm: f.kot_paper_mm,
+  counts_auto_reset: f.counts_auto_reset, counts_reset_time: f.counts_reset_time,
 });

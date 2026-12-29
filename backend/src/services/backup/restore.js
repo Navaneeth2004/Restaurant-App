@@ -12,8 +12,6 @@ const restaurants = require('../../repositories/central/restaurants.repo');
 const limits = require('../restaurants/limits');
 const files = require('../files/paths');
 const { MAX_ITEM_IMAGE } = require('../files/images');
-const ctx = require('../../db/context');
-const selection = require('../billstyles/selection');
 const { tidyRestoredData } = require('./tidy');
 
 const MAX_ENTRIES = 3000;
@@ -50,16 +48,11 @@ function restorePhotos(rid, entries) {
 function assertWithinPlan(rid, stats) {
   const r = restaurants.byId(rid);
   if (!limits.check(r, 'max_staff', Math.max(0, stats.staffActive - 1)).ok) fail(403, 'This backup has more staff accounts than your plan allows.', { code: 'plan_limit' });
+  if (!limits.check(r, 'max_ingredients', Math.max(0, stats.ingredients - 1)).ok) fail(403, 'This backup has more ingredients than your plan allows.', { code: 'plan_limit' });
   if (!limits.check(r, 'max_tables', Math.max(0, stats.tables - 1)).ok) fail(403, 'This backup has more tables than your plan allows.', { code: 'plan_limit' });
 }
 
-/** Things the restore could not bring back because they live outside the restaurant's own database. */
-function restoreWarnings(rid) {
-  const slug = ctx.run({ restaurantId: rid }, () => selection.missingChoice());
-  return slug ? [`The bill style "${slug}" from this backup does not exist on this server, so bills use the standard look until you pick another style.`] : [];
-}
-
-/** @returns { imagesRestored, warnings } */
+/** @returns { imagesRestored } */
 function restoreFromZip(rid, buffer) {
   const { entries, dbEntry } = readZip(buffer);
   const stage = path.join(os.tmpdir(), `pos_restore_${rid}_${Date.now()}.db`);
@@ -77,7 +70,7 @@ function restoreFromZip(rid, buffer) {
 
     tenants.get(rid);                  // reopen
     tidyRestoredData(rid);
-    return { imagesRestored: restorePhotos(rid, entries), warnings: restoreWarnings(rid) };
+    return { imagesRestored: restorePhotos(rid, entries) };
   } finally {
     try { fs.unlinkSync(stage); } catch (_) { /* already gone */ }
   }

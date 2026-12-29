@@ -7,6 +7,9 @@ import { API_ORIGIN } from 'config/env';
 import { useObjectUrl } from 'hooks/browser/useObjectUrl';
 import type { Category, MenuItem } from 'types/restaurant/catalog';
 import type { Kitchen } from 'types/restaurant/kitchens';
+import { FEATURE } from 'state/features/feature-keys';
+import { useFeatures } from 'state/features/useFeatures';
+import CountFields from './CountFields';
 import { buildMenuFormData, MenuFormValues, validateMenuForm } from '../hooks/menu-form';
 
 const NO_KITCHENS: ReadonlyArray<Kitchen> = [];
@@ -17,7 +20,9 @@ export default function MenuItemModal({ item, categories, kitchens = NO_KITCHENS
   const [v, setV] = useState<MenuFormValues>(() => ({
     name: item?.name ?? '', description: item?.description ?? '', price: item ? String(item.price) : '',
     categoryId: String(item?.category_id ?? categories[0]?.id ?? ''), available: item ? Boolean(item.available) : true, kitchenId: item?.kitchen_id ? String(item.kitchen_id) : '', image: null,
+    stockCount: item?.stock_count == null ? '' : String(Math.max(0, item.stock_count)), stockStart: item?.stock_start == null ? '' : String(item.stock_start),
   }));
+  const counts = useFeatures().isOn(FEATURE.inventoryCounts);
   const [problem, setProblem] = useState<string | null>(null);
   const picked = useObjectUrl(v.image);
   const preview = picked ?? (item?.image_path ? `${API_ORIGIN}${item.image_path}` : null);
@@ -45,6 +50,7 @@ export default function MenuItemModal({ item, categories, kitchens = NO_KITCHENS
                   {kitchens.map(k => <option key={k.id} value={k.id}>{k.name}</option>)}
                 </select></div>
             )}
+            {counts && <CountFields count={v.stockCount} start={v.stockStart} onCount={x => set('stockCount', x)} onStart={x => set('stockStart', x)} />}
             <div className="flex items-center gap-2.5"><Toggle enabled={v.available} label="Available to order" onChange={() => set('available', !v.available)} /><span className="text-sm text-zinc-300">Available to order</span></div>
           </div>
           <div>

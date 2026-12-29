@@ -1,8 +1,10 @@
 'use strict';
-/** Suite: what the exports carry: bill styles in the root export, owners matched by email, menu kitchens, restore warning */
+/** Suite: what the exports carry: the root export leaves bill styles to the restaurants, owners matched by email, menu kitchens */
 const AdmZip = require('adm-zip');
-const sharp = require('sharp');
-const central = require('../../src/db/central');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const Database = require('better-sqlite3');
 const { makeRestaurant } = require('../helpers');
 
 module.exports = async (t) => {
@@ -23,45 +25,27 @@ module.exports = async (t) => {
   };
   const exportZip = async (opts = {}) => new AdmZip((await R.post('/api/root/export', { password: ROOT.password, ...opts })).data);
 
-  // a design with a picture, a rule, and a restaurant that picked it
-  const png = await sharp({ create: { width: 300, height: 80, channels: 3, background: { r: 20, g: 120, b: 200 } } }).png().toBuffer();
-  const fd = new FormData();
-  fd.append('image', new Blob([png], { type: 'image/png' }), 'b.png');
-  const asset = (await R.call('POST', '/api/root/bill-assets', fd)).data.id;
-  const core = [{ type: 'restaurant', align: 'left' }, { type: 'items' }, { type: 'totals' }];
-  r = await R.post('/api/root/bill-styles', { name: 'Exported look', price: 0, spec: { v: 2, paper: '80mm', page: { font: 'serif', size: 13, accent: '#0EA5E9' }, blocks: [{ type: 'image', asset, width: 80, align: 'center' }, ...core] } });
-  check('a style with a picture exists', r.status === 201, r);
-  r = await R.put('/api/root/bill-styles/exported-look/rules', { rules: [{ target: `rest:${Y.id}`, mode: 'hidden' }] });
-  check('and a rule', r.status === 200, r);
-  r = await A.put('/api/bill-styles/selected', { slug: 'exported-look' });
-  check('the restaurant picks it', r.status === 200, r);
-
+  // bill styles belong to the restaurant: a style is in its own database, not in the root export's lists
+  r = await A.post('/api/bill-styles', { name: 'Exported look', spec: { v: 2, paper: '80mm', page: { font: 'serif' }, blocks: [{ type: 'items' }, { type: 'totals' }] } });
+  check('a restaurant has a style of its own', r.status === 201, r);
   const zip = await exportZip({ tenants: true });
   const names = zip.getEntries().map(e => e.entryName);
-  const styles = JSON.parse(zip.readAsText('bill-styles.json'));
-  check('the root export holds the designs, rules and pictures',
-    styles.some(s => s.slug === 'exported-look') && JSON.parse(zip.readAsText('bill-style-rules.json')).some(x => x.target === `rest:${Y.id}`)
-    && JSON.parse(zip.readAsText('bill-assets.json')).some(a => a.id === asset) && names.includes(`bill-assets/${asset}.webp`), names);
-  check('the manifest counts the styles', JSON.parse(zip.readAsText('manifest.json')).counts.bill_styles === styles.length);
+  check('the root export has no bill style lists any more', !names.some(n => n.startsWith('bill-')) && JSON.parse(zip.readAsText('manifest.json')).counts.bill_styles === undefined, names);
+
+  const dbFile = path.join(os.tmpdir(), `pos_test_${X.id}.db`);
+  fs.writeFileSync(dbFile, zip.getEntry(`tenants/${X.id}.db`).getData());
+  const copy = new Database(dbFile, { readonly: true });
+  const inCopy = copy.prepare('SELECT slug FROM bill_styles').all().map(x => x.slug);
+  copy.close();
+  fs.unlinkSync(dbFile);
+  check('but the restaurant\'s own database in the export carries it', inCopy.join() === 'exported-look', inCopy);
 
   const buffer = zip.toBuffer();
   const preview = (b) => { const f = new FormData(); f.append('file', new Blob([b]), 'x.zip'); f.append('password', ROOT.password); return R.call('POST', '/api/root/import/preview', f); };
   r = await preview(buffer);
-  check('the preview keeps what already exists', r.status === 200 && r.data.bill_styles.add === 0 && r.data.bill_styles.skip >= 1 && r.data.bill_assets.skip >= 1 && r.data.bill_style_rules.skip >= 1, r.data);
+  check('the preview counts no bill styles', r.status === 200 && r.data.bill_styles === undefined && r.data.bill_assets === undefined, r.data);
   r = await importFile(buffer);
-  check('importing onto the same server changes no style', r.status === 200 && r.data.bill_styles.added === 0 && r.data.bill_assets.added === 0 && r.data.bill_style_rules.added === 0 && r.data.errors.length === 0, r.data);
-
-  // the "new server" case: the design, its rule and its picture are gone
-  await R.del('/api/root/bill-styles/exported-look');
-  central.prepare('DELETE FROM bill_assets WHERE id = ?').run(asset);
-  r = await preview(buffer);
-  check('the preview says they would come back', r.status === 200 && r.data.bill_styles.add >= 1 && r.data.bill_assets.add === 1 && r.data.bill_style_rules.add >= 1, r.data);
-  r = await importFile(buffer);
-  check('import brings the design, rule and picture back', r.status === 200 && r.data.bill_styles.added >= 1 && r.data.bill_assets.added === 1 && r.data.bill_style_rules.added >= 1, r.data);
-  r = await A.get('/api/bill-styles/current');
-  check('the restaurant\'s bills use its style again', r.status === 200 && r.data && r.data.slug === 'exported-look', r.data);
-  const back = central.prepare('SELECT data FROM bill_assets WHERE id = ?').get(asset);
-  check('and the picture is stored again, as the same WebP', !!back && (await sharp(back.data).metadata()).format === 'webp');
+  check('importing it reports no bill styles and no errors', r.status === 200 && r.data.bill_styles === undefined && r.data.errors.length === 0, r.data);
 
   // an owner who exists under another id is matched by email
   const owner = JSON.parse(zip.readAsText('owners.json')).find(o => o.email === X.email);
@@ -102,18 +86,4 @@ module.exports = async (t) => {
   check('a kitchen with the same name is reused, not created twice', r.status === 200 && r.data.items_added === 1 && r.data.kitchens_added === 0, r);
   r = await Y.A.post('/api/export/menu/import', { categories: menuJson.categories, items: [{ ...gelato, name: 'Old file' , kitchen_name: undefined }] });
   check('an older file without kitchens still imports', r.status === 200 && r.data.items_added === 1, r);
-
-  // restore: the backup remembers a style this server no longer has
-  r = await A.get('/api/backup/download');
-  const backup = r.data;
-  await R.del('/api/root/bill-styles/exported-look');
-  const up = new FormData();
-  up.append('backup', new Blob([backup], { type: 'application/zip' }), 'b.zip');
-  r = await A.call('POST', '/api/backup/restore', up);
-  check('restore warns about the missing bill style', r.status === 200 && Array.isArray(r.data.warnings) && r.data.warnings.length === 1 && /exported-look/.test(r.data.warnings[0]), r.data);
-  r = await Y.A.get('/api/backup/download');
-  const fine = new FormData();
-  fine.append('backup', new Blob([r.data], { type: 'application/zip' }), 'b.zip');
-  r = await Y.A.call('POST', '/api/backup/restore', fine);
-  check('and says nothing when nothing is missing', r.status === 200 && r.data.warnings.length === 0, r.data);
 };

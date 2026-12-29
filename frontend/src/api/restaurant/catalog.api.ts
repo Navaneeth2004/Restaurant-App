@@ -11,4 +11,5 @@ export const listMenu = (signal?: AbortSignal) => request<MenuItem[]>('/menu', {
 export const createMenuItem = (form: FormData) => request<MenuItem>('/menu', { method: 'POST', form });
 export const updateMenuItem = (id: number, form: FormData) => request<MenuItem>(`/menu/${id}`, { method: 'PUT', form });
 export const deleteMenuItem = (id: number) => request<void>(`/menu/${id}`, { method: 'DELETE' });
+export const startOfDay = () => request<{ reset: number }>('/menu/start-of-day', { method: 'POST' });
 export const reorderMenu = (items: ReorderEntry[]) => request<void>('/menu/reorder', { method: 'PATCH', json: { items } });

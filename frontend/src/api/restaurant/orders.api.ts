@@ -27,6 +27,11 @@ export const closeOrder = (id: string, p: PaymentInput) => request<void>(`/order
 export const updatePayment = (id: string, p: PaymentEditInput, pin: string) =>
   request<void>(`/orders/${oid(id)}/payment`, { method: 'PATCH', json: { ...p, pin } });
 
+/** Moves a running visit to an empty table, or merges it into an occupied one. Only open rounds move. */
+export const moveTable = (fromTableId: string, toTableId: string) =>
+  request<{ mode: 'transfer' | 'merge'; from: { id: string; label: string }; to: { id: string; label: string } }>(
+    '/orders/move-table', { method: 'POST', json: { from_table_id: fromTableId, to_table_id: toTableId } });
+
 export const deleteRecords = (orderIds: string[], pin: string) =>
   request<{ deleted_ids?: string[] }>('/orders/delete-records', { method: 'POST', json: { order_ids: orderIds, pin } });
 export const listDeletedRecords = (signal?: AbortSignal) => request<DeletedRecord[]>('/orders/log/deleted', { signal });

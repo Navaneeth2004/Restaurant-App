@@ -34,7 +34,7 @@ export function useRestore() {
     const chosen = file;
     setFile(null);
     let message = 'Restored. Everyone must log in again.';
-    const ok = await run(async () => { const r = await restoreBackup(chosen); if (r.message) message = [r.message, ...(r.warnings ?? [])].join(' '); }, { failure: 'Restore failed' });
+    const ok = await run(async () => { const r = await restoreBackup(chosen); if (r.message) message = r.message; }, { failure: 'Restore failed' });
     if (ok) { toast(message, 'success'); await logout(); }
   };
   return { file, choose, cancel: () => setFile(null), restore, busy };

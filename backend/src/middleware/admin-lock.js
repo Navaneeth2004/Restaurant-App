@@ -32,7 +32,13 @@ function guard(req, res, next) {
   if (!lockConfig().enabled) return next();
   const { device } = ctx.get();
   const g = grants.get(sha256((req.cookies && req.cookies[ADMIN_COOKIE]) || ''));
-  if (g && g.exp > Date.now() && device && g.deviceId === device.id) return next();
+  if (g && g.exp > Date.now() && device && g.deviceId === device.id) {
+    // Working in a locked area keeps the grant alive, the same way the screen's own idle timer counts from the last use.
+    const ttl = lockConfig().timeoutMins * 60000;
+    g.exp = Date.now() + ttl;
+    res.cookie(ADMIN_COOKIE, req.cookies[ADMIN_COOKIE], { ...cookieOptions(1), maxAge: ttl, sameSite: 'strict' });
+    return next();
+  }
   return fail(403, 'Enter the admin PIN to continue.', { code: 'admin_pin_required' });
 }
 

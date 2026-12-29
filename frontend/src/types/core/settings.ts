@@ -22,5 +22,17 @@ export interface Settings {
   offer_text?: string;
   offer_days?: string;
   fssai?: string;
+  /** Daily closing report by email: on/off, local time of day (HH:MM), optional address (empty = the owner's). */
+  /** Portion counts start the day by themselves: on/off and the local time (HH:MM). */
+  counts_auto_reset?: string;
+  counts_reset_time?: string;
+  report_email_enabled?: string;
+  report_email_time?: string;
+  report_email_to?: string;
+  /** Minutes ahead of UTC; the server files every local day by it. */
+  tz_offset_min?: string;
+  /** Kitchen output: 'screen', 'kot' (printed tickets) or 'both'; the paper roll in mm. */
+  kitchen_output?: string;
+  kot_paper_mm?: string;
 }
 export type SettingsPatch = Partial<Omit<Settings, 'admin_lock_config'>>;

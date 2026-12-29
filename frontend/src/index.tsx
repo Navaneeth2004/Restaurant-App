@@ -7,6 +7,7 @@ import 'styles/fonts/bill-fonts.css';
 import 'styles/bill.css';
 import 'styles/thermal.css';
 import 'styles/print.css';
+import 'styles/kot.css';
 import 'styles/floor.css';
 import App from 'app/App';
 import { startErrorCapture } from 'lib/support/error-capture';

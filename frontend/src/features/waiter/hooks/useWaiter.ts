@@ -9,6 +9,7 @@ import { ordersSubtotal, splitRounds } from './rounds';
 import { useCarts } from './useCarts';
 import { useMenu } from './live/useMenu';
 import { useOrderActions } from './useOrderActions';
+import { useMoveTable } from './live/useMoveTable';
 import { useRemoveParcel } from './live/useParcelSlots';
 import { useTableOrders } from 'hooks/async/useTableOrders';
 import { useTables } from './live/useTables';
@@ -24,6 +25,7 @@ export function useWaiter() {
   const [tab, setTab] = useState<MobileTab>('tables');
   const [parcelOpen, setParcelOpen] = useState(false);
   const [qrTable, setQrTable] = useState<Table | null>(null);
+  const [moveOpen, setMoveOpen] = useState(false);
   const [billOrders, setBillOrders] = useState<Order[] | null>(null);
 
   const tablesState = useTables();
@@ -50,6 +52,8 @@ export function useWaiter() {
     selectedId, tables: tablesState.tables, reloadTables, reloadOrders, reloadAll,
     onSelectedClosed: useCallback((id: string) => { clearTable(id); setSelectedId(null); }, [clearTable]),
   });
+
+  const moving = useMoveTable(useCallback((to: Table) => { setSelectedId(to.id); setMoveOpen(false); refresh(); }, [refresh]));
 
   const select = useCallback((t: Table) => { setSelectedId(t.id); setTab('menu'); }, []);
   const activeCategory = categoryId ?? menu.categories[0]?.id ?? null;
@@ -80,7 +84,7 @@ export function useWaiter() {
   return {
     nowMs, tables: tablesState, menu, table, orders: ordersState, rounds, carts, actions, confirm,
     tab, setTab, select, categoryId: activeCategory, setCategoryId,
-    parcelOpen, setParcelOpen, qrTable, setQrTable, askRemoveParcel,
+    moveOpen, setMoveOpen, moving, parcelOpen, setParcelOpen, qrTable, setQrTable, askRemoveParcel,
     billOrders, setBillOrders, openBill, onBillClosed,
     cartTotal, grandTotal: sumLines([{ price: ordersSubtotal(ordersState.orders), quantity: 1 }, { price: cartTotal, quantity: 1 }]),
     refresh,

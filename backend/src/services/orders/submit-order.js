@@ -12,13 +12,16 @@ const tables = require('../../repositories/catalog/tables.repo');
 const { isParcelId } = require('../../lib/ids');
 const { normalizeItems } = require('./order-input');
 const { requireTable, sessionIdForNewOrder } = require('./session');
+const kot = require('../print/kot');
+const counts = require('../inventory/counts');
 
 /** @param source 'staff' (client prices trusted) | 'kiosk' (prices read from the menu) */
 function submitOrder({ tableId, items, source = 'staff' }) {
   const table = requireTable(tableId);
   const lines = normalizeItems(items, { authoritative: source === 'kiosk' });
 
-  return tx(() => {
+  counts.assertEnough(lines);
+  const result = tx(() => {
     const active = orders.activeForTable(table.id);
     if (active) {
       for (const line of lines) {
@@ -40,6 +43,9 @@ function submitOrder({ tableId, items, source = 'staff' }) {
     orders.recalcTotal(id);
     return { order: orders.withItems(id), isNew: true, additions: lines };
   });
+  counts.afterSubmit(result);
+  kot.afterSubmit(result);
+  return result;
 }
 
 module.exports = { submitOrder };

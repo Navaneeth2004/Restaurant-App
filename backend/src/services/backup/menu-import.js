@@ -61,6 +61,10 @@ function kitchenFor(name, results) {
   } catch (_) { return null; }
 }
 
+/** A whole number 0..100000, otherwise null (a bad or missing count simply means not counted). */
+const wholeOrNull = (v) => (Number.isInteger(v) && v >= 0 && v <= 100000 ? v : null);
+const countsOn = () => require('../inventory/counts').enabled();
+
 function insertAll({ categories: cats, items, imageMap }, results) {
   const byName = {};
   categories.list().forEach(c => { byName[c.name.toLowerCase()] = c.id; });
@@ -76,11 +80,14 @@ function insertAll({ categories: cats, items, imageMap }, results) {
     const price = Number(item && item.price);
     const catId = byName[clip(item && item.category_name, 60).toLowerCase()];
     if (!name || !Number.isFinite(price) || price < 0 || price > MAX_PRICE || !catId || menu.existsByName(name, catId)) { results.items_skipped++; continue; }
-    menu.insert({
+    const stockCount = wholeOrNull(item.stock_count);
+    const id = menu.insert({
       name, description: clip(item.description, 500), price: round2(price), categoryId: catId, available: item.available ? 1 : 0,
       imagePath: item.image_path ? (imageMap[path.basename(String(item.image_path))] || null) : null,
       sortOrder: menu.maxSort(catId) + 1, kitchenId: kitchenFor(item.kitchen_name, results),
     });
+    const stockStart = wholeOrNull(item.stock_start);
+    if (countsOn() && (stockCount !== null || stockStart !== null)) menu.setCounts(id, stockCount, stockStart);
     results.items_added++;
   }
 }

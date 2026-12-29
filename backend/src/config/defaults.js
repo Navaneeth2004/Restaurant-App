@@ -25,10 +25,21 @@ const DEFAULT_SETTINGS = {
   offer_text: '',
   offer_days: '',
   fssai: '',
+  // daily closing report by email (local time of day, HH:MM; an empty address means the owner's own email)
+  report_email_enabled: 'false',
+  report_email_time: '23:00',
+  report_email_to: '',
+  // portion counts: start the day automatically (HH:MM local) - off until the owner switches it on
+  counts_auto_reset: 'false',
+  counts_reset_time: '06:00',
+  // kitchen output: 'screen' (kitchen display), 'kot' (printed tickets) or 'both'; paper roll 58 or 80 mm; which kinds of ticket are switched off when there is no kitchen list (comma list; with several kitchens each kitchen has its own)
+  kitchen_output: 'screen',
+  kot_paper_mm: '58',
+  kot_off: '',
 };
 
 /** Never sent to the browser and never writable through the settings API (invoice_seq = the never-reused invoice counter). */
-const SECRET_SETTING_KEYS = new Set(['invoice_seq', 'bill_style', 'bill_style_parcel']);
+const SECRET_SETTING_KEYS = new Set(['invoice_seq', 'bill_style', 'bill_style_parcel', 'report_last_sent', 'kot_off', 'counts_last_reset']);
 
 const DEFAULT_CATEGORIES = ['Starters', 'Mains', 'Sides', 'Drinks', 'Desserts'];
 

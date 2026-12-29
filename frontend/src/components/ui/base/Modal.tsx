@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Icon from './Icon';
 
 interface Props {
@@ -29,7 +30,7 @@ export default function Modal({ title, children, onClose, closeOnBackdrop = fals
     const previous = document.activeElement as HTMLElement | null;
     const node = box.current;
     const items = (): HTMLElement[] => (node ? Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)) : []);
-    if (node && !node.contains(document.activeElement)) (items()[0] ?? node).focus();
+    if (node && !node.contains(document.activeElement)) (items()[0] ?? node).focus({ preventScroll: true });
 
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape' && closeRef.current) { e.stopPropagation(); closeRef.current(); return; }
@@ -42,13 +43,15 @@ export default function Modal({ title, children, onClose, closeOnBackdrop = fals
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('keydown', onKey); previous?.focus?.(); };
+    return () => { document.removeEventListener('keydown', onKey); previous?.focus?.({ preventScroll: true }); };
   }, []);
 
   // dvh, not vh: on tablets and phones vh includes the browser bar, which pushes the dialog's bottom off screen.
   const scroll = padded ? 'max-h-[calc(100dvh-2rem)] overflow-y-auto' : '';
   const shape = sheet ? 'h-[100dvh] sm:h-auto sm:max-h-[90dvh] overflow-y-auto sm:rounded-xl sm:border' : `${scroll} rounded-xl border`;
-  return (
+  // Drawn under <body>, never inside the screen that opened it: inside a `space-y-*` / `divide-*` list the invisible wrapper would
+  // push its siblings down by the gap, so the whole screen shifted while a dialog was open.
+  return createPortal(
     <div
       className={`fixed inset-0 bg-black/70 flex items-center justify-center ${sheet ? 'p-0 sm:p-4' : 'p-4'}`}
       style={{ zIndex: z }}
@@ -72,6 +75,7 @@ export default function Modal({ title, children, onClose, closeOnBackdrop = fals
         )}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -7,6 +7,8 @@ export interface Cancellation {
   id: string; orderId: string; tableId: string; type: 'item' | 'round';
   items: OrderItem[]; createdAt: string;
 }
+/** A visit moved to another table: the kitchen keeps cooking, only the table on the ticket changed. */
+export interface TableMove { id: string; mode: 'transfer' | 'merge'; from: string; to: string; orderIds: string[]; createdAt: string }
 export interface KitchenState { orders: Order[]; additions: Addition[]; cancellations: Cancellation[] }
 
 export const initialKitchen: KitchenState = { orders: [], additions: [], cancellations: [] };

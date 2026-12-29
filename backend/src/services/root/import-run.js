@@ -10,7 +10,6 @@ const catalog = require('../features/catalog');
 const { tidyRestoredData } = require('../backup/tidy');
 const { openExport, rowsOf } = require('./import-zip');
 const tenant = require('./import-tenant');
-const { importBillStyles } = require('./import-billstyles');
 
 const counter = () => ({ added: 0, skipped: 0 });
 
@@ -56,17 +55,16 @@ function importTickets(zip, count) {
   }
 }
 
-/** @returns { subscriptions, switches, bill_styles, bill_style_rules, bill_assets, owners, restaurants, tickets, audit, new_admin_pins, errors } */
+/** @returns { subscriptions, switches, owners, restaurants, tickets, audit, new_admin_pins, errors } */
 async function runImport(buffer, passphrase) {
   const { zip } = await openExport(buffer, passphrase);
 
   const result = {
-    subscriptions: counter(), switches: counter(), bill_styles: counter(), bill_style_rules: counter(), bill_assets: counter(),
+    subscriptions: counter(), switches: counter(),
     owners: counter(), restaurants: { ...counter(), data_restored: 0 }, tickets: counter(), audit: counter(), new_admin_pins: [], errors: [],
   };
   copyRows('subscriptions', rowsOf(zip, 'subscriptions.json'), result.subscriptions);
   copyRows('feature_switches', rowsOf(zip, 'switches.json'), result.switches);
-  importBillStyles(zip, result);
   const idMap = importOwners(rowsOf(zip, 'owners.json'), result.owners);
 
   for (const row of rowsOf(zip, 'restaurants.json')) {

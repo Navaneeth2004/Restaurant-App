@@ -7,9 +7,6 @@ export default function ImportSummary({ result: r }: { result: ImportResult }) {
   const rows = [
     { label: 'Subscriptions', add: r.subscriptions.added, skip: r.subscriptions.skipped },
     { label: 'Screen switches', add: r.switches.added, skip: r.switches.skipped },
-    { label: 'Bill styles', add: r.bill_styles.added, skip: r.bill_styles.skipped },
-    { label: 'Bill style rules', add: r.bill_style_rules.added, skip: r.bill_style_rules.skipped },
-    { label: 'Bill style pictures', add: r.bill_assets.added, skip: r.bill_assets.skipped },
     { label: 'Owners', add: r.owners.added, skip: r.owners.skipped },
     { label: 'Restaurants', add: r.restaurants.added, skip: r.restaurants.skipped },
     { label: 'Tickets', add: r.tickets.added, skip: r.tickets.skipped },

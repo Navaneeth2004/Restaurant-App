@@ -11,6 +11,7 @@ import type { MenuItem } from 'types/restaurant/catalog';
 import { useAdminMenu } from '../hooks/useAdminMenu';
 import MenuItemCard from './MenuItemCard';
 import MenuItemModal from './MenuItemModal';
+import StartOfDay from './StartOfDay';
 
 const idOf = (i: MenuItem): number => i.id;
 type Dialog = { item?: MenuItem } | null;
@@ -27,6 +28,10 @@ export default function MenuPanel() {
     title: 'Delete Menu Item', message: `Delete "${item.name}"? This cannot be undone.`, confirmLabel: 'Delete', danger: true,
     action: async () => { await m.remove(item.id); },
   });
+  const askStart = (): void => confirm.ask({
+    title: 'Start of day', message: 'Set every counted item back to its start amount and put it on sale? Counts left from yesterday are replaced.', confirmLabel: 'Start the day',
+    action: async () => { await m.startDay(); },
+  });
   const pill = (active: boolean): string => `flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${active ? 'bg-brand-500 text-white border-brand-600' : 'border-surface-border text-zinc-400 hover:text-white hover:border-zinc-600'}`;
 
   return (
@@ -40,7 +45,8 @@ export default function MenuPanel() {
             <h3 className="font-bold text-white text-base">Menu Items</h3>
             <span className="text-xs font-semibold text-zinc-500 bg-zinc-800 border border-zinc-700 px-2 py-0.5 rounded-full">{m.items.length}</span>
           </div>
-          <button type="button" className="btn btn-brand btn-sm" onClick={() => setDialog({})} disabled={m.categories.length === 0} title={m.categories.length === 0 ? 'Add a category first' : undefined}>+ Add Item</button>
+          <div className="flex items-center gap-2"><StartOfDay items={m.items} busy={m.busy} onStart={askStart} />
+          <button type="button" className="btn btn-brand btn-sm" onClick={() => setDialog({})} disabled={m.categories.length === 0} title={m.categories.length === 0 ? 'Add a category first' : undefined}>+ Add Item</button></div>
         </div>
         <p className="text-zinc-600 text-[10px] mb-2">{coarse ? 'Long-press and drag to reorder' : 'Drag to reorder'}</p>
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">

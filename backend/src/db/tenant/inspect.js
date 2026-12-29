@@ -51,6 +51,7 @@ function validateBackup(file) {
     return {
       error: null,
       staffActive: db.prepare('SELECT COUNT(*) AS c FROM staff WHERE active = 1').get().c,
+      ingredients: db.prepare('SELECT COUNT(*) AS c FROM ingredients WHERE active = 1').get().c,
       tables: db.prepare('SELECT COUNT(*) AS c FROM tables WHERE (is_archived IS NULL OR is_archived = 0) AND (is_parcel IS NULL OR is_parcel = 0)').get().c,
     };
   } catch (_) {

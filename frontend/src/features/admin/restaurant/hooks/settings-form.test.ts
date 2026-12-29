@@ -52,3 +52,9 @@ test('the patch tidies the social handles and trims the details', () => {
   expect(p.social_handles).toBe('@cafe\n@cafe_wa');
   expect(p.upi_id).toBe('cafe@okhdfc');
 });
+test('the daily report time and address are checked, and a new restaurant starts with it off', () => {
+  expect(ok).toMatchObject({ report_email_enabled: 'false', report_email_time: '23:00', report_email_to: '' });
+  expect(validateSettings({ ...ok, report_email_time: '' })).toMatch(/time of day/);
+  expect(validateSettings({ ...ok, report_email_to: 'nope' })).toMatch(/email/);
+  expect(validateSettings({ ...ok, report_email_to: 'me@example.com' })).toBeNull();
+});

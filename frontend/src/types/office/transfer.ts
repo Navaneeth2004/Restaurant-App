@@ -4,7 +4,6 @@ export interface ExportOptions { password: string; passphrase: string; tenants: 
 export interface Counted { added: number; skipped: number }
 export interface ImportResult {
   subscriptions: Counted; switches: Counted; owners: Counted;
-  bill_styles: Counted; bill_style_rules: Counted; bill_assets: Counted;
   restaurants: Counted & { data_restored: number };
   tickets: Counted; audit: Counted;
   /** Restaurants imported without their data get a fresh database: these PINs are shown once. */
@@ -19,7 +18,6 @@ export interface ImportPreview {
   created_at: string | null;
   includes: { tenants: boolean; tickets: boolean; audit: boolean };
   subscriptions: PreviewCount; switches: PreviewCount; owners: PreviewCount;
-  bill_styles: PreviewCount; bill_style_rules: PreviewCount; bill_assets: PreviewCount;
   restaurants: PreviewCount; tickets: PreviewCount; audit: PreviewCount;
   restaurant_list: { id: string; name: string; status: PreviewStatus; with_data: boolean }[];
 }

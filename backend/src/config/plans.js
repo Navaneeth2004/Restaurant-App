@@ -9,6 +9,7 @@ const LIMIT_KEYS = {
   max_staff:   { label: 'Max staff accounts' },
   max_tables:  { label: 'Max tables' },
   max_kitchens: { label: 'Max kitchens' },
+  max_ingredients: { label: 'Max ingredients' },
 };
 
 module.exports = { LIMIT_KEYS };

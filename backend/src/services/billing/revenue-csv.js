@@ -72,4 +72,4 @@ function toCsv(report) {
   return `\uFEFF${lines.join('\r\n')}`;
 }
 
-module.exports = { toCsv };
+module.exports = { toCsv, row, quote };

@@ -3,18 +3,18 @@
 const sharp = require('sharp');
 const { fail } = require('../../lib/http');
 const { randomHex } = require('../../lib/crypto');
-const repo = require('../../repositories/central/bill-assets.repo');
-const styles = require('../../repositories/central/bill-styles.repo');
+const repo = require('../../repositories/catalog/bill-assets.repo');
+const styles = require('../../repositories/catalog/bill-styles.repo');
 const { ASSET_RE } = require('./spec');
 
 const MAX_SIDE = 1200;
-const MAX_ASSETS = 300;
+const MAX_ASSETS = 40;
 const MAX_INPUT_PIXELS = 6000 * 6000;
 const GRACE_MS = 3600000;
 
 /** Shrinks to WebP and stores it. @returns { id } */
 async function store(buffer) {
-  if (repo.count() >= MAX_ASSETS) fail(403, 'There are too many pictures. Delete unused designs first.');
+  if (repo.count() >= MAX_ASSETS) fail(403, 'There are too many pictures. Delete designs you do not use first.');
   let data;
   try {
     data = await sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS }).rotate()
@@ -32,4 +32,6 @@ function purgeUnused() {
   repo.deleteUnused([...used], new Date(Date.now() - GRACE_MS).toISOString());
 }
 
-module.exports = { store, purgeUnused };
+const removeAll = () => repo.deleteAll();
+
+module.exports = { store, purgeUnused, removeAll };
