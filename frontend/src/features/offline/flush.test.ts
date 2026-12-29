@@ -1,0 +1,101 @@
+import { ApiError } from 'api/errors';
+import { deliverOrder, submitOrder } from 'api/restaurant/orders.api';
+import { enqueue, listQueue, removeItem, type QueueItem } from 'lib/offline/queue';
+import { flushQueue, verdictOf } from './flush';
+
+jest.mock('api/restaurant/orders.api');
+const submit = jest.mocked(submitOrder);
+const deliver = jest.mocked(deliverOrder);
+
+const order = (id: string, createdAt: number, over: Partial<QueueItem> = {}): QueueItem => ({
+  kind: 'order', id, tableId: 'T1', tableLabel: 'Table 1', createdAt, status: 'pending', attempts: 0, sessionId: 'S1', force: false,
+  items: [{ menu_item_id: 1, name: 'Tea', price: 10, quantity: 1, note: '' }], ...over,
+} as QueueItem);
+const serve = (id: string, createdAt: number): QueueItem => ({ kind: 'serve', id, orderId: 'o9', tableLabel: 'Table 1', createdAt, status: 'pending', attempts: 0 });
+
+beforeEach(() => { submit.mockReset(); deliver.mockReset(); });
+afterEach(async () => { for (const i of await listQueue()) await removeItem(i.id); });
+
+test('everything is sent oldest first and removed once sent', async () => {
+  const seen: string[] = [];
+  submit.mockImplementation(async (_t, _i, id) => { seen.push(String(id)); return {} as never; });
+  deliver.mockImplementation(async () => { seen.push('serve'); return {} as never; });
+  await enqueue(order('b', 20)); await enqueue(serve('c', 30)); await enqueue(order('a', 10));
+  expect(await flushQueue()).toBe(3);
+  expect(seen).toEqual(['a', 'b', 'serve']);
+  expect(await listQueue()).toHaveLength(0);
+});
+
+test('each order goes out with its own id, what the waiter saw, and without the offline guard', async () => {
+  submit.mockResolvedValue({} as never);
+  await enqueue(order('a', 10));
+  await flushQueue();
+  expect(submit).toHaveBeenCalledWith('T1', expect.any(Array), 'a', expect.objectContaining({ expect: { session_id: 'S1', force: false }, fromQueue: true }));
+});
+
+test('no connection: it stops, keeps everything in order, and counts no attempt against it', async () => {
+  submit.mockRejectedValue(new ApiError(0, 'Cannot reach the server'));
+  await enqueue(order('a', 10)); await enqueue(order('b', 20));
+  expect(await flushQueue()).toBe(0);
+  expect(submit).toHaveBeenCalledTimes(1);
+  const left = await listQueue();
+  expect(left.map(i => [i.id, i.status, i.attempts])).toEqual([['a', 'pending', 0], ['b', 'pending', 0]]);
+});
+
+test('a refused order waits for a decision and does not hold back the next one', async () => {
+  submit.mockRejectedValueOnce(new ApiError(409, 'Table 1 changed while you were offline.', 'table_changed')).mockResolvedValueOnce({} as never);
+  await enqueue(order('a', 10)); await enqueue(order('b', 20));
+  expect(await flushQueue()).toBe(1);
+  const left = await listQueue();
+  expect(left).toHaveLength(1);
+  expect(left[0]).toMatchObject({ id: 'a', status: 'attention', reason: 'Table 1 changed while you were offline.' });
+});
+
+test('"send anyway" is sent with force on, and an attention entry is not retried by itself', async () => {
+  submit.mockResolvedValue({} as never);
+  await enqueue(order('a', 10, { status: 'attention', reason: 'x' }));
+  expect(await flushQueue()).toBe(0);
+  expect(submit).not.toHaveBeenCalled();
+  await removeItem('a');
+  await enqueue(order('a', 10, { force: true } as Partial<QueueItem>));
+  await flushQueue();
+  expect(submit).toHaveBeenCalledWith('T1', expect.any(Array), 'a', expect.objectContaining({ expect: { session_id: 'S1', force: true } }));
+});
+
+test('signed out: it stops and keeps the entry for when someone signs in', async () => {
+  submit.mockRejectedValue(new ApiError(401, 'Sign in', 'staff_required'));
+  await enqueue(order('a', 10));
+  await flushQueue();
+  expect((await listQueue())[0]).toMatchObject({ status: 'pending', attempts: 0 });
+});
+
+test('server trouble is retried a few times, then handed to the waiter', async () => {
+  submit.mockRejectedValue(new ApiError(500, 'Something went wrong'));
+  await enqueue(order('a', 10));
+  for (let n = 0; n < 4; n += 1) await flushQueue();
+  expect((await listQueue())[0]).toMatchObject({ status: 'pending', attempts: 4 });
+  await flushQueue();
+  expect((await listQueue())[0].status).toBe('attention');
+});
+
+test('two flushes at once never send the same entry twice', async () => {
+  let release: () => void = () => undefined;
+  submit.mockImplementation(() => new Promise(res => { release = () => res({} as never); }));
+  await enqueue(order('a', 10));
+  const first = flushQueue();
+  expect(await flushQueue()).toBe(0);
+  await new Promise(r => setTimeout(r, 0));
+  release();
+  expect(await first).toBe(1);
+  expect(submit).toHaveBeenCalledTimes(1);
+});
+
+test('verdicts', () => {
+  expect(verdictOf(new ApiError(0, 'x'))).toBe('retry');
+  expect(verdictOf(new ApiError(503, 'x'))).toBe('retry');
+  expect(verdictOf(new ApiError(429, 'x'))).toBe('retry');
+  expect(verdictOf(new ApiError(401, 'x'))).toBe('sign-in');
+  expect(verdictOf(new ApiError(409, 'x'))).toBe('attention');
+  expect(verdictOf(new ApiError(404, 'x'))).toBe('attention');
+  expect(verdictOf(new Error('boom'))).toBe('retry');
+});

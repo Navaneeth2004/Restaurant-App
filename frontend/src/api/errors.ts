@@ -30,6 +30,8 @@ export const isApiError = (e: unknown): e is ApiError => e instanceof ApiError;
 
 export const GENERIC_SERVER_ERROR = 'Something went wrong on the server. Please try again.';
 export const NETWORK_ERROR = 'Cannot reach the server. Check your internet connection.';
+/** A change was attempted while offline and it is not one that can wait. */
+export const OFFLINE_ERROR = 'You are offline. This needs the internet and will work again as soon as the connection is back.';
 export const TIMEOUT_ERROR = 'The server took too long to answer. Please try again.';
 
 /** One place that turns any thrown value into text for the user. */

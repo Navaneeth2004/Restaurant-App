@@ -8,9 +8,12 @@ const tables = require('../../repositories/catalog/tables.repo');
 const { isParcelId } = require('../../lib/ids');
 const { normalizeItems } = require('./order-input');
 const { requireTable, sessionIdForNewOrder } = require('./session');
+const replay = require('./replay');
 
-function directBill({ tableId, items }) {
+function directBill({ tableId, items, requestId = null }) {
   const table = requireTable(tableId);
+  const dup = replay.get(requestId);
+  if (dup) return dup;
   const lines = normalizeItems(items);
 
   return tx(() => {
@@ -23,7 +26,9 @@ function directBill({ tableId, items }) {
     tables.setStatus(table.id, 'waiting_bill');
     for (const line of lines) orderItems.insert(id, line);
     orders.recalcTotal(id);
-    return orders.withItems(id);
+    const order = orders.withItems(id);
+    replay.set(requestId, order);
+    return order;
   });
 }
 

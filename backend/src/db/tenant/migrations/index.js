@@ -16,6 +16,7 @@ const MIGRATIONS = [
   require('./011-ingredients'),
   require('./012-item-count-days'),
   require('./013-recipes'),
+  require('./014-request-log'),
 ];
 
 module.exports = { migrate: (db) => runMigrations(db, MIGRATIONS), count: MIGRATIONS.length };

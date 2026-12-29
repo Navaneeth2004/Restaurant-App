@@ -9,6 +9,7 @@ import ErrorNotice from 'components/ui/feedback/ErrorNotice';
 import { useReadOnly } from 'state/device/useReadOnly';
 import { useSettings } from 'state/settings/useSettings';
 import type { WaiterState } from '../../hooks/useWaiter';
+import QueuedNotice from 'features/offline/components/QueuedNotice';
 import ActionButtons from './ActionButtons';
 import CartList from './CartList';
 import OrderRounds from './OrderRounds';
@@ -66,6 +67,7 @@ export default function OrderPanel({ w }: { w: WaiterState }) {
       <div className="flex-1 overflow-y-auto">
         {orders.error && orders.orders.length === 0 ? <div className="p-3"><ErrorNotice error={orders.error} onRetry={orders.reload} fallback="Could not load this table's orders" /></div> : null}
         {orders.loading && orders.orders.length === 0 && !orders.error && <div className="flex justify-center py-6"><Spinner className="w-5 h-5 border-zinc-700 border-t-brand-500" /></div>}
+        <QueuedNotice tableId={table.id} />
         <OrderRounds rounds={rounds} sym={sym} hasCart={hasCart} onCancelItem={actions.cancelItem} onCancelRound={actions.cancelRound}
           onServed={settings.kitchen_output === 'kot' ? actions.markServed : undefined} />
         <CartList cart={carts.cart} sym={sym} heading={heading} kitchens={kitchens} onQty={carts.changeQty} onNote={carts.setNote} onKitchen={carts.setKitchen} />

@@ -20,4 +20,19 @@ function sessionIdForNewOrder(table) {
 
 const currentSessionId = (tableId) => orders.latestSessionId(tableId);
 
-module.exports = { requireTable, sessionIdForNewOrder, currentSessionId };
+/** The visit running at the table right now, or null when the table is empty. */
+const liveSessionId = (table) => (table.status === 'empty' ? null : orders.latestSessionId(table.id));
+
+/**
+ * Orders queued on a phone while offline carry what the waiter saw (`expect.session_id`). If the table moved on in the
+ * meantime (billed, moved, merged, taken by someone else) the order is refused so the waiter decides, never applied blindly.
+ */
+function assertTableUnchanged(table, expect) {
+  if (!expect || typeof expect !== 'object' || expect.force === true) return;
+  const seen = expect.session_id || null;
+  if (seen !== liveSessionId(table)) {
+    fail(409, `${table.label || 'This table'} changed while you were offline. Check it before sending.`, { code: 'table_changed' });
+  }
+}
+
+module.exports = { requireTable, sessionIdForNewOrder, currentSessionId, liveSessionId, assertTableUnchanged };

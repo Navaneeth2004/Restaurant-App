@@ -43,8 +43,13 @@ export function useWaiter() {
   const reloadAll = useCallback(() => { refresh(); reloadMenu(); }, [refresh, reloadMenu]);
 
   const rounds = useMemo(() => splitRounds(ordersState.orders), [ordersState.orders]);
+  const sessionId = useMemo(() => {
+    if (!table || table.status === 'empty') return null;
+    const open = ordersState.orders.filter(o => o.status === 'active' || o.status === 'delivered');
+    return open.length > 0 ? open[open.length - 1].session_id ?? null : null;
+  }, [table, ordersState.orders]);
   const actions = useOrderActions({
-    table, cart: carts.cart, hasActiveRound: rounds.active !== null, clearCart: carts.clear,
+    table, cart: carts.cart, hasActiveRound: rounds.active !== null, clearCart: carts.clear, sessionId,
     refresh, ask: confirm.ask, onSent: useCallback(() => setTab('order'), []),
   });
   const { clearTable } = carts;

@@ -36,11 +36,18 @@ function failed(id, error) {
 /** Tickets the waiter should know about: they failed to print, or nobody has printed them for over a minute. */
 const problems = () => jobs.problems(staleIso(), new Date(Date.now() - PROBLEM_WINDOW_MS).toISOString()).map(shape);
 
-/** A new copy of a ticket, marked DUPLICATE on paper. */
+/**
+ * A new copy of a ticket, marked DUPLICATE on paper. A ticket no printer has taken yet printed nothing, so there is nothing
+ * to duplicate: it stays as it is and the printers are told again (a second copy would only print twice once one connects).
+ */
 function reprint(id) {
   const row = jobs.byId(id);
   if (!row) fail(404, 'Ticket not found');
-  jobs.markReprinted(id);
+  if (row.status === 'pending') {
+    bus.emit(ctx.restaurantId(), 'print_job', { id: row.id, kitchenId: row.kitchen_id });
+    return shape(row);
+  }
+  jobs.markReprinted(id, staleIso());
   const newId = jobs.insert({ kind: row.kind, kitchenId: row.kitchen_id, payload: JSON.parse(row.payload), duplicate: 1, now: new Date().toISOString() });
   bus.emit(ctx.restaurantId(), 'print_job', { id: newId, kitchenId: row.kitchen_id });
   return shape(jobs.byId(newId));

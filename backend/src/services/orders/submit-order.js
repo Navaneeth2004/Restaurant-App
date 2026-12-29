@@ -11,18 +11,23 @@ const orderItems = require('../../repositories/orders/order-items.repo');
 const tables = require('../../repositories/catalog/tables.repo');
 const { isParcelId } = require('../../lib/ids');
 const { normalizeItems } = require('./order-input');
-const { requireTable, sessionIdForNewOrder } = require('./session');
+const { requireTable, sessionIdForNewOrder, assertTableUnchanged } = require('./session');
+const replay = require('./replay');
 const kot = require('../print/kot');
 const counts = require('../inventory/counts');
 const recipeStock = require('../inventory/recipe-stock');
 
 /** @param source 'staff' (client prices trusted) | 'kiosk' (prices read from the menu) */
-function submitOrder({ tableId, items, source = 'staff' }) {
+function submitOrder({ tableId, items, source = 'staff', requestId = null, expect = null }) {
   const table = requireTable(tableId);
+  const dup = replay.get(requestId); // seen before: answer it, apply nothing (checked first, before any stock rule)
+  if (dup) return { order: dup, isNew: false, additions: [], replayed: true };
+  assertTableUnchanged(table, expect);
   const lines = normalizeItems(items, { authoritative: source === 'kiosk' });
 
   counts.assertEnough(lines);
   const result = tx(() => {
+    const done = (r) => { replay.set(requestId, r.order); return r; };
     const active = orders.activeForTable(table.id);
     if (active) {
       for (const line of lines) {
@@ -31,7 +36,7 @@ function submitOrder({ tableId, items, source = 'staff' }) {
         else orderItems.insert(active.id, line);
       }
       orders.recalcTotal(active.id);
-      return { order: orders.withItems(active.id), isNew: false, additions: lines };
+      return done({ order: orders.withItems(active.id), isNew: false, additions: lines });
     }
 
     const id = uuidv4();
@@ -42,7 +47,7 @@ function submitOrder({ tableId, items, source = 'staff' }) {
     tables.setStatus(table.id, 'occupied');
     for (const line of lines) orderItems.insert(id, line);
     orders.recalcTotal(id);
-    return { order: orders.withItems(id), isNew: true, additions: lines };
+    return done({ order: orders.withItems(id), isNew: true, additions: lines });
   });
   counts.afterSubmit(result);
   recipeStock.afterSubmit(result);

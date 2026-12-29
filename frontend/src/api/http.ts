@@ -1,7 +1,9 @@
 import { API_BASE } from 'config/env';
 import { WINDOW_EVENTS } from 'config/events';
 import { readRootTab } from 'lib/browser/root-tab';
-import { ApiError, ErrorExtra, NETWORK_ERROR, TIMEOUT_ERROR } from './errors';
+import { ensureOnline, isOnline, reportReachable, reportUnreachable } from 'lib/offline/connection';
+import { clearReads, isCacheable, loadRead, saveRead } from 'lib/offline/read-cache';
+import { ApiError, ErrorExtra, NETWORK_ERROR, OFFLINE_ERROR, TIMEOUT_ERROR } from './errors';
 
 export type Scope = 'app' | 'root' | 'public';
 export type Query = Record<string, string | number | boolean | null | undefined>;
@@ -16,6 +18,8 @@ export interface RequestOptions {
   scope?: Scope;
   /** Longest wait for the answer to start. Default 30 s (2 min for uploads and downloads): a screen never spins forever. */
   timeoutMs?: number;
+  /** Set only by the offline queue: it handles a failed send itself instead of being refused up front. */
+  skipOfflineGuard?: boolean;
 }
 
 export interface FailureDetail { code?: string; message: string }
@@ -50,7 +54,7 @@ export function dispatchFailure(err: ApiError, scope: Scope): void {
     return;
   }
   if (scope !== 'app') return;
-  if (err.status === 401 && err.code === 'device_required') fire(WINDOW_EVENTS.deviceLost);
+  if (err.status === 401 && err.code === 'device_required') { void clearReads(); fire(WINDOW_EVENTS.deviceLost); }
   else if (err.status === 401 && err.code === 'staff_required') fire(WINDOW_EVENTS.staffRequired);
   else if (err.status === 403 && err.code === 'restaurant_suspended') fire(WINDOW_EVENTS.deviceLost);
   else if (err.status === 403 && err.code === 'forbidden') fire(WINDOW_EVENTS.forbidden);
@@ -61,6 +65,10 @@ export function dispatchFailure(err: ApiError, scope: Scope): void {
 
 async function send(path: string, opts: RequestOptions): Promise<Response> {
   const scope = opts.scope ?? 'app';
+  // Changes need the live state: with no internet they fail at once with a clear message, never after a long wait.
+  if (opts.method && opts.method !== 'GET' && scope !== 'root' && !opts.skipOfflineGuard && !isOnline() && !(await ensureOnline())) {
+    throw new ApiError(0, OFFLINE_ERROR);
+  }
   const headers: Record<string, string> = {};
   let body: BodyInit | undefined;
   if (opts.form) body = opts.form;
@@ -80,13 +88,15 @@ async function send(path: string, opts: RequestOptions): Promise<Response> {
       method: opts.method ?? 'GET', headers, body, signal: ctrl.signal, credentials: 'include', cache: 'no-store',
     });
   } catch (e) {
-    if (timedOut) throw new ApiError(0, TIMEOUT_ERROR);
+    if (timedOut) { reportUnreachable(); throw new ApiError(0, TIMEOUT_ERROR); }
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
+    reportUnreachable();
     throw new ApiError(0, NETWORK_ERROR);
   } finally {
     clearTimeout(timer);
     opts.signal?.removeEventListener('abort', relay);
   }
+  reportReachable();
   if (!res.ok) {
     const err = await toApiError(res);
     dispatchFailure(err, scope);
@@ -95,11 +105,19 @@ async function send(path: string, opts: RequestOptions): Promise<Response> {
   return res;
 }
 
+/** A read that cannot reach the server falls back to the last good answer (only for the fixed list in read-cache.ts). */
 export async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
-  const res = await send(path, opts);
+  const keep = (!opts.method || opts.method === 'GET') && opts.scope !== 'root' && isCacheable(path);
+  let res: Response;
+  try { res = await send(path, opts); } catch (e) {
+    if (keep && e instanceof ApiError && e.status === 0) { const saved = await loadRead<T>(path, opts.query); if (saved !== undefined) return saved; }
+    throw e;
+  }
   if (res.status === 204) return undefined as T;
   const text = await res.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  const value = (text ? JSON.parse(text) : undefined) as T;
+  if (keep && value !== undefined) void saveRead(path, opts.query, value);
+  return value;
 }
 
 export async function requestBlob(path: string, opts: RequestOptions = {}): Promise<Blob> {

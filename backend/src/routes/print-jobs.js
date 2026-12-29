@@ -23,9 +23,12 @@ router.put('/rules', access.any, feature.of('kitchen'), handle((req, res) => {
   res.json(rules.rulesFor(kitchenId === undefined || kitchenId === null ? null : Number(kitchenId)));
 }));
 // helper_online: a print helper is taking the tickets, so a kitchen screen must not print them too
-router.get('/', access.any, feature.of('kitchen'), handle((req, res) => res.json({ ...jobs.list(kitchenParam(req.query)), helper_online: helper.onlineCount(ctx.restaurantId(), kitchenParam(req.query)) > 0 })));
+router.get('/', access.any, feature.of('kitchen'), handle((req, res) => {
+  if (req.query.printing === '1') helper.screenSeen(ctx.restaurantId(), kitchenParam(req.query)); // this screen prints tickets
+  res.json({ ...jobs.list(kitchenParam(req.query)), helper_online: helper.onlineCount(ctx.restaurantId(), kitchenParam(req.query)) > 0 });
+}));
 // a waiter sees tickets that did not print, and can print one again (after confirming on screen)
-router.get('/problems', access.floor, feature.of('waiter', 'admin.floor'), handle((req, res) => res.json(jobs.problems())));
+router.get('/problems', access.floor, feature.of('waiter', 'admin.floor'), handle((req, res) => res.json(jobs.problems().map(j => ({ ...j, printer_online: helper.printerOnline(ctx.restaurantId(), j.kitchen_id) })))));
 router.post('/problems/:id/reprint', access.floor, feature.of('waiter', 'admin.floor'), handle((req, res) => res.status(201).json(jobs.reprint(Number(req.params.id)))));
 router.get('/helper', access.any, feature.of('kitchen', 'waiter', 'admin.floor'), handle((req, res) => res.json({ online: helper.onlineCount(ctx.restaurantId()), bill: helper.onlineCount(ctx.restaurantId(), 'bill') })));
 

@@ -10,10 +10,12 @@ import 'styles/print.css';
 import 'styles/kot.css';
 import 'styles/floor.css';
 import App from 'app/App';
+import { registerOfflineShell } from 'lib/offline/register-sw';
 import { startErrorCapture } from 'lib/support/error-capture';
 import { applyTheme, getStoredTheme } from 'state/theme/theme';
 
 applyTheme(getStoredTheme()); // before first paint: no flash
+registerOfflineShell(); // the app's screens still open with no internet
 startErrorCapture(); // so a ticket can include what failed BEFORE the form was opened
 
 const container = document.getElementById('root');

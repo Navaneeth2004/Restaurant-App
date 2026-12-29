@@ -13,14 +13,25 @@ export interface ViewDef {
   Component: ComponentType | LazyExoticComponent<ComponentType>;
 }
 
-const Waiter = lazy(() => import('features/waiter/components/WaiterView'));
-const Admin = lazy(() => import('features/admin/components/AdminView'));
-const Kitchen = lazy(() => import('features/kitchen/components/KitchenView'));
-const Reports = lazy(() => import('features/reports/components/ReportsView'));
-const Inventory = lazy(() => import('features/inventory/components/InventoryView'));
-const Export = lazy(() => import('features/export/components/ExportView'));
-const Backup = lazy(() => import('features/backup/components/BackupView'));
-const Support = lazy(() => import('features/support/components/BugReportView'));
+/** One loader per screen. A screen is only downloaded when first opened, so `preloadViews` fetches them early (see below). */
+const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  waiter: () => import('features/waiter/components/WaiterView'),
+  admin: () => import('features/admin/components/AdminView'),
+  kitchen: () => import('features/kitchen/components/KitchenView'),
+  reports: () => import('features/reports/components/ReportsView'),
+  inventory: () => import('features/inventory/components/InventoryView'),
+  export: () => import('features/export/components/ExportView'),
+  backup: () => import('features/backup/components/BackupView'),
+  bugreport: () => import('features/support/components/BugReportView'),
+};
+const Waiter = lazy(LOADERS.waiter);
+const Admin = lazy(LOADERS.admin);
+const Kitchen = lazy(LOADERS.kitchen);
+const Reports = lazy(LOADERS.reports);
+const Inventory = lazy(LOADERS.inventory);
+const Export = lazy(LOADERS.export);
+const Backup = lazy(LOADERS.backup);
+const Support = lazy(LOADERS.bugreport);
 
 /** Adding a screen = one feature folder + one line here (+ its key in state/features/feature-keys.ts and the backend registry). */
 export const VIEWS: ReadonlyArray<ViewDef> = [
@@ -35,3 +46,9 @@ export const VIEWS: ReadonlyArray<ViewDef> = [
 ];
 
 export const viewsForRole = (role: Role): ViewDef[] => VIEWS.filter(v => v.roles.includes(role));
+
+/**
+ * Downloads every screen this role can open while the internet works, so none of them first needs the internet later.
+ * Code only, no data. A failure is ignored: the screen will simply load when it is opened.
+ */
+export const preloadViews = (role: Role): Promise<unknown> => Promise.allSettled(viewsForRole(role).map(v => LOADERS[v.key]()));

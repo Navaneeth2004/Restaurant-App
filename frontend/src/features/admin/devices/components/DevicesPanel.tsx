@@ -58,7 +58,7 @@ export default function DevicesPanel() {
           <button type="button" className="btn btn-sm" onClick={d.reload}>Refresh</button>
         </div>
         {d.loading && <PageSpinner />}
-        <div className="px-4 pt-3 empty:hidden"><ErrorNotice error={d.error} onRetry={d.reload} fallback="Could not load devices" /></div>
+        <div className="px-4 py-3 empty:hidden"><ErrorNotice error={d.error} onRetry={d.reload} fallback="Could not load devices" /></div>
         <div className="divide-y divide-surface-border">{d.devices.map(dev => <DeviceRow key={dev.id} device={dev} onRemove={askRemove} />)}</div>
       </div>
     </div>

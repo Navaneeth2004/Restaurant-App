@@ -45,6 +45,15 @@ function onlineCount(restaurantId, kitchenId, now = Date.now()) {
   return n;
 }
 
+/** A kitchen screen with "Ticket printing" switched on just asked for tickets (it does so every 30 s and on every new ticket). */
+const SCREEN_MS = 75000;
+const screens = new Map(); // `${restaurantId}|${kitchenKey}` -> time
+const screenSeen = (restaurantId, kitchenId) => { screens.set(`${restaurantId}|${kitchenKey(kitchenId)}`, Date.now()); };
+
+/** Is anything able to print this kitchen's tickets right now: a print helper, or a kitchen screen that prints? */
+const printerOnline = (restaurantId, kitchenId) => onlineCount(restaurantId, kitchenId) > 0
+  || Date.now() - (screens.get(`${restaurantId}|${kitchenKey(kitchenId)}`) || 0) < SCREEN_MS;
+
 const paperMm = () => (settings.get('kot_paper_mm') === '80' ? 80 : 58);
 
 /** A bill is drawn by the app's own bill page (at job.page); a ticket is a ready page (job.html). */
@@ -86,4 +95,4 @@ function report(id, ok, error) {
   if (row) bus.emit(ctx.restaurantId(), 'print_job', { id, kitchenId: row.kitchen_id });
 }
 
-module.exports = { report, parseServes, sample, seenNow, onlineCount, config, waiting, claim, ONLINE_MS };
+module.exports = { report, parseServes, sample, seenNow, onlineCount, screenSeen, printerOnline, config, waiting, claim, ONLINE_MS };

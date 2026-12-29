@@ -1,5 +1,6 @@
 import { STAFF_SESSION_DAYS } from 'config/constants';
 import { STORAGE } from 'config/storage-keys';
+import { clearReads } from 'lib/offline/read-cache';
 import type { AuthUser } from 'types/core/auth';
 
 export interface StoredSession { user: AuthUser; token: string; startedAt: number | null }
@@ -37,5 +38,6 @@ export function writeSession(s: StoredSession): void {
   } catch { /* in-memory session still works for this page */ }
 }
 export function clearSession(): void {
+  void clearReads(); // the next person on this device must not see the last one's saved screens
   try { sessionStorage.removeItem(STORAGE.staffUser); sessionStorage.removeItem(STORAGE.staffSession); sessionStorage.removeItem(STORAGE.staffStartedAt); } catch { /* nothing to clear */ }
 }

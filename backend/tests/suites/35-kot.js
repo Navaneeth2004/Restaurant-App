@@ -67,6 +67,21 @@ module.exports = async (t) => {
   r = await A.post(`/api/print-jobs/${list[1].id}/reprint`);
   check('a reprint is a new waiting ticket marked DUPLICATE', r.status === 201 && r.data.duplicate === true && r.data.status === 'pending', r);
 
+  // a ticket nobody has taken printed nothing: "print again" must not add a second copy
+  const untouched = (await waiting())[0];
+  const countBefore = (await waiting()).length;
+  r = await A.post(`/api/print-jobs/problems/${untouched.id}/reprint`);
+  check('print again on a ticket no printer took returns that same ticket, not a copy', r.status === 201 && r.data.id === untouched.id && r.data.duplicate === false, r);
+  check('and adds nothing to the queue', (await waiting()).length === countBefore);
+  const broken = (await waiting())[1];
+  await A.post(`/api/print-jobs/${broken.id}/claim`);
+  await A.post(`/api/print-jobs/${broken.id}/failed`, { error: 'Paper out' });
+  r = await A.get('/api/print-jobs/problems');
+  check('the waiter is told when no printer is connected', r.data.some(j => j.id === broken.id && j.printer_online === false), r.data);
+  await A.get('/api/print-jobs?printing=1');
+  r = await A.get('/api/print-jobs/problems');
+  check('a kitchen screen that prints counts as a printer', r.data.some(j => j.id === broken.id && j.printer_online === true), r.data);
+
   r = await A.put('/api/print-jobs/rules', { kind: 'sound', on: true });
   check('an unknown ticket kind is refused', r.status === 400, r);
   r = await A.get('/api/print-jobs/rules?kitchen_id=99999');

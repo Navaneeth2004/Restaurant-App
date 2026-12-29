@@ -10,12 +10,23 @@ export const listTableOrders = (tableId: string, signal?: AbortSignal) =>
   request<Order[]>(`/orders/table/${encodeURIComponent(tableId)}/all`, { signal });
 
 /** ADDITIVE: send only this device's new items; the server merges. `requestId` makes a retry harmless (applied once). */
-export const submitOrder = (tableId: string, items: ReadonlyArray<NewOrderItem>, requestId?: string) =>
-  request<Order>('/orders', { method: 'POST', json: { table_id: tableId, items, request_id: requestId } });
+export interface SubmitExtras {
+  /** What the waiter saw when the order was taken offline; the server refuses it if the table has since moved on. */
+  expect?: { session_id: string | null; force?: boolean };
+  timeoutMs?: number;
+  /** Only the offline queue sets this. */
+  fromQueue?: boolean;
+}
+export const submitOrder = (tableId: string, items: ReadonlyArray<NewOrderItem>, requestId?: string, extra: SubmitExtras = {}) =>
+  request<Order>('/orders', {
+    method: 'POST', json: { table_id: tableId, items, request_id: requestId, expect: extra.expect },
+    timeoutMs: extra.timeoutMs, skipOfflineGuard: extra.fromQueue,
+  });
 export const directBill = (tableId: string, items: ReadonlyArray<NewOrderItem>, requestId?: string) =>
   request<Order>('/orders/direct-bill', { method: 'POST', json: { table_id: tableId, items, request_id: requestId } });
 
-export const deliverOrder = (id: string) => request<Order>(`/orders/${oid(id)}/deliver`, { method: 'PATCH' });
+export const deliverOrder = (id: string, fromQueue = false) =>
+  request<Order>(`/orders/${oid(id)}/deliver`, { method: 'PATCH', skipOfflineGuard: fromQueue });
 /** One kitchen's part of the order is ready; `delivered` is true once every kitchen has said so. */
 export const markOrderReady = (id: string, kitchenId: number) =>
   request<{ order: Order; delivered: boolean }>(`/orders/${oid(id)}/ready`, { method: 'PATCH', json: { kitchen_id: kitchenId } });

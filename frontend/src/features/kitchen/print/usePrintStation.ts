@@ -48,12 +48,12 @@ export function usePrintStation(enabled: boolean, kitchenId: number | null) {
 
   const refresh = useCallback(async (): Promise<void> => {
     try {
-      const list = await listPrintJobs(kitchenId);
+      const list = await listPrintJobs(kitchenId, enabled); // `enabled` lets the server tell waiters a printer is connected
       if (!mounted()) return;
       setJobs(list); setError(null);
       if (enabled && list.helper_online !== true && !working.current && list.waiting.length > 0) {
         await processWaiting(list.waiting);
-        const after = await listPrintJobs(kitchenId);
+        const after = await listPrintJobs(kitchenId, enabled);
         if (mounted()) setJobs(after);
       }
     } catch (e) { if (mounted()) setError(e); }

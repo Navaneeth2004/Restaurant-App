@@ -2,7 +2,7 @@ import Icon from 'components/ui/base/Icon';
 import type { Attention as Item } from 'types/restaurant/inventory-analytics';
 import Panel, { Empty } from './parts/Panel';
 
-const TONE: Record<Item['level'], string> = { bad: 'text-red-400 bg-red-500/10 border-red-500/20', warn: 'text-amber-400 bg-amber-500/10 border-amber-500/20', info: 'text-sky-300 bg-sky-500/10 border-sky-500/20' };
+const TONE: Record<Item['level'], string> = { bad: 'text-red-400 bg-red-500/10 border-red-500/20', warn: 'text-amber-400 bg-amber-500/10 border-amber-500/20', info: 'text-blue-400 bg-blue-500/10 border-blue-500/20' };
 
 /** What to look at first. */
 export default function Attention({ items }: { items: ReadonlyArray<Item> }) {

@@ -1,10 +1,11 @@
 import { useCallback, useRef } from 'react';
 import { cancelOrder, cancelOrderItem, deliverOrder, directBill, listTableOrders, submitOrder } from 'api/restaurant/orders.api';
-import { errorMessage } from 'api/errors';
+import { errorMessage, isApiError } from 'api/errors';
 import { useBusy } from 'hooks/async/useBusy';
 import type { ConfirmRequest } from 'hooks/async/useConfirmAction';
 import type { CartLine } from 'lib/orders/cart';
 import { isParcelTable } from 'lib/input/ids';
+import { enqueue } from 'lib/offline/queue';
 import { useToast } from 'state/toast/useToast';
 import type { Order } from 'types/restaurant/orders';
 import type { Table } from 'types/restaurant/tables';
@@ -17,12 +18,18 @@ interface Args {
   refresh: () => void;
   ask: (r: ConfirmRequest) => void;
   onSent: () => void;
+  /** The visit running at the table as this phone last saw it (null = empty). Saved with an order taken offline. */
+  sessionId: string | null;
 }
+
+const SEND_TIMEOUT_MS = 10_000;
+const SAVED = 'Saved on this phone. It goes to the kitchen when the internet is back.';
+const offline = (e: unknown): boolean => isApiError(e) && e.status === 0;
 
 /** crypto.randomUUID needs a secure context; restaurants often run on plain http inside the LAN. */
 const newId = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 
-export function useOrderActions({ table, cart, hasActiveRound, clearCart, refresh, ask, onSent }: Args) {
+export function useOrderActions({ table, cart, hasActiveRound, clearCart, refresh, ask, onSent, sessionId }: Args) {
   const [busy, run] = useBusy();
   const toast = useToast();
   const attempt = useRef<{ sig: string; id: string } | null>(null);
@@ -40,15 +47,22 @@ export function useOrderActions({ table, cart, hasActiveRound, clearCart, refres
     return run(async () => {
       try {
         const id = requestIdFor(cart);
-        await submitOrder(table.id, cart, id);
+        try {
+          await submitOrder(table.id, cart, id, { timeoutMs: SEND_TIMEOUT_MS });
+          toast(`Order sent for ${table.label}`, 'success');
+        } catch (e) {
+          if (!offline(e)) throw e;
+          // No internet: keep the order on this phone. The same request id goes out later, so it can never be applied twice.
+          await enqueue({ kind: 'order', id, tableId: table.id, tableLabel: table.label, items: [...cart], sessionId, force: false, createdAt: Date.now(), status: 'pending', attempts: 0 });
+          toast(SAVED, 'info');
+        }
         attempt.current = null;
         clearCart();
-        toast(`Order sent for ${table.label}`, 'success');
         onSent();
       } catch (e) { toast(errorMessage(e, 'Could not send the order'), 'error'); }
       refresh();
     });
-  }, [table, cart, run, clearCart, toast, onSent, refresh]);
+  }, [table, cart, run, clearCart, toast, onSent, refresh, sessionId]);
 
   /**
    * Gets the table ready to bill: sends unsent items, delivers a round that is still in the kitchen, then returns
@@ -94,9 +108,15 @@ export function useOrderActions({ table, cart, hasActiveRound, clearCart, refres
 
   /** With printed tickets only there is no kitchen screen to tap: the waiter says the round was served. */
   const markServed = useCallback((orderId: string) => run(async () => {
-    try { await deliverOrder(orderId); toast('Marked as served', 'success'); } catch (e) { toast(errorMessage(e, 'Could not mark it as served'), 'error'); }
+    try {
+      try { await deliverOrder(orderId); toast('Marked as served', 'success'); } catch (e) {
+        if (!offline(e)) throw e;
+        await enqueue({ kind: 'serve', id: newId(), orderId, tableLabel: table?.label ?? 'Table', createdAt: Date.now(), status: 'pending', attempts: 0 });
+        toast(SAVED, 'info');
+      }
+    } catch (e) { toast(errorMessage(e, 'Could not mark it as served'), 'error'); }
     refresh();
-  }), [run, toast, refresh]);
+  }), [run, toast, refresh, table]);
 
   return { busy, sendToKitchen, prepareBill, cancelItem, cancelRound, markServed };
 }

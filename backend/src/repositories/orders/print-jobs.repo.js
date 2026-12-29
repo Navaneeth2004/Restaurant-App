@@ -20,8 +20,9 @@ const problems = (staleBefore, since) => db.prepare(
   `SELECT * FROM print_jobs WHERE kind != 'bill' AND created_at >= ? AND (status = 'failed'
      OR (status = 'pending' AND created_at < ?) OR (status = 'claimed' AND claimed_at < ?)) ORDER BY id`).all(since, staleBefore, staleBefore);
 
-/** A failed ticket that was printed again is no longer a problem. */
-const markReprinted = (id) => db.prepare("UPDATE print_jobs SET status = 'reprinted' WHERE id = ? AND status = 'failed'").run(id).changes === 1;
+/** A ticket that failed (or was taken and never finished) and was printed again is no longer a problem. */
+const markReprinted = (id, staleBefore) => db.prepare(
+  "UPDATE print_jobs SET status = 'reprinted' WHERE id = ? AND (status = 'failed' OR (status = 'claimed' AND claimed_at < ?))").run(id, staleBefore).changes === 1;
 
 const recent = (kitchenId, limit) => db.prepare("SELECT * FROM print_jobs WHERE kind != 'bill' AND kitchen_id IS ? ORDER BY id DESC LIMIT ?").all(kitchenId, limit);
 

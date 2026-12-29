@@ -15,6 +15,8 @@ export interface PrintTicket {
 export interface PrintJob {
   id: number; kind: TicketKind; kitchen_id: number | null; status: 'pending' | 'claimed' | 'printed' | 'failed' | 'reprinted';
   duplicate: boolean; error: string | null; created_at: string; printed_at: string | null; ticket: PrintTicket;
+  /** Only on the waiter's list of tickets that did not print: is a print helper or a printing kitchen screen connected for this kitchen? */
+  printer_online?: boolean;
 }
 /** helper_online: a print helper is taking the tickets, so a kitchen screen must not print them too */
 export interface PrintJobs { waiting: PrintJob[]; recent: PrintJob[]; helper_online?: boolean }
