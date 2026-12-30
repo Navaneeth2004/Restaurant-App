@@ -6,6 +6,7 @@ import type { BillJob } from 'types/restaurant/bill-print';
 import { useBillSend } from './useBillSend';
 
 const mockBrowserPrint = jest.fn();
+jest.mock('api/restaurant/orders.api', () => ({ billPrinted: jest.fn().mockResolvedValue({ copy: null, duplicate: false }) }));
 jest.mock('api/restaurant/print.api', () => ({ helperStatus: jest.fn(), sendBillJob: jest.fn(), billJobStatus: jest.fn() }));
 jest.mock('./useBillPrint', () => ({ useBillPrint: () => mockBrowserPrint }));
 jest.mock('state/toast/useToast', () => ({ useToast: () => jest.fn() }));
@@ -13,7 +14,7 @@ jest.mock('state/toast/useToast', () => ({ useToast: () => jest.fn() }));
 const job: BillJob = { paper: '58mm', spec: null, data: null, classic: null };
 
 function Button() {
-  const send = useBillSend();
+  const send = useBillSend('7');
   return <><button type="button" onClick={() => send.print(job, 'Table 4 · ₹105')}>Print Bill</button>{send.dialog && <ConfirmDialog {...send.dialog} />}</>;
 }
 

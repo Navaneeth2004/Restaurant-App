@@ -1,5 +1,5 @@
 import { request } from '../http';
-import type { NewOrderItem, Order, PaymentEditInput, PaymentInput, DeletedRecord } from 'types/restaurant/orders';
+import type { BillAdjustInput, BillQuote, BillEvent, BillMark, CancelApproval, DeletedRecord, LateBillInput, LateBillResult, NewOrderItem, Order, OrderType, PaymentEditInput, PaymentInput } from 'types/restaurant/orders';
 
 const oid = (id: string) => encodeURIComponent(id);
 
@@ -30,9 +30,13 @@ export const deliverOrder = (id: string, fromQueue = false) =>
 /** One kitchen's part of the order is ready; `delivered` is true once every kitchen has said so. */
 export const markOrderReady = (id: string, kitchenId: number) =>
   request<{ order: Order; delivered: boolean }>(`/orders/${oid(id)}/ready`, { method: 'PATCH', json: { kitchen_id: kitchenId } });
-export const cancelOrderItem = (orderId: string, itemId: number) =>
-  request<void>(`/orders/${oid(orderId)}/cancel-item`, { method: 'PATCH', json: { item_id: itemId } });
-export const cancelOrder = (orderId: string) => request<void>(`/orders/${oid(orderId)}/cancel`, { method: 'PATCH' });
+/** After the bill was printed the server wants the admin's approval (`approval`); before that it is not needed. */
+export const cancelOrderItem = (orderId: string, itemId: number, approval?: CancelApproval) =>
+  request<void>(`/orders/${oid(orderId)}/cancel-item`, { method: 'PATCH', json: { item_id: itemId, ...approval } });
+export const cancelOrder = (orderId: string, approval?: CancelApproval) =>
+  request<void>(`/orders/${oid(orderId)}/cancel`, { method: 'PATCH', json: approval });
+/** Tells the server a bill was printed (an open visit is marked; a closed bill is a duplicate and gets a copy number). */
+export const billPrinted = (orderId: string) => request<BillMark>(`/orders/${oid(orderId)}/bill-printed`, { method: 'POST' });
 export const closeOrder = (id: string, p: PaymentInput) => request<void>(`/orders/${oid(id)}/close`, { method: 'PATCH', json: p });
 /** Editing a paid bill needs the admin PIN (the server checks it again). */
 export const updatePayment = (id: string, p: PaymentEditInput, pin: string) =>
@@ -43,6 +47,18 @@ export const moveTable = (fromTableId: string, toTableId: string) =>
   request<{ mode: 'transfer' | 'merge'; from: { id: string; label: string }; to: { id: string; label: string } }>(
     '/orders/move-table', { method: 'POST', json: { from_table_id: fromTableId, to_table_id: toTableId } });
 
-export const deleteRecords = (orderIds: string[], pin: string) =>
-  request<{ deleted_ids?: string[] }>('/orders/delete-records', { method: 'POST', json: { order_ids: orderIds, pin } });
+export const deleteRecords = (orderIds: string[], pin: string, reason: string) =>
+  request<{ deleted_ids?: string[] }>('/orders/delete-records', { method: 'POST', json: { order_ids: orderIds, pin, reason } });
 export const listDeletedRecords = (signal?: AbortSignal) => request<DeletedRecord[]>('/orders/log/deleted', { signal });
+
+/** The permanent bill log: edits, deletions, late bills, reprints, cancels after printing, short payments. */
+export const listBillChanges = (signal?: AbortSignal) => request<BillEvent[]>('/orders/log/changes', { signal });
+export const listVisitEvents = (orderId: string, signal?: AbortSignal) => request<BillEvent[]>(`/orders/${oid(orderId)}/events`, { signal });
+/** "Add missed bill": a sale that was never rung up, added as a new bill dated now (admin PIN and a reason). */
+export const addLateBill = (input: LateBillInput) => request<LateBillResult>('/orders/late-bill', { method: 'POST', json: input });
+
+/** The bill of an open visit as the server works it out (discount, charges, tax per rate). */
+export const getBillQuote = (orderId: string, orderType: OrderType, signal?: AbortSignal) =>
+  request<BillQuote>(`/orders/${oid(orderId)}/bill?order_type=${orderType}`, { signal });
+export const adjustBill = (orderId: string, input: BillAdjustInput) =>
+  request<BillQuote>(`/orders/${oid(orderId)}/adjust`, { method: 'PATCH', json: input });

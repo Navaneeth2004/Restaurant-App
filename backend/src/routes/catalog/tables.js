@@ -3,14 +3,14 @@ const express = require('express');
 const access = require('../../middleware/access');
 const feature = require('../../middleware/feature');
 const { handle } = require('../../lib/http');
-const { offsetFromQuery } = require('../../lib/local-time');
+const { dayOffsetFromQuery } = require('../../lib/local-time');
 const tables = require('../../services/catalog/tables');
 
 const router = express.Router();
 const manage = feature.of('admin.tables');
 
 router.get('/', access.floor, feature.of('waiter', 'admin.floor', 'admin.tables'), (req, res) => res.json(tables.list()));
-router.get('/:id/stats', access.floor, feature.of('admin.floor'), (req, res) => res.json(tables.stats(req.params.id, offsetFromQuery(req))));
+router.get('/:id/stats', access.floor, feature.of('admin.floor'), (req, res) => res.json(tables.stats(req.params.id, dayOffsetFromQuery(req))));
 
 router.post('/', access.admin, manage, handle((req, res) => {
   const table = tables.create(req.body || {});

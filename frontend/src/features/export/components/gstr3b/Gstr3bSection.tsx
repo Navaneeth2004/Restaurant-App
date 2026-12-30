@@ -3,6 +3,7 @@ import { useSettings } from 'state/settings/useSettings';
 import { outwardRows, taxPaidRows } from '../../hooks/gst-rows';
 import { useGstReport } from '../../hooks/useGstReport';
 import AmountTable from '../shared/AmountTable';
+import GstExtras from 'features/export/components/shared/gst/GstExtras';
 import GstinNotice from '../shared/GstinNotice';
 import InfoTiles from '../shared/InfoTiles';
 import PeriodPicker from '../shared/PeriodPicker';
@@ -23,6 +24,7 @@ export default function Gstr3bSection() {
           <>
             <InfoTiles items={[{ label: 'GSTIN', value: d.gstin }, { label: 'Legal Name', value: d.legal_name }, { label: 'Effective rate', value: `${d.tax_rate}%` }, { label: 'Orders', value: String(d.order_count) }]} />
             <AmountTable title="Table 3.1 — Outward Taxable Supplies" subtitle="Enter under GSTR-3B → 3.1(a). Click a value to copy." sym={sym} rows={outwardRows(d)} />
+            <GstExtras rates={d.rate_wise} nonGst={d.non_gst_outward} sym={sym} />
             <div className="rounded-xl border border-surface-border bg-surface-card overflow-hidden">
               <div className="bg-surface-raised px-4 py-3 border-b border-surface-border"><p className="text-zinc-300 text-xs font-semibold">Table 4 — Eligible ITC</p></div>
               <p className="px-4 py-3 text-zinc-500 text-xs leading-relaxed">{d.itc_claimed.note}</p>

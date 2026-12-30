@@ -1,5 +1,9 @@
 import type { DiagnosticsPayload, TicketStatus } from './support';
 
+/** The server's own nightly copies (`at` is null when none exists yet). */
+export interface ServerBackups { at: string | null; size_mb: number; age_hours: number | null; stale: boolean; count: number; keep: number; dir: string; auto: boolean }
+export interface BackupCopy { name: string; at: string }
+
 export interface RootOverview {
   restaurants: { total: number; by_status: Record<string, number> };
   owners: number; devices: number;

@@ -21,6 +21,9 @@ function summaryLines(r, c) {
     row('Total Revenue (pre-tax)', `${c}${s.revenue.toFixed(2)}`),
     row('Tax Collected', `${c}${s.tax.toFixed(2)}`),
     row('Total incl. Tax', `${c}${s.totalInclTax.toFixed(2)}`),
+    row('Discounts given', `${c}${s.discount.toFixed(2)}`), row('Charges added (packing, service ...)', `${c}${s.charges.toFixed(2)}`),
+    row('Sales without GST', `${c}${s.nonGst.toFixed(2)}`),
+    row('Complimentary bills', `${s.complimentary.count} (worth ${c}${s.complimentary.value.toFixed(2)}, not in the revenue)`),
     row('Total Amount Actually Paid', `${c}${s.amountPaid.toFixed(2)}`),
     row('Total Orders (visits)', s.orders), row('Total Items Sold', s.itemsSold),
     row('Average Order Value (pre-tax)', s.orders ? `${c}${s.avgOrder.toFixed(2)}` : '—'), '',
@@ -51,7 +54,7 @@ function orderLines(r, c) {
   const lines = [row('── ORDER DETAIL ──'), row(
     'Order ID', 'Session ID', 'Table', 'Order Type', 'Date', 'Time', 'Customer Name', 'Customer Phone', 'Customer GSTIN', 'Items',
     `Subtotal ${c}`, `Tax ${c}`, `Total incl. Tax ${c}`, `Amount Paid ${c}`, `Diff from Bill ${c}`,
-    'Payment Method', 'Split Details', `Change Given ${c}`, 'Status')];
+    'Payment Method', 'Split Details', `Change Given ${c}`, 'Status', `Discount ${c}`, `Charges ${c}`, `Sales without GST ${c}`)];
   for (const b of r.bills) {
     const split = b.paymentMethod === 'split' && Array.isArray(b.paymentDetails)
       ? b.paymentDetails.map(e => `${(e.method || '').toUpperCase()} ${c}${Number(e.amount || 0).toFixed(2)}`).join(' + ') : '';
@@ -59,9 +62,10 @@ function orderLines(r, c) {
       b.mainId, b.sessionId || '—', b.tableLabel, b.orderType === 'parcel' ? 'Parcel' : 'Dine In',
       localDMY(b.createdAt, r.offset).replace(/-/g, '/'), localTimeOf(b.createdAt, r.offset),
       b.customerName || '—', b.customerPhone || '—', b.gstin || '—',
-      b.items.map(i => `${i.quantity}x ${i.name}${i.note ? ` (${i.note})` : ''}`).join(' | '),
-      b.taxable.toFixed(2), b.tax.toFixed(2), b.total.toFixed(2), b.amountPaid.toFixed(2),
-      diffText(round2(b.amountPaid - b.total)), b.paymentMethod || '—', split || '—', b.changeAmount.toFixed(2), 'closed'));
+      b.items.map(i => `${i.unit ? `${i.quantity} ${i.unit}` : `${i.quantity}x`} ${i.name}${(i.addons || []).map(a => ` +${a.name}`).join('')}${i.note ? ` (${i.note})` : ''}`).join(' | '),
+      b.net.toFixed(2), b.tax.toFixed(2), b.total.toFixed(2), b.amountPaid.toFixed(2),
+      diffText(round2(b.amountPaid - b.total)), b.paymentMethod || '—', split || '—', b.changeAmount.toFixed(2), 'closed',
+      b.discount.toFixed(2), b.charges.toFixed(2), b.nonGst.toFixed(2)));
   }
   return lines;
 }

@@ -29,7 +29,9 @@ async function pinLogin({ pin, currentSessionToken, cookieValue, device }) {
     if (!(await pinGuard.verifyPin(pin, member.pin))) continue;
 
     // A kitchen tablet should not become a waiter terminal (admins may always log in)
-    if (device.role_lock && member.role !== device.role_lock && member.role !== 'admin') {
+    // a supervisor works the floor, so a device meant for waiters takes them too
+    const floorDevice = device.role_lock === 'waiter' && member.role === 'supervisor';
+    if (device.role_lock && member.role !== device.role_lock && member.role !== 'admin' && !floorDevice) {
       fail(403, `This device is only for ${device.role_lock} staff.`);
     }
 

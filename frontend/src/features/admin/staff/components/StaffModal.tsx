@@ -11,7 +11,7 @@ import PinFields from './PinFields';
 interface NewStaff { name: string; pin: string; role: Role }
 interface Props { busy: boolean; onSave: (f: NewStaff, adminPin: string) => Promise<unknown>; onClose: () => void }
 
-const ORDER: ReadonlyArray<Role> = ['waiter', 'kitchen', 'admin'];
+const ORDER: ReadonlyArray<Role> = ['waiter', 'supervisor', 'kitchen', 'admin'];
 
 /** Adding a person always asks for an admin PIN first (even with the admin lock off): the server checks it again. */
 export default function StaffModal({ busy, onSave, onClose }: Props) {
@@ -45,7 +45,7 @@ export default function StaffModal({ busy, onSave, onClose }: Props) {
             <PinFields pin={pin} confirm={confirm} pinLabel={`PIN (${MIN_PIN_LENGTH} digits min)`} onPin={v => { setPin(v); setError(''); }} onConfirm={v => { setConfirm(v); setError(''); }} />
             {error && <p role="alert" className="px-3 py-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs">{error}</p>}
             <div><span className="label">Role</span>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {ORDER.map(r => (
                   <button key={r} type="button" aria-pressed={role === r} onClick={() => setRole(r)}
                     className={`py-2 rounded-lg border text-xs font-semibold capitalize transition-all ${role === r ? ROLE_STYLES[r] : 'border-surface-border text-zinc-500 hover:text-white'}`}>{r}</button>
@@ -53,6 +53,7 @@ export default function StaffModal({ busy, onSave, onClose }: Props) {
               </div></div>
             <div className="rounded-lg bg-surface-raised border border-surface-border p-3 text-xs text-zinc-500 space-y-1">
               <div><span className="text-brand-400">Waiter</span> — takes orders, generates bills</div>
+              <div><span className="text-amber-400">Supervisor</span> — works the floor like a waiter, and can approve cancels, discounts and free bills with their PIN</div>
               <div><span className="text-blue-400">Kitchen</span> — sees and manages the kitchen display</div>
               <div><span className="text-red-400">Admin</span> — full access to all screens</div>
             </div>

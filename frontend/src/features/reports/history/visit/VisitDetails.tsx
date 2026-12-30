@@ -4,6 +4,10 @@ import { formatMoney, round2 } from 'lib/format/money';
 import type { Visit } from 'lib/orders/visits';
 import PaymentBadge from '../../components/PaymentBadge';
 import { OrderTypeBadge } from './VisitBadges';
+import VisitLog from './VisitLog';
+import { qtyLead } from 'lib/orders/items/item-text';
+import { compLabel } from 'lib/orders/bill/bill-events';
+import { totalRows } from 'lib/orders/bill/bill-rows';
 
 const Label = ({ children }: { children: ReactNode }) => <p className="text-[9px] font-bold uppercase tracking-widest text-zinc-600 mb-2">{children}</p>;
 
@@ -13,11 +17,23 @@ export default function VisitDetails({ visit: v, sym }: { visit: Visit; sym: str
   const off = Math.abs(diff) >= 0.01;
   const tone = !off ? 'text-emerald-400' : diff < 0 ? 'text-red-400' : 'text-blue-400';
   const rounds = v.kitchenRounds;
+  const rows = totalRows(v.bill ?? { subtotal: v.subtotal, tax: v.tax, total: v.total }, v.rate, false, { subtotal: 'Subtotal', tax: 'Tax' });
   const direct = round2(v.subtotal - rounds.reduce((s, o) => s + (o.total || 0), 0));
 
   return (
     <div className="border-t border-surface-border">
+      {v.lateNote && <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/20 text-xs"><span className="text-amber-400 font-semibold">Late entry</span> <span className="text-zinc-400">added afterwards{v.lateNote.saleDate ? `, the sale was on ${v.lateNote.saleDate}` : ''}. Reason: {v.lateNote.reason}</span></div>}
       {v.editedAt && <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/20 text-xs"><span className="text-amber-400 font-semibold">This record was edited</span> <span className="text-zinc-400">{formatDateTime(v.editedAt)}</span></div>}
+
+      {(v.takenBy || v.closedBy) && (
+        <div className="px-4 py-3 border-b border-surface-border/60">
+          <Label>Staff</Label>
+          <div className="flex items-center gap-3 flex-wrap text-xs text-zinc-300">
+            {v.takenBy && <span>Order taken by <strong className="text-white">{v.takenBy}</strong></span>}
+            {v.closedBy && <span>Bill closed by <strong className="text-white">{v.closedBy}</strong></span>}
+          </div>
+        </div>
+      )}
 
       {(v.customerName || v.customerPhone || v.customerGstin) && (
         <div className="px-4 py-3 border-b border-surface-border/60">
@@ -34,7 +50,8 @@ export default function VisitDetails({ visit: v, sym }: { visit: Visit; sym: str
         <ul className="divide-y divide-surface-border/50">
           {v.items.map(i => (
             <li key={`${i.name}|${i.note}|${i.price}`} className="flex items-start justify-between gap-3 py-1.5 first:pt-0 last:pb-0">
-              <div className="flex-1 min-w-0"><span className="text-white text-xs font-medium"><span className="text-brand-400 font-bold">{i.quantity}×</span> {i.name}</span>
+              <div className="flex-1 min-w-0"><span className="text-white text-xs font-medium"><span className="text-brand-400 font-bold">{qtyLead(i)}</span> {i.name}</span>
+                {!!i.addons?.length && <div className="text-zinc-500 text-[10px] ml-4">+ {i.addons.join(', ')}</div>}
                 {i.note && <div className="text-zinc-600 text-[10px] italic ml-4 mt-0.5">↳ {i.note}</div>}</div>
               <span className="font-mono text-zinc-400 text-xs flex-shrink-0 pt-0.5">{formatMoney(i.price * i.quantity, sym)}</span>
             </li>
@@ -44,8 +61,12 @@ export default function VisitDetails({ visit: v, sym }: { visit: Visit; sym: str
 
       <div className="mx-4 mb-3.5 rounded-lg bg-surface-raised/60 border border-surface-border/60 overflow-hidden">
         <div className="px-3.5 py-3 space-y-1">
-          <div className="flex justify-between text-xs text-zinc-500"><span>Subtotal</span><span className="font-mono">{formatMoney(v.subtotal, sym)}</span></div>
-          <div className="flex justify-between text-xs text-zinc-500"><span>Tax ({v.rate}%{v.rateRecorded ? '' : ', rate not recorded — current rate'})</span><span className="font-mono">{formatMoney(v.tax, sym)}</span></div>
+          {rows.map(r => (
+            <div key={r.label} className="flex justify-between text-xs text-zinc-500"><span>{r.label}{r.label.startsWith('Tax (') && !v.rateRecorded ? ' — rate not recorded, current rate' : ''}</span>
+              <span className="font-mono">{r.kind === 'minus' ? '− ' : ''}{formatMoney(r.amount, sym)}</span></div>
+          ))}
+          {v.bill?.comp && <p className="text-[10px] text-amber-400">Complimentary · {compLabel(v.bill.comp.category)} · {v.bill.comp.reason}</p>}
+          {v.bill?.discount_info && !v.bill.comp && <p className="text-[10px] text-zinc-500">Discount reason: {v.bill.discount_info.reason}</p>}
           <div className="flex justify-between text-sm font-bold text-white pt-1.5 border-t border-surface-border/60"><span>Bill Total</span><span className="font-mono">{formatMoney(v.total, sym)}</span></div>
         </div>
         <div className="px-3.5 py-2.5 border-t border-surface-border/60 flex items-center justify-between gap-2">
@@ -74,6 +95,7 @@ export default function VisitDetails({ visit: v, sym }: { visit: Visit; sym: str
           </div>
         </div>
       )}
+      <VisitLog orderId={v.orders[0].id} sym={sym} />
     </div>
   );
 }

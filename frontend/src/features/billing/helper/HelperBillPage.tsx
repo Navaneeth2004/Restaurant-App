@@ -5,6 +5,7 @@ import { getHelperBill } from 'api/restaurant/print.api';
 import type { BillJob } from 'types/restaurant/bill-print';
 import BillHeader from '../components/BillHeader';
 import BillItems from '../components/BillItems';
+import DuplicateStamp from 'features/billing/components/DuplicateStamp';
 import BillDocument from '../document/BillDocument';
 import { useBillStyleSheet } from '../hooks/useBillStyleSheet';
 
@@ -37,6 +38,7 @@ export default function HelperBillPage() {
   const { spec, data, classic: c } = job;
   return (
     <div className={`bill-sheet bill-print-area${spec ? ' bill-styled' : ''}`}>
+      {job.copy ? <DuplicateStamp copy={job.copy} /> : null}
       {spec && data ? <div className="bill-body bill-items-wrapper"><BillDocument spec={spec} data={data} /></div> : c && (
         <>
           <BillHeader name={c.header.name} address={c.header.address} phone={c.header.phone} logoUrl={c.header.logoUrl ?? undefined}

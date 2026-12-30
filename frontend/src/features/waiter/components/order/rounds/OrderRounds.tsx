@@ -1,5 +1,5 @@
 import { sumLines } from 'lib/format/money';
-import type { Rounds } from '../../hooks/rounds';
+import type { Rounds } from 'features/waiter/hooks/rounds';
 import RoundItems from './RoundItems';
 import RoundSection from './RoundSection';
 

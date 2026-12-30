@@ -37,3 +37,12 @@ test('a typed tax of 1000000 is clamped to 100 and a bad colour blocks saving', 
   expect(screen.getByRole('button', { name: 'Save Settings' })).toBeDisabled();
   expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
 });
+test('the business day start is saved as minutes, and a start after midnight explains what it re-files', async () => {
+  render(<RestaurantPanel />);
+  expect(screen.queryByText(/re-files bills already taken/)).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Business day starts at (restaurant time)'), { target: { value: '04:00' } });
+  expect(screen.getByText(/re-files bills already taken/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }));
+  await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+  expect(mockUpdate.mock.calls[0][0]).toMatchObject({ day_start_min: '240' });
+});

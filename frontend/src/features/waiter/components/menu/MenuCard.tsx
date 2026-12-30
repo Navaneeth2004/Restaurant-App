@@ -1,10 +1,20 @@
 import Icon from 'components/ui/base/Icon';
 import { API_ORIGIN } from 'config/env';
 import { formatMoney } from 'lib/format/money';
+import { isOpenPrice, isWeighed, offeredVariants, showQuantity } from 'lib/orders/items/item-options';
 import type { MenuItem } from 'types/restaurant/catalog';
 
 /** A counted item shows how many are left once this few remain. */
 const LOW_COUNT = 5;
+
+/** The price on the card: the cheapest portion ("from"), the rate per kg, or "Open" for an item priced at the table. */
+function priceText(item: MenuItem, sym: string): string {
+  if (isOpenPrice(item)) return 'Open price';
+  if (isWeighed(item)) return `${formatMoney(item.price, sym)}/${item.unit || 'kg'}`;
+  const portions = offeredVariants(item);
+  if (portions.length === 0) return formatMoney(item.price, sym);
+  return `from ${formatMoney(Math.min(...portions.map(v => v.price)), sym)}`;
+}
 
 interface Props {
   item: MenuItem; qty: number; canOrder: boolean; stepper: boolean; sym: string;
@@ -40,7 +50,7 @@ export default function MenuCard({ item, qty, canOrder, stepper, sym, onAdd, onD
             className={`${round} absolute top-1.5 right-1.5 rounded-full bg-brand-500 border-2 border-surface-card shadow-lg`}><Icon name="plus" strokeWidth={3} /></button>
         )) : inCart && (
           <div className="absolute top-2 right-2 min-w-[22px] h-[22px] px-1.5 rounded-full bg-brand-500 border-2 border-surface-card flex items-center justify-center shadow-lg">
-            <span className="font-mono font-bold text-white text-[11px] leading-none">{qty}</span>
+            <span className="font-mono font-bold text-white text-[11px] leading-none">{showQuantity(qty)}</span>
           </div>
         )}
       </div>
@@ -48,7 +58,7 @@ export default function MenuCard({ item, qty, canOrder, stepper, sym, onAdd, onD
         <p className="text-xs font-semibold leading-snug line-clamp-2 text-white">{item.name}</p>
         {item.description && <p className="text-zinc-600 text-[10px] mt-0.5 line-clamp-1">{item.description}</p>}
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mt-1.5">
-          <p className="font-mono font-semibold text-brand-400 text-sm">{formatMoney(item.price, sym)}</p>
+          <p className="font-mono font-semibold text-brand-400 text-sm">{priceText(item, sym)}</p>
           {item.available === 1 && item.stock_count != null && item.stock_count <= LOW_COUNT && <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wide text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-full">{item.stock_count} left</span>}
           {inCart && <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wide text-brand-400 bg-brand-500/15 px-1.5 py-0.5 rounded-full">In order</span>}
         </div>

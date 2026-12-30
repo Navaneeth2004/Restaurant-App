@@ -4,16 +4,17 @@
  * Both need a recent admin-PIN confirmation when the restaurant enabled the admin lock.
  */
 const express = require('express');
+const cfg = require('../config/env');
 const access = require('../middleware/access');
 const adminLock = require('../middleware/admin-lock');
 const feature = require('../middleware/feature');
 const { handle, fail } = require('../lib/http');
 const { createBackupArchive } = require('../services/backup/snapshot');
-const { restoreFromZip } = require('../services/backup/restore');
+const { restoreFromZip, previewRestore } = require('../services/backup/restore');
 const { makeMemoryUploader, isZip } = require('../services/files/uploader');
 
 const router = express.Router();
-const upload = makeMemoryUploader(60, isZip, 'ZIP files only');
+const upload = makeMemoryUploader(cfg.MAX_RESTORE_MB, isZip, 'ZIP files only');
 
 router.get('/info', access.admin, feature.of('backup.download', 'backup.restore'), (req, res) => res.json({ mode: 'cloud', manual: true, local: false, drive: false }));
 
@@ -24,6 +25,12 @@ router.get('/download', access.admin, feature.of('backup.download'), adminLock.g
   archive.on('error', (e) => { console.error('[Backup]', e.message); res.end(); });
   res.on('close', () => { if (!res.writableFinished) archive.abort(); cleanup(); });   // client gone: stop and delete the temp copy
   archive.pipe(res);
+}));
+
+// what restoring this file would do to the invoice numbers (nothing is changed)
+router.post('/restore/preview', access.admin, feature.of('backup.restore'), adminLock.guard, upload.single('backup'), handle((req, res) => {
+  if (!req.file) fail(400, 'No file uploaded');
+  res.json(previewRestore(req.restaurantId, req.file.buffer));
 }));
 
 router.post('/restore', access.admin, feature.of('backup.restore'), adminLock.guard, upload.single('backup'), handle((req, res) => {

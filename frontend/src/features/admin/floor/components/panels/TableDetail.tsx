@@ -2,13 +2,14 @@ import Icon from 'components/ui/base/Icon';
 import Spinner from 'components/ui/feedback/Spinner';
 import { elapsedLabel, formatTime, minutesSince } from 'lib/format/local-time';
 import { formatMoney, sumLines } from 'lib/format/money';
-import { mergeItems } from 'lib/orders/order-items';
+import { mergeItems } from 'lib/orders/items/order-items';
 import type { Order } from 'types/restaurant/orders';
 import type { Table } from 'types/restaurant/tables';
 import { tableHeat } from '../../hooks/floor-metrics';
 import { useTableStats } from '../../hooks/useTableStats';
 import { HEAT } from '../../floor-style';
 import StatTile from './StatTile';
+import { qtyLead } from 'lib/orders/items/item-text';
 
 interface Props { table: Table; orders: ReadonlyArray<Order>; sym: string; nowMs: number; onClose: () => void }
 
@@ -60,7 +61,7 @@ export default function TableDetail({ table, orders, sym, nowMs, onClose }: Prop
             <p className="fl-label mb-2.5 tracking-widest">{table.status === 'waiting_bill' ? 'Order (awaiting payment)' : 'Current Order'}</p>
             {items.map(it => (
               <div key={`${it.name}|${it.note}|${it.price}`} className="flex justify-between items-start gap-2 py-2" style={{ borderBottom: '1px solid var(--fl-border)' }}>
-                <div className="min-w-0"><p className="m-0 text-[13px] font-medium" style={{ color: 'var(--fl-text3)' }}><span className="font-bold" style={{ color: 'var(--brand,#f97316)' }}>{it.quantity}×</span> {it.name}</p>{it.note && <p className="fl-sub italic mt-0.5">{it.note}</p>}</div>
+                <div className="min-w-0"><p className="m-0 text-[13px] font-medium" style={{ color: 'var(--fl-text3)' }}><span className="font-bold" style={{ color: 'var(--brand,#f97316)' }}>{qtyLead(it)}</span> {it.name}</p>{!!it.addons?.length && <p className="fl-sub mt-0.5">+ {it.addons.join(', ')}</p>}{it.note && <p className="fl-sub italic mt-0.5">{it.note}</p>}</div>
                 <span className="fl-text2 text-xs font-mono flex-shrink-0">{formatMoney(it.price * it.quantity, sym)}</span>
               </div>
             ))}

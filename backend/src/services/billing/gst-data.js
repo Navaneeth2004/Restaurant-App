@@ -24,7 +24,7 @@ function profile() {
 }
 
 /** @returns { dateFrom, dateTo, offset, currentRate, profile, rows, bills } */
-function loadRange({ from, to, offset, defaultFrom, withItems = false }) {
+function loadRange({ from, to, offset, defaultFrom, withItems = true }) {
   const today = localToday(offset);
   const dateFrom = dateOrNull(from) || defaultFrom || `${today.slice(0, 7)}-01`;
   const dateTo = dateOrNull(to) || today;
@@ -32,7 +32,9 @@ function loadRange({ from, to, offset, defaultFrom, withItems = false }) {
   const currentRate = settings.taxPercent();
   const rows = reports.closedBetween(dateFrom, dateTo, offset);
   if (withItems) orderItems.attachTo(rows);
-  return { dateFrom, dateTo, offset, currentRate, profile: profile(), rows, bills: groupBills(rows, { currentRate, offset }) };
+  const every = groupBills(rows, { currentRate, offset });
+  // a complimentary bill has no invoice and no tax: it is reported on its own, never in a GST return
+  return { dateFrom, dateTo, offset, currentRate, profile: profile(), rows, bills: every.filter(b => !b.complimentary), compBills: every.filter(b => b.complimentary) };
 }
 
 const itemQuantity = (rows) => orderItems.totalQuantity(rows.map(r => r.id));

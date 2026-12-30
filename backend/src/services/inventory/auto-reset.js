@@ -11,7 +11,7 @@ const settings = require('../../repositories/catalog/settings.repo');
 const features = require('../features/resolve');
 const limits = require('../restaurants/limits');
 const counts = require('./counts');
-const { localToday, parseOffset } = require('../../lib/local-time');
+const { localToday, parseOffset, businessOffset } = require('../../lib/local-time');
 
 const KEY = 'inventory.counts';
 const TICK_MS = 5 * 60000;
@@ -22,9 +22,9 @@ function resetIfDue(nowMs) {
   const s = settings.all();
   const stored = settings.get('tz_offset_min');
   if (s.counts_auto_reset !== 'true' || stored === null || stored === '') return false;
-  const offset = parseOffset(stored);
-  const day = localToday(offset);
-  const local = new Date(nowMs + offset * 60000);
+  const clock = parseOffset(stored);
+  const day = localToday(businessOffset(clock));          // counts belong to the business day; the reset time is the real clock
+  const local = new Date(nowMs + clock * 60000);
   if (settings.get('counts_last_reset') === day) return false;
   if (local.getUTCHours() * 60 + local.getUTCMinutes() < minutesOf(s.counts_reset_time)) return false;
   counts.startOfDay();

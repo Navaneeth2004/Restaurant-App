@@ -176,6 +176,10 @@ Run both every night with cron (`crontab -e`):
 30 3 * * * rsync -a /var/lib/restaurant-pos/files /var/lib/restaurant-pos/tickets /var/backups/pos-files/
 ```
 
+The server also takes this copy by itself every night (`BACKUP_AUTO`, `BACKUP_DIR`, `BACKUP_KEEP`, `BACKUP_HOUR` in `.env`), so the
+cron line for `backup-all` is only needed for a second folder. The root console's overview shows when the last copy ran and
+warns after 36 hours; a restaurant can be put back from a copy under its detail screen → **Restore from server copy…**.
+
 Then copy `/var/backups/pos*` off the server (another machine or cloud storage). A backup on the same disk
 does not survive that disk failing.
 

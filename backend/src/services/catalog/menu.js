@@ -8,12 +8,13 @@ const categories = require('../../repositories/catalog/categories.repo');
 const kitchens = require('../../repositories/catalog/kitchens.repo');
 const files = require('../files/paths');
 const recipeLines = require('../../repositories/inventory/recipes.repo');
+const options = require('./menu-options');
 
 const MAX_PRICE = 1000000;
 const MAX_ITEMS = 3000;
 
-const list = () => menu.list();
-const byCategory = (catId) => menu.byCategory(catId);
+const list = () => options.attach(menu.list());
+const byCategory = (catId) => options.attach(menu.byCategory(catId));
 
 function parsePrice(value) {
   const price = parseFloat(value);
@@ -38,6 +39,35 @@ function parseCount(value, current) {
   return n;
 }
 
+/**
+ * How the item is sold and taxed: a GST rate of its own (empty = the restaurant's rate) or no GST at all, by the unit or by weight
+ * (the price is then per kg and the quantity may have decimals), or with a price typed when ordering (up to `open_max`).
+ * `existing` = the saved row when changing an item: fields that were not sent stay as they are.
+ */
+function parseSale(body, existing = {}) {
+  const pick = (k, fallback) => (body[k] === undefined ? fallback : body[k]);
+  const taxRaw = pick('tax_percent', existing.tax_percent ?? null);
+  let taxPercent = null;
+  if (taxRaw !== null && taxRaw !== '') {
+    taxPercent = parseFloat(taxRaw);
+    if (!isNum(taxPercent) || taxPercent < 0 || taxPercent > 100) fail(400, 'The GST rate of an item must be between 0 and 100.');
+  }
+  const taxMode = pick('tax_mode', existing.tax_mode || 'gst');
+  if (!['gst', 'none'].includes(taxMode)) fail(400, 'Choose GST or no GST for this item.');
+  const soldBy = pick('sold_by', existing.sold_by || 'unit');
+  if (!['unit', 'weight'].includes(soldBy)) fail(400, 'An item is sold by the unit or by weight.');
+  const unitRaw = clip(pick('unit', existing.unit || ''), 8);
+  const openRaw = pick('open_max', existing.open_max ?? null);
+  let openMax = null;
+  if (openRaw !== null && openRaw !== '') {
+    openMax = parseFloat(openRaw);
+    if (!isNum(openMax) || openMax <= 0 || openMax > MAX_PRICE) fail(400, `The highest price of an open-price item must be between 0.01 and ${MAX_PRICE}.`);
+    openMax = round2(openMax);
+  }
+  if (soldBy === 'weight' && openMax !== null) fail(400, 'An item cannot be both sold by weight and open-price.');
+  return { tax_percent: taxMode === 'none' ? null : taxPercent, tax_mode: taxMode, sold_by: soldBy, unit: soldBy === 'weight' ? (unitRaw || 'kg') : null, open_max: openMax };
+}
+
 /** @param file multer file (or undefined) */
 function create(rid, body, file) {
   const discard = () => { if (file) files.removeUpload(rid, file.filename); };
@@ -50,10 +80,10 @@ function create(rid, body, file) {
     const id = menu.insert({
       name: clip(name, 80), description: clip(description, 500), price: parsePrice(price), categoryId,
       imagePath: file ? files.publicUrl(rid, file.filename) : null, sortOrder: menu.maxSort(categoryId) + 1,
-      kitchenId: parseKitchen(body.kitchen_id),
+      kitchenId: parseKitchen(body.kitchen_id), sale: parseSale(body),
     });
     if (body.stock_count !== undefined || body.stock_start !== undefined) return update(rid, id, { stock_count: body.stock_count, stock_start: body.stock_start });
-    return menu.withCategory(id);
+    return options.attach([menu.withCategory(id)])[0];
   } catch (e) { discard(); throw e; }
 }
 
@@ -85,10 +115,10 @@ function update(rid, id, body, file) {
     menu.update(id, {
       name: name ? clip(name, 80) : null,
       description: description === undefined ? null : clip(description, 500),
-      price: newPrice, categoryId, imagePath, kitchenId, stockCount, stockStart,
+      price: newPrice, categoryId, imagePath, kitchenId, stockCount, stockStart, sale: parseSale(body, existing),
       available: forced !== null ? forced : available !== undefined ? (available === 'true' || available === true ? 1 : 0) : null,
     });
-    return menu.withCategory(id);
+    return options.attach([menu.withCategory(id)])[0];
   } catch (e) { discard(); throw e; }
 }
 
@@ -111,4 +141,4 @@ function remove(rid, id) {
   return { success: true };
 }
 
-module.exports = { list, byCategory, create, update, reorder, remove };
+module.exports = { list, byCategory, create, update, reorder, remove, parseSale };

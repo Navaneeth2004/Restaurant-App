@@ -1,4 +1,5 @@
 import { formatMoney } from 'lib/format/money';
+import { addonText } from 'lib/orders/items/item-text';
 import type { Order } from 'types/restaurant/orders';
 
 /** Every round the customer sent: "In kitchen" while cooking, "Ready" once the kitchen marked it done. */
@@ -21,6 +22,7 @@ export default function OrderRounds({ orders, sym }: { orders: ReadonlyArray<Ord
                 <li key={it.id ?? j} className="flex justify-between gap-4 py-2 border-b border-surface-border/60 last:border-0">
                   <div className="min-w-0">
                     <span className="text-white text-[13px]"><span className="font-mono font-bold text-brand-400">{it.quantity}×</span> {it.name}</span>
+                    {addonText(it) && <p className="text-zinc-500 text-[11px] mt-0.5">{addonText(it)}</p>}
                     {it.note && <p className="text-zinc-600 text-[11px] italic mt-0.5">{it.note}</p>}
                   </div>
                   <span className="font-mono text-zinc-500 text-xs flex-shrink-0">{formatMoney(it.price * it.quantity, sym)}</span>

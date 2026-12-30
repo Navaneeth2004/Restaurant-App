@@ -4,7 +4,7 @@ import type { Order } from 'types/restaurant/orders';
 import HistoryTab from './HistoryTab';
 
 jest.mock('api/office/reports.api', () => ({ getReportHistory: jest.fn() }));
-jest.mock('api/restaurant/orders.api', () => ({ deleteRecords: jest.fn(), updatePayment: jest.fn() }));
+jest.mock('api/restaurant/orders.api', () => ({ deleteRecords: jest.fn(), updatePayment: jest.fn(), listVisitEvents: () => Promise.resolve([]) }));
 const mockHistory = getReportHistory as jest.Mock;
 
 const row = (id: string, o: Partial<Order> = {}): Order => ({ id, table_id: '3', session_id: 's1', status: 'closed', created_at: '2026-01-05T10:00:00Z', delivered_at: '2026-01-05T10:20:00Z',
@@ -20,13 +20,18 @@ test('rounds of one visit show as one visit, billed at the rate stored with it, 
   expect(mockHistory).toHaveBeenCalledWith(expect.any(Object), expect.anything(), 1000);
   fireEvent.click(screen.getByRole('button', { expanded: false }));
   expect(screen.getByText('Tax (18%)')).toBeInTheDocument();
+  await screen.findByText(/Nothing has happened to this bill/);
 });
 
-test('a full page of rows warns that older orders were cut off', async () => {
-  mockHistory.mockResolvedValue(Array.from({ length: 1000 }, (_, i) => row(`o${i}`, { session_id: `s${i}` })));
+test('a full page of rows offers older orders, asks from the oldest closing time, and adds only new ones', async () => {
+  const full = Array.from({ length: 1000 }, (_, i) => row(`o${i}`, { session_id: `s${i}`, closed_at: `2026-01-05T10:${String(59 - (i % 60)).padStart(2, '0')}:00Z` }));
+  mockHistory.mockResolvedValueOnce(full).mockResolvedValueOnce([full[999], row('old', { session_id: 'sold', closed_at: '2026-01-04T09:00:00Z' })]);
   render(<HistoryTab />);
-  expect(await screen.findByText(/more than 1000 orders/)).toBeInTheDocument();
-});
+  fireEvent.click(await screen.findByRole('button', { name: 'Load older' }, { timeout: 5000 }));
+  await waitFor(() => expect(mockHistory).toHaveBeenCalledTimes(2), { timeout: 5000 });
+  expect(mockHistory.mock.calls[1][3]).toBe(full[999].closed_at);
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Load older' })).not.toBeInTheDocument(), { timeout: 5000 });
+}, 20000);
 
 test('search narrows the loaded visits without a new request', async () => {
   mockHistory.mockResolvedValue([row('a', { customer_name: 'Rahul' }), row('b', { session_id: 's2', customer_name: 'Meera' })]);

@@ -1,6 +1,6 @@
 import Icon from 'components/ui/base/Icon';
 import Spinner from 'components/ui/feedback/Spinner';
-import { BillTotals } from 'lib/orders/bill';
+import { BillTotals } from 'lib/orders/bill/bill';
 import type { Order } from 'types/restaurant/orders';
 import OrderRounds from '../parts/OrderRounds';
 import TotalsCard from '../parts/TotalsCard';

@@ -17,6 +17,9 @@ const MIGRATIONS = [
   require('./012-item-count-days'),
   require('./013-recipes'),
   require('./014-request-log'),
+  require('./015-bill-events'),
+  require('./016-bill-adjustments-variants-tax'),
+  require('./017-supervisor-and-staff-names'),
 ];
 
 module.exports = { migrate: (db) => runMigrations(db, MIGRATIONS), count: MIGRATIONS.length };

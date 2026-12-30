@@ -29,6 +29,14 @@ function groupByKitchen(items) {
   return groups;
 }
 
+/** One line of the ticket: a weighed item shows its unit, and the chosen add-ons go in front of the note (the printer needs no change). */
+function ticketLine(i) {
+  let addons = [];
+  try { addons = i.addons_json ? JSON.parse(i.addons_json) : []; } catch (_) { addons = []; }
+  const note = [...addons.map(a => `+ ${a.name}`), i.note || ''].filter(Boolean).join(' · ');
+  return { name: i.unit ? `${i.name} (${i.unit})` : i.name, quantity: i.quantity, note };
+}
+
 /** @returns ids of the tickets made (none when printing is off for this kind) */
 function make(kind, tableId, items, extra = {}) {
   if (!items.length || !outputPrints()) return [];
@@ -40,7 +48,7 @@ function make(kind, tableId, items, extra = {}) {
   return [...groupByKitchen(items)].filter(([kitchenId]) => rules.prints(kitchenId, kind)).map(([kitchenId, lines]) => {
     const payload = {
       kind, table: label, table_id: tableId, parcel, at: now, ...extra,
-      items: lines.map(i => ({ name: i.name, quantity: i.quantity, note: i.note || '' })),
+      items: lines.map(ticketLine),
     };
     const id = jobs.insert({ kind, kitchenId, payload, now });
     bus.emit(ctx.restaurantId(), 'print_job', { id, kitchenId });

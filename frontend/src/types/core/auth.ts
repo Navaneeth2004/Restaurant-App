@@ -13,6 +13,8 @@ export interface DeviceStatus {
   device?: { id: string; name: string; role_lock: string | null };
   /** Present while the plan has ended and the restaurant is read-only. */
   plan_ended?: { ended_at: string; contact: string };
+  /** Present while the plan has ended but the grace days still keep everything working. */
+  plan_grace?: { ended_at: string; read_only_at: string; contact: string };
   /** The device joined with a pairing code and its person has not made their account (name + PIN) yet. */
   needs_setup?: boolean;
 }

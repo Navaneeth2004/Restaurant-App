@@ -46,6 +46,7 @@ const FEATURES = [
   { key: 'inventory.counts', label: 'Portion counts on menu items (auto sold out)', group: 'Inventory' },
   { key: 'print.helper', label: 'Print helper (installer download, pairing, silent printing)', group: 'Capabilities' },
   { key: 'orders.delete_records', label: 'Delete closed visits from history', group: 'Capabilities' },
+  { key: 'orders.late_bill', label: 'Add a missed bill', group: 'Capabilities' },
 ];
 
 const KEYS = new Set(FEATURES.map(f => f.key));

@@ -33,13 +33,13 @@ test('saving asks for the admin PIN first, then sends the visit-rate total, the 
   expect('created_at' in body).toBe(false);
 });
 
-test('changing the time sends a new start', async () => {
+test('the bill date can no longer be changed here, and the update never sends one', async () => {
   render(<PaymentEditModal visit={visit()} onClose={jest.fn()} onSaved={jest.fn()} />);
-  fireEvent.change(screen.getByLabelText('Order time'), { target: { value: '09:15' } });
+  expect(screen.queryByLabelText('Order time')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Save payment' }));
   fireEvent.click(await screen.findByRole('button', { name: 'enter pin' }));
   await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
-  expect(mockUpdate.mock.calls[0][1].created_at).toEqual(expect.any(String));
+  expect(mockUpdate.mock.calls[0][1]).not.toHaveProperty('created_at');
 });
 
 test('a short new GSTIN blocks saving; clearing a saved one explains the server keeps it', () => {

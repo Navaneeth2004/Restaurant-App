@@ -1,6 +1,7 @@
 import Icon from 'components/ui/base/Icon';
 import { formatMoney } from 'lib/format/money';
 import type { OrderItem } from 'types/restaurant/orders';
+import { addonText, qtyLead } from 'lib/orders/items/item-text';
 
 interface Props {
   items: ReadonlyArray<OrderItem>; sym: string; muted?: boolean;
@@ -14,8 +15,9 @@ export default function RoundItems({ items, sym, muted = false, onCancelItem }: 
         <div key={item.id ?? `${item.menu_item_id}-${i}`} className="flex items-center justify-between py-1 gap-2">
           <div className="flex-1 min-w-0">
             <span className={`${muted ? 'text-zinc-400' : 'text-zinc-300'} text-xs font-medium`}>
-              <span className={`${muted ? 'text-zinc-500' : 'text-brand-400'} font-bold`}>{item.quantity}×</span> {item.name}
+              <span className={`${muted ? 'text-zinc-500' : 'text-brand-400'} font-bold`}>{qtyLead(item)}</span> {item.name}
             </span>
+            {addonText(item) && <div className="text-zinc-500 text-[10px] truncate">{addonText(item)}</div>}
             {item.note && <div className="text-zinc-600 text-[10px] italic truncate">{item.note}</div>}
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">

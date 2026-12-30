@@ -1,10 +1,11 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { cancelOrder, cancelOrderItem, deliverOrder, directBill, listTableOrders, submitOrder } from 'api/restaurant/orders.api';
 import { errorMessage, isApiError } from 'api/errors';
 import { useBusy } from 'hooks/async/useBusy';
 import type { ConfirmRequest } from 'hooks/async/useConfirmAction';
 import type { CartLine } from 'lib/orders/cart';
 import { isParcelTable } from 'lib/input/ids';
+import { cancelWhy } from 'lib/orders/cancel-why';
 import { enqueue } from 'lib/offline/queue';
 import { useToast } from 'state/toast/useToast';
 import type { Order } from 'types/restaurant/orders';
@@ -25,6 +26,11 @@ interface Args {
 const SEND_TIMEOUT_MS = 10_000;
 const SAVED = 'Saved on this phone. It goes to the kitchen when the internet is back.';
 const offline = (e: unknown): boolean => isApiError(e) && e.status === 0;
+/** Once an order is not fresh, was served, or its bill was printed, the server wants an admin's or a supervisor's approval for a cancel. @returns the reason in words, or null when it is some other error */
+const approvalWhy = (e: unknown): string | null => (isApiError(e) && e.code === 'cancel_needs_approval' ? cancelWhy(e.extra.why) : null);
+
+/** What is waiting for an approval: one item of a round, or the whole round (`itemId` null), and why. */
+export interface CancelTarget { orderId: string; itemId: number | null; why: string }
 
 /** crypto.randomUUID needs a secure context; restaurants often run on plain http inside the LAN. */
 const newId = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
@@ -33,6 +39,7 @@ export function useOrderActions({ table, cart, hasActiveRound, clearCart, refres
   const [busy, run] = useBusy();
   const toast = useToast();
   const attempt = useRef<{ sig: string; id: string } | null>(null);
+  const [approval, setApproval] = useState<CancelTarget | null>(null);
 
   /** The same cart keeps the same request id until it succeeded, so a retry after a timeout is applied only once. */
   const requestIdFor = (lines: ReadonlyArray<CartLine>): string => {
@@ -96,15 +103,36 @@ export function useOrderActions({ table, cart, hasActiveRound, clearCart, refres
     title: 'Remove Item',
     message: 'This item will be removed and the bill total updated. If it was already sent to the kitchen, they will be notified.',
     confirmLabel: 'Remove Item', danger: true, failureText: 'Could not remove the item',
-    action: async () => { await cancelOrderItem(orderId, itemId); toast('Item removed', 'success'); refresh(); },
+    action: async () => {
+      try { await cancelOrderItem(orderId, itemId); } catch (e) { const why = approvalWhy(e); if (why) { setApproval({ orderId, itemId, why }); return; } throw e; }
+      toast('Item removed', 'success'); refresh();
+    },
   }), [ask, toast, refresh]);
 
   const cancelRound = useCallback((orderId: string) => ask({
     title: 'Cancel Entire Round',
     message: 'All items in this round will be cancelled and removed from the bill.',
     confirmLabel: 'Cancel Round', danger: true, failureText: 'Could not cancel the round',
-    action: async () => { await cancelOrder(orderId); toast('Round cancelled', 'success'); refresh(); },
+    action: async () => {
+      try { await cancelOrder(orderId); } catch (e) { const why = approvalWhy(e); if (why) { setApproval({ orderId, itemId: null, why }); return; } throw e; }
+      toast('Round cancelled', 'success'); refresh();
+    },
   }), [ask, toast, refresh]);
+
+  /** The approver's PIN and a reason were typed: the same cancel again, now with the approval. The server writes it to the bill log. */
+  const approveCancel = useCallback((pin: string, reason: string) => {
+    const target = approval;
+    setApproval(null);
+    if (!target) return Promise.resolve();
+    return run(async () => {
+      try {
+        if (target.itemId === null) await cancelOrder(target.orderId, { pin, reason });
+        else await cancelOrderItem(target.orderId, target.itemId, { pin, reason });
+        toast('Cancelled with approval', 'success');
+      } catch (e) { toast(errorMessage(e, 'Could not cancel'), 'error'); }
+      refresh();
+    });
+  }, [approval, run, toast, refresh]);
 
   /** With printed tickets only there is no kitchen screen to tap: the waiter says the round was served. */
   const markServed = useCallback((orderId: string) => run(async () => {
@@ -118,5 +146,5 @@ export function useOrderActions({ table, cart, hasActiveRound, clearCart, refres
     refresh();
   }), [run, toast, refresh, table]);
 
-  return { busy, sendToKitchen, prepareBill, cancelItem, cancelRound, markServed };
+  return { busy, sendToKitchen, prepareBill, cancelItem, cancelRound, markServed, approval, approveCancel, dismissApproval: () => setApproval(null) };
 }

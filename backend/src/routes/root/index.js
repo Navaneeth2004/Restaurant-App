@@ -5,6 +5,7 @@ const express = require('express');
 const router = express.Router();
 router.use(require('./auth'));
 router.use(require('./overview'));
+router.use(require('./backups'));
 router.use(require('./restaurants'));
 router.use(require('./features'));
 router.use(require('./actions'));

@@ -16,7 +16,7 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [reader, setReader] = useState<{ id: number | null } | null>(null);
   const { user } = useAuth();
-  const printing = usePrintProblems(user?.role === 'admin' || user?.role === 'waiter');
+  const printing = usePrintProblems(user?.role === 'admin' || user?.role === 'supervisor' || user?.role === 'waiter');
   const badge = badgeText(unread + printing.problems.length);
   const show = (id: number | null): void => { setOpen(false); setReader({ id }); };
 

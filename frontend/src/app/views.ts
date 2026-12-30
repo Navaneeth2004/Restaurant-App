@@ -35,14 +35,14 @@ const Support = lazy(LOADERS.bugreport);
 
 /** Adding a screen = one feature folder + one line here (+ its key in state/features/feature-keys.ts and the backend registry). */
 export const VIEWS: ReadonlyArray<ViewDef> = [
-  { key: 'waiter', label: 'Waiter', roles: ['admin', 'waiter'], features: SCREEN_FEATURES.waiter, Component: Waiter },
+  { key: 'waiter', label: 'Waiter', roles: ['admin', 'supervisor', 'waiter'], features: SCREEN_FEATURES.waiter, Component: Waiter },
   { key: 'kitchen', label: 'Kitchen', roles: ['admin', 'kitchen'], features: SCREEN_FEATURES.kitchen, Component: Kitchen },
   { key: 'admin', label: 'Admin', roles: ['admin'], adminLocked: true, features: SCREEN_FEATURES.admin, Component: Admin },
   { key: 'reports', label: 'Reports', roles: ['admin'], features: SCREEN_FEATURES.reports, Component: Reports },
-  { key: 'inventory', label: 'Inventory', roles: ['admin', 'waiter', 'kitchen'], features: SCREEN_FEATURES.inventory, Component: Inventory },
+  { key: 'inventory', label: 'Inventory', roles: ['admin', 'supervisor', 'waiter', 'kitchen'], features: SCREEN_FEATURES.inventory, Component: Inventory },
   { key: 'export', label: 'Export', roles: ['admin'], adminLocked: true, features: SCREEN_FEATURES.export, Component: Export },
   { key: 'backup', label: 'Backup', roles: ['admin'], adminLocked: true, features: SCREEN_FEATURES.backup, Component: Backup },
-  { key: 'bugreport', label: 'Ticket', roles: ['admin', 'waiter', 'kitchen'], features: SCREEN_FEATURES.support, Component: Support },
+  { key: 'bugreport', label: 'Ticket', roles: ['admin', 'supervisor', 'waiter', 'kitchen'], features: SCREEN_FEATURES.support, Component: Support },
 ];
 
 export const viewsForRole = (role: Role): ViewDef[] => VIEWS.filter(v => v.roles.includes(role));

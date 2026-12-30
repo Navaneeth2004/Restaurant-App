@@ -2,6 +2,7 @@ import { API_ORIGIN } from 'config/env';
 import Icon from 'components/ui/base/Icon';
 import { formatMoney } from 'lib/format/money';
 import { itemQuantity, CartLine } from 'lib/orders/cart';
+import { offeredVariants } from 'lib/orders/items/item-options';
 import type { MenuItem } from 'types/restaurant/catalog';
 
 interface Props { items: ReadonlyArray<MenuItem>; cart: ReadonlyArray<CartLine>; sym: string; onAdd: (item: MenuItem) => void }
@@ -24,7 +25,7 @@ export default function KioskMenu({ items, cart, sym, onAdd }: Props) {
             <div className="p-2.5">
               <p className="text-white text-xs font-semibold leading-snug">{item.name}</p>
               {item.description && <p className="text-zinc-600 text-[10px] mt-0.5 line-clamp-2">{item.description}</p>}
-              <p className="font-mono font-bold text-brand-400 text-[13px] mt-1">{formatMoney(item.price, sym)}</p>
+              <p className="font-mono font-bold text-brand-400 text-[13px] mt-1">{offeredVariants(item).length > 0 ? `from ${formatMoney(Math.min(...offeredVariants(item).map(v => v.price)), sym)}` : formatMoney(item.price, sym)}</p>
             </div>
           </button>
         );

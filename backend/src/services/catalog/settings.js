@@ -8,6 +8,9 @@ const files = require('../files/paths');
 const billDetails = require('./bill-details');
 const kotSettings = require('./kot-settings');
 const reportSettings = require('./report-settings');
+const daySettings = require('./day-settings');
+const chargeSettings = require('./charge-settings');
+const approvalSettings = require('./approval-settings');
 const countsSettings = require('./counts-settings');
 
 const KEY_RE = /^[a-z0-9_]{1,60}$/;
@@ -45,6 +48,9 @@ function update(body) {
   billDetails.clean(accepted);
   reportSettings.clean(accepted);
   countsSettings.clean(accepted);
+  daySettings.clean(accepted);
+  chargeSettings.clean(accepted);
+  approvalSettings.clean(accepted);
   kotSettings.clean(accepted);
   settings.setMany(accepted);
   return accepted;

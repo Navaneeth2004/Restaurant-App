@@ -1,6 +1,6 @@
 import type { BillFont } from 'types/core/bill-style';
-import type { MergedItem } from 'lib/orders/order-items';
-import type { BillTotals } from 'lib/orders/bill';
+import type { MergedItem } from 'lib/orders/items/order-items';
+import type { BillTotals } from 'lib/orders/bill/bill';
 
 /** Print-safe system fonts only: the bill must look the same on every till and printer driver. */
 export const FONTS: Record<BillFont, string> = {
@@ -47,6 +47,8 @@ export interface BillData {
 }
 
 export const invoiceLabel = (n: number | null): string => (n === null ? '' : `INV-${String(n).padStart(6, '0')}`);
+/** On the paper: a bill printed before payment has no invoice number yet (it is given when the bill is closed), so it says so. */
+export const invoiceText = (n: number | null): string => (n === null ? 'Provisional bill' : invoiceLabel(n));
 
 /** The words a text block can insert, written {{like_this}}. */
 export const MERGE_FIELDS = ['restaurant', 'address', 'phone', 'table', 'date', 'time', 'footer', 'customer', 'invoice'] as const;
@@ -55,7 +57,7 @@ export const MERGE_FIELDS = ['restaurant', 'address', 'phone', 'table', 'date', 
 export function fillFields(text: string, d: BillData): string {
   const values: Record<string, string> = {
     restaurant: d.name, address: d.address, phone: d.phone, table: d.tableLabel, date: d.dateStr, time: d.timeStr,
-    footer: d.footer, customer: d.customerName, invoice: invoiceLabel(d.invoiceNo),
+    footer: d.footer, customer: d.customerName, invoice: invoiceText(d.invoiceNo),
   };
   return text.replace(/\{\{(\w+)\}\}/g, (whole, key: string) => (Object.keys(values).includes(key) ? values[key] : whole));
 }

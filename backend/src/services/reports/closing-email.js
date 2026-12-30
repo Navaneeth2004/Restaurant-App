@@ -14,7 +14,7 @@ const features = require('../features/resolve');
 const limits = require('../restaurants/limits');
 const mailer = require('../mail/mailer');
 const { fail } = require('../../lib/http');
-const { localToday, parseOffset } = require('../../lib/local-time');
+const { localToday, parseOffset, businessOffset } = require('../../lib/local-time');
 const { build } = require('./closing-report');
 
 const FEATURE_KEY = 'reports.daily_email';
@@ -24,7 +24,7 @@ const retryAt = new Map(); // restaurantId -> time of the next attempt after a f
 
 const minutesOf = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
-/** Sends the report for the current restaurant's local day (today) to `to`. Needs the restaurant context. */
+/** Sends the report for the current restaurant's business day (today) to `to`. `offset` files the days (see lib/local-time). Needs the restaurant context. */
 async function sendReport(to, offset) {
   const { subject, text } = build(localToday(offset), offset);
   await mailer.send({ to, subject, text });
@@ -36,9 +36,10 @@ async function sendIfDue(r, nowMs) {
   const stored = settings.get('tz_offset_min');
   if (s.report_email_enabled !== 'true' || stored === null || stored === '') return false;
   const to = s.report_email_to || r.owner_email;
-  const offset = parseOffset(stored);
+  const clock = parseOffset(stored);
+  const offset = businessOffset(clock);      // the day is the business day, the send time is the real clock
   const day = localToday(offset);
-  const local = new Date(nowMs + offset * 60000);
+  const local = new Date(nowMs + clock * 60000);
   if (settings.get('report_last_sent') === day) return false;
   if (local.getUTCHours() * 60 + local.getUTCMinutes() < minutesOf(s.report_email_time)) return false;
   if (!to || (retryAt.get(r.id) || 0) > nowMs) return false;

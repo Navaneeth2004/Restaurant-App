@@ -9,6 +9,7 @@ const { isParcelId } = require('../../lib/ids');
 const { normalizeItems } = require('./order-input');
 const { requireTable, sessionIdForNewOrder } = require('./session');
 const replay = require('./replay');
+const signedIn = require('../staff/current');
 
 function directBill({ tableId, items, requestId = null }) {
   const table = requireTable(tableId);
@@ -21,7 +22,7 @@ function directBill({ tableId, items, requestId = null }) {
     const now = new Date().toISOString();
     orders.insert({
       id, table_id: table.id, session_id: sessionIdForNewOrder(table), status: 'delivered',
-      created_at: now, delivered_at: now, order_type: isParcelId(table.id) ? 'parcel' : 'dine_in',
+      created_at: now, delivered_at: now, order_type: isParcelId(table.id) ? 'parcel' : 'dine_in', created_by: signedIn.name(),
     });
     tables.setStatus(table.id, 'waiting_bill');
     for (const line of lines) orderItems.insert(id, line);

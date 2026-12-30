@@ -1,19 +1,30 @@
 import type { NewOrderItem } from 'types/restaurant/orders';
+import { sameDish } from 'lib/orders/items/item-options';
 
 export type CartLine = NewOrderItem;
 interface Addable { id: number; name: string; price: number }
 
 /** Adds one unit. A plain (note-less) line of the same item is incremented; otherwise a new line is appended. */
 export function addToCart(lines: ReadonlyArray<CartLine>, item: Addable): CartLine[] {
-  const i = lines.findIndex(l => l.menu_item_id === item.id && !l.note && !l.kitchen_id);
+  const i = lines.findIndex(l => l.menu_item_id === item.id && !l.note && !l.kitchen_id && !l.variant_id && !l.addon_ids?.length && !l.unit);
   if (i !== -1) return lines.map((l, idx) => (idx === i ? { ...l, quantity: l.quantity + 1 } : l));
   return [...lines, { menu_item_id: item.id, name: item.name, price: item.price, quantity: 1, note: '' }];
 }
 
-/** Changes a line's quantity; a line that reaches 0 is removed. */
+/** What one tap on + / − changes on a weighed line. */
+export const WEIGHT_STEP = 0.25;
+
+/** Adds a line chosen in the picker (a portion, add-ons, a weight, a typed price). The same dish with no note is added to its line. */
+export function addLine(lines: ReadonlyArray<CartLine>, line: CartLine): CartLine[] {
+  const i = lines.findIndex(l => sameDish(l, line) && !l.note && !l.kitchen_id);
+  if (i === -1) return [...lines, line];
+  return lines.map((l, idx) => (idx === i ? { ...l, quantity: Math.round((l.quantity + line.quantity) * 1000) / 1000 } : l));
+}
+
+/** Changes a line's quantity (a weighed line moves by WEIGHT_STEP); a line that reaches 0 is removed. */
 export function changeQty(lines: ReadonlyArray<CartLine>, index: number, delta: number): CartLine[] {
   return lines
-    .map((l, idx) => (idx === index ? { ...l, quantity: l.quantity + delta } : l))
+    .map((l, idx) => (idx === index ? { ...l, quantity: Math.round((l.quantity + (l.unit ? delta * WEIGHT_STEP : delta)) * 1000) / 1000 } : l))
     .filter(l => l.quantity > 0);
 }
 
@@ -35,3 +46,7 @@ export function decreaseItem(lines: ReadonlyArray<CartLine>, menuItemId: number)
 
 export const itemQuantity = (lines: ReadonlyArray<CartLine>, menuItemId: number): number =>
   lines.filter(l => l.menu_item_id === menuItemId).reduce((s, l) => s + l.quantity, 0);
+
+/** How much of an item's counted stock the cart uses: a half portion uses half. */
+export const stockUse = (lines: ReadonlyArray<CartLine>, menuItemId: number): number =>
+  lines.filter(l => l.menu_item_id === menuItemId).reduce((s, l) => s + l.quantity * (l.portion_factor ?? 1), 0);

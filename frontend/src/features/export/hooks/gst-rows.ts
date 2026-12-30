@@ -1,4 +1,4 @@
-import type { Gstr1Preview, Gstr3b, Gstr9, TaxBucket } from 'types/office/export';
+import type { Gstr1Preview, Gstr3b, Gstr9, RateBucket, TaxBucket } from 'types/office/export';
 
 /** One line of a figures table. `count` rows are plain numbers (no currency symbol). */
 export interface AmountRow { label: string; value: number; kind?: 'money' | 'count'; emphasis?: boolean }
@@ -58,3 +58,18 @@ export const annualOutwardRows = (d: Gstr9): AmountRow[] => [
 
 /** What a row puts on the clipboard: a bare number the GST portal accepts (never a currency symbol). */
 export const copyText = (r: AmountRow): string => (r.kind === 'count' ? String(r.value) : r.value.toFixed(2));
+
+const pct = (n: number): string => `${Math.round(n * 100) / 100}%`;
+
+/** Taxable value and tax at each GST rate; only worth showing when the period has more than one rate. */
+export function rateRows(rates: ReadonlyArray<RateBucket>): AmountRow[] {
+  if (rates.length < 2) return [];
+  return rates.flatMap(r => [
+    { label: `${pct(r.rate)} — Taxable Value`, value: r.taxable_value },
+    { label: `${pct(r.rate)} — Central Tax (CGST)`, value: r.central_tax },
+    { label: `${pct(r.rate)} — State/UT Tax (SGST)`, value: r.state_ut_tax },
+  ]);
+}
+
+/** Sales outside GST (liquor ...): reported in the nil-rated / non-GST table of the return, with no tax. */
+export const nonGstRows = (value: number): AmountRow[] => (value > 0 ? [{ label: 'Value of supplies not under GST', value }] : []);

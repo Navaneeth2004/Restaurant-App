@@ -1,6 +1,8 @@
-import { round2 } from '../format/money';
+import type { BillSummary } from 'types/restaurant/orders';
+import { round2 } from 'lib/format/money';
 
-export interface BillTotals { subtotal: number; tax: number; total: number }
+/** The figures a bill shows. A bill with no discount, charges or mixed rates carries just these three; the rest comes from the server's BillSummary. */
+export type BillTotals = Pick<BillSummary, 'subtotal' | 'tax' | 'total'> & Partial<Omit<BillSummary, 'subtotal' | 'tax' | 'total'>>;
 
 /** "5" -> 5. Invalid or negative input falls back (the backend allows 0-100). */
 export function parseTaxPercent(raw: string | undefined, fallback = 5): number {

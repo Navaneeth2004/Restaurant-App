@@ -12,7 +12,7 @@ import type { WaiterState } from '../../hooks/useWaiter';
 import QueuedNotice from 'features/offline/components/QueuedNotice';
 import ActionButtons from './ActionButtons';
 import CartList from './CartList';
-import OrderRounds from './OrderRounds';
+import OrderRounds from './rounds/OrderRounds';
 import TotalsBar from './TotalsBar';
 
 /** Green under 30 minutes, amber under an hour, red after that. */

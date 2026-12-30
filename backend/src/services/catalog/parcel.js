@@ -14,8 +14,8 @@ function nextParcelId() {
   return `P${highest + 1}`;
 }
 
-function createSlot(rid, { customer_name, customer_phone } = {}) {
-  if (tables.listParcels().length >= MAX_ACTIVE_SLOTS) fail(403, 'Too many open parcel slots. Close or remove some first.');
+function createSlot(rid, { customer_name, customer_phone } = {}, { ignoreLimit = false } = {}) {
+  if (!ignoreLimit && tables.listParcels().length >= MAX_ACTIVE_SLOTS) fail(403, 'Too many open parcel slots. Close or remove some first.');
   const id = nextParcelId();
   const name = clip(customer_name, 60);
   tables.insertParcel({
@@ -23,6 +23,13 @@ function createSlot(rid, { customer_name, customer_phone } = {}) {
     customerName: name || null, customerPhone: clip(customer_phone, 20) || null, token: newKioskToken(rid),
   });
   return tables.byId(id);
+}
+
+/** A parcel number for a sale that is already over ("Add missed bill"): the next token, made and put away at once, so it never shows as an open slot. */
+function createClosedSlot(rid, { customer_name, customer_phone } = {}) {
+  const slot = createSlot(rid, { customer_name, customer_phone }, { ignoreLimit: true });
+  tables.archive(slot.id);
+  return slot;
 }
 
 const listSlots = () => tables.listParcels();
@@ -35,4 +42,4 @@ function removeSlot(id) {
   return { success: true };
 }
 
-module.exports = { createSlot, listSlots, removeSlot };
+module.exports = { createSlot, createClosedSlot, listSlots, removeSlot };

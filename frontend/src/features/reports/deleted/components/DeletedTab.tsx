@@ -21,7 +21,7 @@ export default function DeletedTab() {
       <div className="mb-4 flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
           <h3 className="font-bold text-white text-sm">Deleted Records</h3>
-          <p className="text-zinc-500 text-xs mt-0.5 leading-relaxed max-w-xl">Every visit deleted from History is logged here with what it contained, when it was deleted and by which admin. This list is read-only.</p>
+          <p className="text-zinc-500 text-xs mt-0.5 leading-relaxed max-w-xl">Every visit deleted from History is logged here with what it contained, its invoice number, when it was deleted, by which admin and why. Nothing here can be removed.</p>
         </div>
         <button type="button" onClick={d.reload} className="btn btn-sm flex-shrink-0" disabled={d.loading}>Refresh</button>
       </div>

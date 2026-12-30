@@ -2,14 +2,19 @@
 const db = require('../../db/tenant');
 
 const forOrder = (orderId) => db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(orderId);
-const find = (orderId, menuItemId, note, kitchenId) =>
-  db.prepare('SELECT id FROM order_items WHERE order_id = ? AND menu_item_id = ? AND note = ? AND kitchen_id IS ?').get(orderId, menuItemId, note, kitchenId ?? null);
+/** The line of this round that a new line of the SAME kind adds to (same item, portion, add-ons, note, kitchen and price). */
+const find = (orderId, line) => db.prepare(`
+  SELECT id FROM order_items WHERE order_id = ? AND menu_item_id = ? AND note = ? AND kitchen_id IS ?
+    AND variant_id IS ? AND addons_json IS ? AND price = ?`)
+  .get(orderId, line.menu_item_id, line.note, line.kitchen_id ?? null, line.variant_id ?? null, line.addons_json ?? null, line.price);
 const byIdInOrder = (id, orderId) => db.prepare('SELECT * FROM order_items WHERE id = ? AND order_id = ?').get(id, orderId);
 /** More of an item reopens it for its kitchen (it is no longer "ready"). */
 const addQuantity = (id, qty) => db.prepare('UPDATE order_items SET quantity = quantity + ?, ready_at = NULL WHERE id = ?').run(qty, id);
 const insert = (orderId, it) =>
-  db.prepare('INSERT INTO order_items (order_id, menu_item_id, name, price, quantity, note, kitchen_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(orderId, it.menu_item_id, it.name, it.price, it.quantity, it.note || '', it.kitchen_id ?? null);
+  db.prepare(`INSERT INTO order_items (order_id, menu_item_id, name, price, quantity, note, kitchen_id,
+      variant_id, addons_json, tax_percent, tax_mode, unit, portion_factor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(orderId, it.menu_item_id, it.name, it.price, it.quantity, it.note || '', it.kitchen_id ?? null,
+      it.variant_id ?? null, it.addons_json ?? null, it.tax_percent ?? null, it.tax_mode || 'gst', it.unit ?? null, it.portion_factor ?? 1);
 const remove = (id) => db.prepare('DELETE FROM order_items WHERE id = ?').run(id);
 const removeForOrder = (orderId) => db.prepare('DELETE FROM order_items WHERE order_id = ?').run(orderId);
 const countForOrder = (orderId) => db.prepare('SELECT COUNT(*) AS c FROM order_items WHERE order_id = ?').get(orderId).c;

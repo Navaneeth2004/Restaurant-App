@@ -6,7 +6,7 @@ export const FEATURE = {
   reportsAnalytics: 'reports.analytics', reportsAnalyticsAdvanced: 'reports.analytics_advanced', reportsHistory: 'reports.history', reportsDeleted: 'reports.deleted', reportsDailyEmail: 'reports.daily_email',
   exportGstr1: 'export.gstr1', exportGstr3b: 'export.gstr3b', exportGstr9: 'export.gstr9', exportRevenue: 'export.revenue',
   backupDownload: 'backup.download', backupRestore: 'backup.restore', backupReset: 'backup.reset',
-  kiosk: 'kiosk', parcel: 'parcel', menuTransfer: 'menu.transfer', paymentEdit: 'orders.payment_edit', deleteRecords: 'orders.delete_records', billStyles: 'bills.styles', inventoryCounts: 'inventory.counts', inventoryStock: 'inventory.stock', inventoryAnalytics: 'inventory.analytics', inventoryRecipes: 'inventory.recipes', printHelper: 'print.helper', exportInventory: 'export.inventory',
+  kiosk: 'kiosk', parcel: 'parcel', menuTransfer: 'menu.transfer', paymentEdit: 'orders.payment_edit', deleteRecords: 'orders.delete_records', lateBill: 'orders.late_bill', billStyles: 'bills.styles', inventoryCounts: 'inventory.counts', inventoryStock: 'inventory.stock', inventoryAnalytics: 'inventory.analytics', inventoryRecipes: 'inventory.recipes', printHelper: 'print.helper', exportInventory: 'export.inventory',
 } as const;
 
 export type FeatureKey = typeof FEATURE[keyof typeof FEATURE];

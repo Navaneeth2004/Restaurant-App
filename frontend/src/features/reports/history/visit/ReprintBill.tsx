@@ -3,6 +3,7 @@ import Icon from 'components/ui/base/Icon';
 import Modal from 'components/ui/base/Modal';
 import BillHeader from 'features/billing/components/BillHeader';
 import BillItems from 'features/billing/components/BillItems';
+import DuplicateStamp from 'features/billing/components/DuplicateStamp';
 import BillDocument from 'features/billing/document/BillDocument';
 import { useBillLook } from 'features/billing/hooks/useBillLook';
 import { useBillSend } from 'features/billing/hooks/useBillSend';
@@ -22,11 +23,11 @@ import { useSettings } from 'state/settings/useSettings';
 export default function ReprintBill({ visit: v, onClose }: { visit: Visit; onClose: () => void }) {
   const s = useSettings();
   const look = useBillLook(v.orderType);
-  const send = useBillSend();
+  const send = useBillSend(v.orders[v.orders.length - 1]?.id);
   const sym = s.currency_symbol || '₹';
   const dateStr = formatDate(v.startedAt, { day: '2-digit', month: 'short', year: 'numeric' });
   const timeStr = formatTime(v.startedAt);
-  const totals = { subtotal: v.subtotal, tax: v.tax, total: v.total };
+  const totals = v.bill ?? { subtotal: v.subtotal, tax: v.tax, total: v.total };
   const billData: BillData = {
     name: s.restaurant_name, address: s.address, phone: s.phone, logoUrl: s.logo_url ?? '', footer: s.bill_footer,
     tableLabel: tableDisplayLabel(v.tableId), dateStr, timeStr, invoiceNo: v.invoiceNo, customerName: v.customerName ?? '', customerPhone: v.customerPhone ?? '',
@@ -44,11 +45,12 @@ export default function ReprintBill({ visit: v, onClose }: { visit: Visit; onClo
   return (
     <Modal title="Bill" className={`max-w-sm bill-sheet bill-print-area${look.spec ? ' bill-styled' : ''}`} padded={false} onClose={onClose} z={70}>
       {!look.spec && <BillHeader name={s.restaurant_name} address={s.address} phone={s.phone} logoUrl={s.logo_url} tableLabel={tableDisplayLabel(v.tableId)} dateStr={dateStr} timeStr={timeStr} />}
+      <DuplicateStamp copy={send.copy} />
       <div className="bill-body bill-items-wrapper">
         {look.spec ? (
           <BillDocument spec={look.spec} data={billData} />
         ) : (
-          <BillItems items={v.items} totals={{ subtotal: v.subtotal, tax: v.tax, total: v.total }} sym={sym} taxPercent={v.rate} footer={s.bill_footer}
+          <BillItems items={v.items} totals={totals} sym={sym} taxPercent={v.rate} footer={s.bill_footer}
             customerGstin={v.customerGstin ?? undefined} customerName={v.customerName ?? undefined} customerPhone={v.customerPhone ?? undefined} />
         )}
       </div>

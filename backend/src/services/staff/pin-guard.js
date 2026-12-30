@@ -26,6 +26,12 @@ async function findAdminByPin(pin) {
   return null;
 }
 
+/** The active admin or supervisor whose PIN this is, or null. */
+async function findApproverByPin(pin) {
+  for (const s of staff.activeApproversWithPin()) if (await verifyPin(pin, s.pin)) return s;
+  return null;
+}
+
 const lockMessage = (ms) => `Too many wrong PINs. Try again in ${Math.max(1, Math.ceil(ms / 60000))} minute(s).`;
 
 /** Throws 429 while the device or the whole restaurant is locked. */
@@ -46,4 +52,13 @@ async function adminByPin(key, pin) {
   return admin;
 }
 
-module.exports = { pinFails, verifyPin, findAdminByPin, assertNotLocked, adminByPin, lockMessage, recordFail, recordSuccess };
+/** Like adminByPin, but a supervisor's PIN counts too. @returns { id, name, role } or null when wrong. */
+async function approverByPin(key, pin) {
+  assertNotLocked(key);
+  const who = await findApproverByPin(pin);
+  if (who) recordSuccess(key);
+  else recordFail(key);
+  return who;
+}
+
+module.exports = { pinFails, verifyPin, findAdminByPin, assertNotLocked, adminByPin, approverByPin, lockMessage, recordFail, recordSuccess };

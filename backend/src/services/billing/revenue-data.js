@@ -15,7 +15,7 @@ function build({ from, to, offset }) {
     const qty = b.items.reduce((s, i) => s + i.quantity, 0);
     totalItems += qty;
     const day = bump(daily, b.localDay, { date: b.localDay, revenue: 0, orders: 0, items_sold: 0, tax: 0, total_incl_tax: 0 });
-    day.revenue += b.taxable; day.orders += 1; day.items_sold += qty; day.tax += b.tax; day.total_incl_tax += b.total;
+    day.revenue += b.net; day.orders += 1; day.items_sold += qty; day.tax += b.tax; day.total_incl_tax += b.total;
 
     for (const i of b.items) {
       const it = bump(itemMap, i.name, { name: i.name, qty_sold: 0, revenue: 0 });
@@ -23,14 +23,16 @@ function build({ from, to, offset }) {
     }
     const method = b.paymentMethod || 'unknown';
     const pay = bump(payMap, method, { method, count: 0, revenue: 0 });
-    pay.count += 1; pay.revenue += b.taxable;
-    types[b.orderType].count += 1; types[b.orderType].revenue += b.taxable;
+    pay.count += 1; pay.revenue += b.net;
+    types[b.orderType].count += 1; types[b.orderType].revenue += b.net;
   }
 
   const sum = (f) => round2(d.bills.reduce((s, b) => s + f(b), 0));
-  const revenue = sum(b => b.taxable);
+  const revenue = sum(b => b.net);
   const summary = {
     revenue, tax: sum(b => b.tax), totalInclTax: sum(b => b.total), amountPaid: sum(b => b.amountPaid),
+    discount: sum(b => b.discount), charges: sum(b => b.charges), nonGst: sum(b => b.nonGst),
+    complimentary: { count: d.compBills.length, value: round2(d.compBills.reduce((s, b) => s + b.waived, 0)) },
     orders: d.bills.length, itemsSold: totalItems, avgOrder: d.bills.length ? revenue / d.bills.length : 0,
   };
 

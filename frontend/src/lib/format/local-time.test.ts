@@ -1,6 +1,6 @@
 import {
   tzOffsetMin, todayStr, monthStartStr, quarterStartStr, validateRange, minutesSince,
-  elapsedLabel, timeAgo, currentFyLabel, fyOptions, daysLeft, formatDayLabel,
+  elapsedLabel, timeAgo, currentFyLabel, fyOptions, daysLeft, formatDayLabel, setBusinessDayStart, minutesToTime, timeToMinutes,
 } from './local-time';
 
 test('tzOffsetMin is minutes ahead of UTC', () => {
@@ -54,4 +54,23 @@ test('daysLeft', () => {
 
 test('formatDayLabel shows the calendar date regardless of time zone', () => {
   expect(formatDayLabel('2026-01-05')).toBe('5 Jan');
+});
+
+test('with a 04:00 business day a 01:00 time still belongs to the day before, and from 04:00 on it is today', () => {
+  setBusinessDayStart(240);
+  expect(todayStr(new Date(2026, 4, 9, 1, 0, 0))).toBe('2026-05-08');
+  expect(todayStr(new Date(2026, 4, 9, 3, 59, 0))).toBe('2026-05-08');
+  expect(todayStr(new Date(2026, 4, 9, 4, 0, 0))).toBe('2026-05-09');
+  setBusinessDayStart(0);
+  expect(todayStr(new Date(2026, 4, 9, 1, 0, 0))).toBe('2026-05-09');
+});
+test('a nonsense business day start is ignored', () => {
+  setBusinessDayStart(NaN);
+  expect(todayStr(new Date(2026, 4, 9, 1, 0, 0))).toBe('2026-05-09');
+});
+test('minutes and HH:MM convert both ways', () => {
+  expect(minutesToTime(240)).toBe('04:00');
+  expect(minutesToTime(0)).toBe('00:00');
+  expect(timeToMinutes('04:30')).toBe(270);
+  expect(timeToMinutes('')).toBeNull();
 });

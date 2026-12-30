@@ -66,4 +66,13 @@ router.post('/check-pin', access.device, handle(async (req, res) => {
   res.json({ valid: !!admin });
 }));
 
+// confirm the PIN of someone who may approve (an admin or a supervisor). Unlike check-pin this opens nothing on its own: the route that is
+// being approved checks again what that person may approve.
+router.post('/check-approver', access.device, handle(async (req, res) => {
+  const { pin } = req.body || {};
+  if (!pin) fail(400, 'PIN required');
+  const who = await pinGuard.approverByPin(`dev:${ctx.get().device.id}`, pin);
+  res.json({ valid: !!who, role: who ? who.role : null });
+}));
+
 module.exports = router;

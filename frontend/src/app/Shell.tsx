@@ -7,6 +7,7 @@ import StaffSetupScreen from 'features/auth/components/StaffSetupScreen';
 import OfflineBar from 'features/offline/components/OfflineBar';
 import WelcomePopup from 'features/notifications/components/WelcomePopup';
 import PlanEndedScreen from 'features/subscription/PlanEndedScreen';
+import PlanGraceBar from 'features/subscription/PlanGraceBar';
 import { isOnline } from 'lib/offline/connection';
 import { useAdminLock } from 'state/admin-lock/useAdminLock';
 import { useAuth } from 'state/auth/useAuth';
@@ -73,6 +74,7 @@ export default function Shell() {
     <div className="h-app flex flex-col overflow-hidden bg-surface">
       <TopBar items={views.map(v => ({ key: v.key, label: v.label, locked: !!v.adminLocked }))} active={current?.key ?? ''} onSelect={k => { void select(k); }} />
       <OfflineBar />
+      <PlanGraceBar />
       <main className="flex-1 overflow-hidden">
         {blocked ? (
           <div className="h-full flex flex-col items-center justify-center gap-3 px-6 text-center">

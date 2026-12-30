@@ -68,4 +68,11 @@ const plainPinCount = (file) => withReadonly(file, (db) =>
 const restaurantName = (file) => withReadonly(file, (db) =>
   (db.prepare("SELECT value FROM settings WHERE key = 'restaurant_name'").get() || {}).value || null, null);
 
-module.exports = { looksLikePosBackup, validateBackup, plainPinCount, restaurantName };
+/** The highest invoice number a (staged, migrated) backup has issued: its counter, or its highest bill if that is higher. */
+const invoiceHigh = (file) => withReadonly(file, (db) => {
+  const seq = db.prepare("SELECT value FROM settings WHERE key = 'invoice_seq'").get();
+  const max = db.prepare('SELECT COALESCE(MAX(invoice_no), 0) AS n FROM orders').get().n;
+  return Math.max(seq ? parseInt(seq.value, 10) || 0 : 0, max);
+}, 0);
+
+module.exports = { looksLikePosBackup, validateBackup, plainPinCount, restaurantName, invoiceHigh };

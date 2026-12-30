@@ -48,8 +48,11 @@ function withShare(rows) {
   return rows.map(r => ({ ...r, revenue: round2(r.revenue), share: total > 0 ? round2((r.revenue / total) * 100) : 0 }));
 }
 
-/** @param offset restaurant time-zone offset in minutes ahead of UTC (already parsed by offsetFromQuery) */
-function build(query, offset) {
+/**
+ * @param offset the offset the days are filed by (business day, see lib/local-time)
+ * @param clockOffset the real time-zone offset: the heatmap shows real clock hours
+ */
+function build(query, offset, clockOffset = offset) {
   const { from, to, days } = resolveRange(query, offset);
   const prevFrom = addDaysStr(from, -days);
   const prevTo = addDaysStr(from, -1);
@@ -59,7 +62,7 @@ function build(query, offset) {
     period: { from, to, days }, previous: { from: prevFrom, to: prevTo },
     current: summary(cur), prior: summary(prev),
     daily: analytics.daily(cur.lo, cur.hi, offset).map(r => ({ day: r.day, revenue: round2(r.revenue), orders: r.orders })),
-    heatmap: heatmap(analytics.visitStarts(cur.lo, cur.hi), offset),
+    heatmap: heatmap(analytics.visitStarts(cur.lo, cur.hi), clockOffset),
     items: withShare(analytics.items(cur.lo, cur.hi)),
     categories: withShare(analytics.categories(cur.lo, cur.hi)).map(({ label, ...rest }) => ({ name: label, ...rest })),
     payments: reports.paymentBreakdownRange(cur.lo, cur.hi).map(p => ({ method: p.payment_method || 'unknown', count: p.count, revenue: round2(p.total) })),

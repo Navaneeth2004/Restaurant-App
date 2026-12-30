@@ -14,16 +14,21 @@ const maxSort = (catId) => db.prepare('SELECT MAX(sort_order) AS m FROM menu_ite
 const existsByName = (name, catId) =>
   !!db.prepare('SELECT id FROM menu_items WHERE LOWER(name) = LOWER(?) AND category_id = ?').get(name, catId);
 
-const insert = ({ name, description, price, categoryId, imagePath, sortOrder, available = 1, kitchenId = null }) =>
-  db.prepare('INSERT INTO menu_items (name, description, price, category_id, image_path, available, sort_order, kitchen_id) VALUES (?,?,?,?,?,?,?,?)')
-    .run(name, description, price, categoryId, imagePath, available, sortOrder, kitchenId).lastInsertRowid;
+const PLAIN_SALE = { tax_percent: null, tax_mode: 'gst', sold_by: 'unit', unit: null, open_max: null };
+const insert = ({ name, description, price, categoryId, imagePath, sortOrder, available = 1, kitchenId = null, sale = PLAIN_SALE }) =>
+  db.prepare(`INSERT INTO menu_items (name, description, price, category_id, image_path, available, sort_order, kitchen_id,
+    tax_percent, tax_mode, sold_by, unit, open_max) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(name, description, price, categoryId, imagePath, available, sortOrder, kitchenId,
+      sale.tax_percent, sale.tax_mode, sale.sold_by, sale.unit, sale.open_max).lastInsertRowid;
 
 const update = (id, f) => db.prepare(`
   UPDATE menu_items SET
     name = COALESCE(?, name), description = COALESCE(?, description), price = COALESCE(?, price),
     category_id = COALESCE(?, category_id), image_path = ?, available = COALESCE(?, available), kitchen_id = ?,
-    stock_count = ?, stock_start = ?
-  WHERE id = ?`).run(f.name, f.description, f.price, f.categoryId, f.imagePath, f.available, f.kitchenId, f.stockCount, f.stockStart, id);
+    stock_count = ?, stock_start = ?,
+    tax_percent = ?, tax_mode = ?, sold_by = ?, unit = ?, open_max = ?
+  WHERE id = ?`).run(f.name, f.description, f.price, f.categoryId, f.imagePath, f.available, f.kitchenId, f.stockCount, f.stockStart,
+    f.sale.tax_percent, f.sale.tax_mode, f.sale.sold_by, f.sale.unit, f.sale.open_max, id);
 
 const reorder = (rows) => {
   const stmt = db.prepare('UPDATE menu_items SET sort_order = ? WHERE id = ?');

@@ -2,6 +2,7 @@ import { LIMITS } from 'config/constants';
 import { clamp } from 'lib/input/input';
 import { isHexColor } from 'lib/browser/color';
 import type { Settings, SettingsPatch } from 'types/core/settings';
+import { chargesProblem, parseCharges, stringifyCharges } from './charges/charges';
 
 export interface FormShape {
   restaurant_name: string; address: string; phone: string; bill_footer: string;
@@ -11,6 +12,10 @@ export interface FormShape {
   report_email_enabled: string; report_email_time: string; report_email_to: string;
   kitchen_output: string; kot_paper_mm: string;
   counts_auto_reset: string; counts_reset_time: string;
+  day_start_min: string;
+  supervisor_discount_cap: string; supervisor_comp: string; cancel_grace_seconds: string;
+  /** The restaurant's bill charges as JSON (see hooks/charges.ts). */
+  bill_charges: string;
 }
 export type FormKey = keyof FormShape;
 
@@ -24,6 +29,9 @@ export const fromSettings = (s: Settings): FormShape => ({
   report_email_enabled: s.report_email_enabled || 'false', report_email_time: s.report_email_time || '23:00', report_email_to: s.report_email_to ?? '',
   kitchen_output: s.kitchen_output || 'screen', kot_paper_mm: s.kot_paper_mm || '58',
   counts_auto_reset: s.counts_auto_reset || 'false', counts_reset_time: s.counts_reset_time || '06:00',
+  day_start_min: s.day_start_min || '0',
+  supervisor_discount_cap: s.supervisor_discount_cap || '20', supervisor_comp: s.supervisor_comp || 'true', cancel_grace_seconds: s.cancel_grace_seconds || '120',
+  bill_charges: s.bill_charges || '[]',
 });
 
 /**
@@ -54,6 +62,12 @@ function billDetailsProblem(f: FormShape): string | null {
   return null;
 }
 
+const approvalProblem = (f: FormShape): string | null => {
+  if (!/^\d{1,3}$/.test(f.supervisor_discount_cap.trim()) || Number(f.supervisor_discount_cap) > 100) return 'The most a supervisor may discount is a whole percent from 0 to 100.';
+  if (!/^\d{1,4}$/.test(f.cancel_grace_seconds.trim()) || Number(f.cancel_grace_seconds) > 3600) return 'The time a waiter may cancel freely is a whole number of seconds from 0 to 3600.';
+  return null;
+};
+
 const countsProblem = (f: FormShape): string | null =>
   (/^([01]\d|2[0-3]):[0-5]\d$/.test(f.counts_reset_time) ? null : 'Choose the time the day starts.');
 
@@ -70,7 +84,7 @@ export function validateSettings(f: FormShape): string | null {
   if (!isHexColor(f.brand_color)) return 'Brand colour must look like #f97316.';
   if (f.gstin.trim() !== '' && f.gstin.trim().length !== LIMITS.gstin) return `GSTIN must be exactly ${LIMITS.gstin} characters (or leave it empty).`;
   if (f.currency_symbol.trim() === '') return 'Enter a currency symbol.';
-  return billDetailsProblem(f) ?? reportProblem(f) ?? countsProblem(f);
+  return billDetailsProblem(f) ?? reportProblem(f) ?? countsProblem(f) ?? approvalProblem(f) ?? chargesProblem(parseCharges(f.bill_charges));
 }
 
 /** Mirror of the server's logo rules (JPG, PNG, WEBP or GIF, at most 2 MB), so a bad file is refused before any upload. */
@@ -93,4 +107,7 @@ export const toPatch = (f: FormShape): SettingsPatch => ({
   report_email_enabled: f.report_email_enabled, report_email_time: f.report_email_time, report_email_to: f.report_email_to.trim(),
   kitchen_output: f.kitchen_output, kot_paper_mm: f.kot_paper_mm,
   counts_auto_reset: f.counts_auto_reset, counts_reset_time: f.counts_reset_time,
+  day_start_min: f.day_start_min,
+  supervisor_discount_cap: f.supervisor_discount_cap.trim(), supervisor_comp: f.supervisor_comp, cancel_grace_seconds: f.cancel_grace_seconds.trim(),
+  bill_charges: stringifyCharges(parseCharges(f.bill_charges)),
 });

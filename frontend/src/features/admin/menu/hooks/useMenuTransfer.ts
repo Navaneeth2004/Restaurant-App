@@ -11,7 +11,8 @@ export type ImportOutcome = { kind: 'ok'; text: string } | { kind: 'error'; text
 export function summarizeImport(r: MenuImportResult): string {
   const images = r.images_imported ? `, ${r.images_imported} images` : '';
   const kitchens = r.kitchens_added ? `, ${r.kitchens_added} kitchens` : '';
-  return `Done — ${r.categories_added} categories added, ${r.items_added} items added${images}${kitchens}, ${r.items_skipped} skipped`;
+  const groups = r.groups_added ? `, ${r.groups_added} add-on groups` : '';
+  return `Done — ${r.categories_added} categories added, ${r.items_added} items added${images}${kitchens}${groups}, ${r.items_skipped} skipped`;
 }
 
 export function useMenuTransfer() {

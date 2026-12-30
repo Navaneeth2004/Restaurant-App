@@ -2,6 +2,7 @@ import { useState } from 'react';
 import ConfirmDialog from 'components/ui/base/ConfirmDialog';
 import Icon from 'components/ui/base/Icon';
 import PinModal from 'components/pin/PinModal';
+import ReasonDialog from 'components/ui/dialogs/ReasonDialog';
 import { checkPin } from 'api/access/staff.api';
 import { tableDisplayLabel } from 'lib/input/ids';
 import { formatDate } from 'lib/format/local-time';
@@ -33,7 +34,8 @@ export default function VisitRow({ visit, sym, onChanged }: Props) {
       {bill && <ReprintBill visit={visit} onClose={() => setBill(false)} />}
       {edit && <PaymentEditModal visit={visit} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); onChanged(); }} />}
       {del.dialog && <ConfirmDialog {...del.dialog} />}
-      {del.pinOpen && <PinModal title="Admin PIN required" subtitle="Enter the admin PIN to delete this record" verify={checkPin} onSuccess={pin => void del.remove(pin)} onCancel={del.closePin} />}
+      {del.step === 'reason' && <ReasonDialog title="Why delete this record?" message="Type the reason. It is saved with the deletion and cannot be changed." confirmLabel="Continue" onSubmit={del.giveReason} onCancel={del.closeStep} />}
+      {del.step === 'pin' && <PinModal title="Admin PIN required" subtitle="Enter the admin PIN to delete this record" verify={checkPin} onSuccess={pin => void del.remove(pin)} onCancel={del.closeStep} />}
 
       <div className={`rounded-xl border border-surface-border bg-surface-card overflow-hidden hover:border-zinc-600 transition-colors ${del.busy ? 'opacity-50 pointer-events-none' : ''}`}>
         <VisitSummary visit={visit} sym={sym} expanded={open} onToggle={() => setOpen(o => !o)} />

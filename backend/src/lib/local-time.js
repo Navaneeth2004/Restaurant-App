@@ -4,7 +4,7 @@
  * The offset (minutes ahead of UTC, e.g. 330 for India) is stored per restaurant (setting tz_offset_min); the first
  * client that asks for a report sets it, so every device of one restaurant files the same days afterwards.
  */
-const MAX_OFFSET = 14 * 60;
+const MAX_OFFSET = 26 * 60;   // a real offset is at most 14 hours; the business-day shift (up to 12 hours) is taken off it
 
 function parseOffset(value) {
   const n = parseInt(value, 10);
@@ -22,6 +22,24 @@ function offsetFromQuery(req) {
   } catch (_) { /* no restaurant context: use what the client sent */ }
   return fromClient;
 }
+
+/**
+ * The BUSINESS day: a restaurant open past midnight can say its day starts at, say, 04:00 (setting `day_start_min`, minutes after
+ * midnight), so a 01:00 bill belongs to the day before. Reports file days with a shifted offset (real offset minus the start),
+ * while clock times and GST invoice dates keep the real one.
+ */
+const MAX_DAY_START = 12 * 60;
+function dayStartMin() {
+  try {
+    const n = parseInt(require('../repositories/catalog/settings.repo').get('day_start_min'), 10);
+    return Number.isFinite(n) ? Math.max(0, Math.min(MAX_DAY_START, n)) : 0;
+  } catch (_) { return 0; }
+}
+/** The offset to file the BUSINESS day by (needs the restaurant context; without a day start it is the real offset). */
+const businessOffset = (offset) => parseOffset(offset) - dayStartMin();
+
+/** Like offsetFromQuery, for the reports that follow the business day. */
+const dayOffsetFromQuery = (req) => businessOffset(offsetFromQuery(req));
 
 function modifier(offset) {
   const o = parseOffset(offset);
@@ -53,6 +71,6 @@ const localTimeOf = (iso, offset) =>
   new Date(new Date(iso).getTime() + parseOffset(offset) * 60000).toISOString().slice(11, 19);
 
 module.exports = {
-  parseOffset, offsetFromQuery, localDaySql, localMonthSql, localToday, localDayOf, localDMY, localTimeOf,
+  parseOffset, offsetFromQuery, dayOffsetFromQuery, businessOffset, dayStartMin, MAX_DAY_START, localDaySql, localMonthSql, localToday, localDayOf, localDMY, localTimeOf,
   addDaysStr, nextDay, dayStartUtcIso, dayRangeUtc,
 };

@@ -1,7 +1,7 @@
 'use strict';
 /** GSTR-9: annual return summary for an Indian financial year (April–March). */
 const { round2 } = require('../../lib/money');
-const { sumBills } = require('./bills');
+const { sumBills, byRate } = require('./bills');
 const { loadRange, itemQuantity } = require('./gst-data');
 const { effectiveRate, gstr9Itc } = require('./itc');
 
@@ -49,12 +49,14 @@ function build({ fy, offset }) {
       total_incl_tax: all.total,
       dine_in_taxable: round2(all.taxable - parcel.taxable), parcel_taxable: parcel.taxable,
     },
+    non_gst_value: all.nonGst,
+    rate_wise: byRate(d.bills).map(r => ({ rate: r.rate, taxable: r.taxable, cgst: r.cgst, sgst: r.sgst })),
     tax_paid: { integrated_tax: 0, central_tax: all.cgst, state_ut_tax: all.sgst, cess: 0, total: all.tax },
     itc_note: itc.note, itc: itc.itc,
-    hsn_summary: [{
-      num: 1, hsn_sc: d.profile.sacCode, desc: 'Restaurant Services', uqc: 'OTH', qty: itemQuantity(d.rows),
-      taxable: all.taxable, igst: 0, cgst: all.cgst, sgst: all.sgst, cess: 0,
-    }],
+    hsn_summary: byRate(d.bills).map((r, i) => ({
+      num: i + 1, hsn_sc: d.profile.sacCode, desc: 'Restaurant Services', uqc: 'OTH', rate: r.rate, qty: i === 0 ? itemQuantity(d.rows) : null,
+      taxable: r.taxable, igst: 0, cgst: r.cgst, sgst: r.sgst, cess: 0,
+    })),
     monthly_breakdown: monthlyBreakdown(d.bills),
   };
 }

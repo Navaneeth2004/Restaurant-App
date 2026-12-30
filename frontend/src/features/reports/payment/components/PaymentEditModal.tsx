@@ -15,7 +15,7 @@ import { usePaymentEdit } from '../hooks/usePaymentEdit';
 
 interface Props { visit: Visit; onClose: () => void; onSaved: () => void }
 
-/** Edit the payment, order type, GSTIN and date of a closed visit (the admin PIN is asked when saving). The same widgets as the bill's Payment tab. */
+/** Edit the payment, order type and GSTIN of a closed visit (the admin PIN is asked when saving). A bill's date never changes. The same widgets as the bill's Payment tab. */
 export default function PaymentEditModal({ visit, onClose, onSaved }: Props) {
   const settings = useSettings();
   const sym = settings.currency_symbol || '₹';
@@ -33,13 +33,6 @@ export default function PaymentEditModal({ visit, onClose, onSaved }: Props) {
               <div style={{ fontSize: 12, color: '#6b7280' }}>Currently: <strong style={{ textTransform: 'capitalize' }}>{visit.paymentMethod ?? 'not recorded'}</strong>{visit.rateRecorded ? '' : ' · tax rate not recorded, current rate used'}</div></div>
             <div style={{ textAlign: 'right' }}><div className="bill-label" style={{ marginBottom: 2 }}>Bill</div><div style={{ fontSize: 18, fontWeight: 800 }}>{formatMoney(visit.total, sym)}</div></div>
           </div>
-
-          <div className="bill-label">Order date &amp; time</div>
-          <div className="flex gap-2" style={{ marginBottom: 4 }}>
-            <input aria-label="Order date" type="date" className="bill-field" value={e.start.date} onChange={ev => e.setStart(s => ({ ...s, date: ev.target.value }))} />
-            <input aria-label="Order time" type="time" className="bill-field" value={e.start.time} onChange={ev => e.setStart(s => ({ ...s, time: ev.target.value }))} />
-          </div>
-          <p style={{ fontSize: 10, color: '#9ca3af', margin: '0 0 16px' }}>Change this to log a visit that really happened earlier. Every round of the visit moves by the same amount.</p>
 
           <OrderTypeSwitch value={form.orderType} onChange={t => patch('orderType', t)} />
           <div className="bill-label">Payment Method</div>

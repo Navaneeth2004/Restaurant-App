@@ -69,5 +69,22 @@ test('direct-billed rounds are not kitchen rounds; latest edit time wins; parcel
 
 test('identical items across rounds are merged for display', () => {
   const [v] = groupVisits([order({ session_id: 's', total: 10 }), order({ session_id: 's', total: 10 })], 5);
-  expect(v.items).toEqual([{ name: 'Wings', price: 10, quantity: 2, note: '' }]);
+  expect(v.items).toEqual([{ name: 'Wings', price: 10, quantity: 2, note: '', addons: [], unit: null }]);
+});
+
+test('a visit takes its subtotal, tax and total from the server\'s bill, with the discount and charges in it', () => {
+  const bill = {
+    subtotal: 200, discount: 20, discount_info: { type: 'percent' as const, value: 10, reason: 'Regular', by: 'Admin' }, charges: 18,
+    charge_lines: [{ label: 'Service', type: 'percent' as const, value: 10, amount: 18 }], taxable: 198, non_gst: 0, tax: 9.9, total: 207.9, slabs: [], comp: null,
+  };
+  const [v] = groupVisits([order({ session_id: 's', total: 200, tax_percent_snapshot: 5, bill })], 5);
+  expect([v.subtotal, v.tax, v.total]).toEqual([200, 9.9, 207.9]);
+  expect(v.amountPaid).toBe(207.9);
+  expect(v.bill?.charge_lines[0].label).toBe('Service');
+});
+
+test('a row without a bill from the server falls back to the visit\'s own rate', () => {
+  const [v] = groupVisits([order({ session_id: 's', total: 100, tax_percent_snapshot: 18 })], 5);
+  expect(v.bill).toBeNull();
+  expect(v.total).toBe(118);
 });

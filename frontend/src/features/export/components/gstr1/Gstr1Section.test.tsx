@@ -14,7 +14,7 @@ const data: Gstr1Preview = {
   b2cs: { invoice_count: 2, taxable_value: 100, central_tax: 2.5, state_ut_tax: 2.5 },
   b2b: { invoice_count: 1, gstin_count: 1, taxable_value: 50, central_tax: 1.25, state_ut_tax: 1.25 },
   totals: { taxable_value: 150, central_tax: 3.75, state_ut_tax: 3.75, total_tax: 7.5, total_incl_tax: 157.5 },
-  hsn_summary: [{ hsn_sc: '9963', desc: 'Restaurant Services', uqc: 'OTH', qty: 7, taxable: 150, central_tax: 3.75, state_ut_tax: 3.75 }], doc_issued: 3,
+  hsn_summary: [{ hsn_sc: '9963', desc: 'Restaurant Services', uqc: 'OTH', qty: 7, taxable: 150, central_tax: 3.75, state_ut_tax: 3.75 }], doc_issued: 3, rate_wise: [], non_gst_value: 0, complimentary: { count: 0, value: 0 },
 };
 beforeEach(() => { preview.mockReset(); preview.mockResolvedValue(data); (gstr1Download as jest.Mock).mockResolvedValue(new Blob(['{}'])); (downloadBlob as jest.Mock).mockReset(); });
 

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { API_ORIGIN } from 'config/env';
-import { fillFields, invoiceLabel } from 'lib/billing/bill-doc';
+import { fillFields, invoiceText } from 'lib/billing/bill-doc';
 import type { BillData } from 'lib/billing/bill-doc';
 import type { Align, BillBlock } from 'types/core/bill-style';
 import DetailBlockView from './DetailBlockViews';
@@ -28,7 +28,7 @@ export default function BlockView({ block: b, data: d }: { block: BillBlock; dat
     case 'meta': {
       const parts = [
         b.showTable && d.tableLabel, b.showDate && d.dateStr, b.showTime && d.timeStr,
-        b.showInvoice && invoiceLabel(d.invoiceNo), b.showCustomer && [d.customerName, d.customerPhone].filter(Boolean).join(' · '),
+        b.showInvoice && invoiceText(d.invoiceNo), b.showCustomer && [d.customerName, d.customerPhone].filter(Boolean).join(' · '),
       ].filter((p): p is string => typeof p === 'string' && p !== '');
       return b.layout === 'row'
         ? <div style={{ fontSize: b.size }}>{parts.join(' · ')}</div>

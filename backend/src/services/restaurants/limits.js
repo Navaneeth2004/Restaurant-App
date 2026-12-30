@@ -32,16 +32,26 @@ function planEnded(r) {
   return !Number.isNaN(end) && end + cfg.PLAN_GRACE_DAYS * DAY_MS < Date.now();
 }
 
+/** { endedAt, readOnlyAt } while the end date has passed but the grace days still keep the restaurant fully working; otherwise null. */
+function inGrace(r) {
+  if (!cfg.ENFORCE_TRIAL || !r.trial_ends_at || cfg.PLAN_GRACE_DAYS <= 0) return null;
+  const end = Date.parse(r.trial_ends_at);
+  if (Number.isNaN(end) || end > Date.now() || planEnded(r)) return null;
+  return { endedAt: r.trial_ends_at, readOnlyAt: new Date(end + cfg.PLAN_GRACE_DAYS * DAY_MS).toISOString() };
+}
+
 /**
  * { allowed: false, closed? } the restaurant cannot be used at all (suspended or closed);
  * { allowed: true, readOnly: true, endedAt } the plan ended: login works but writes are refused;
+ * { allowed: true, grace: { endedAt, readOnlyAt } } the plan ended but the grace days keep everything working;
  * { allowed: true } normal.
  */
 function accessState(r) {
   if (r.status === 'closed') return { allowed: false, closed: true, reason: 'closed' };
   if (r.status !== 'active') return { allowed: false, reason: r.suspended_reason || 'suspended' };
   if (planEnded(r)) return { allowed: true, readOnly: true, endedAt: r.trial_ends_at };
-  return { allowed: true };
+  const grace = inGrace(r);
+  return grace ? { allowed: true, grace } : { allowed: true };
 }
 
 /** true when the restaurant's plan does not allow another linked device */

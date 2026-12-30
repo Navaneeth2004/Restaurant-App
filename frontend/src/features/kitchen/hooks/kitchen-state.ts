@@ -1,4 +1,4 @@
-import { removeById, upsertById } from 'lib/orders/order-items';
+import { removeById, upsertById } from 'lib/orders/items/order-items';
 import type { EmptiedOrder } from 'types/core/realtime';
 import type { Order, OrderItem } from 'types/restaurant/orders';
 

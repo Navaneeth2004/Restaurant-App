@@ -1,5 +1,5 @@
 import type { Gstr1Preview, Gstr3b, Gstr9 } from 'types/office/export';
-import { annualOutwardRows, b2bRows, copyText, hsnRows, outwardRows, totalsRows } from './gst-rows';
+import { annualOutwardRows, b2bRows, copyText, hsnRows, nonGstRows, outwardRows, rateRows, totalsRows } from './gst-rows';
 
 const g1 = {
   item_qty: 7, b2cs: { invoice_count: 2, taxable_value: 100, central_tax: 2.5, state_ut_tax: 2.5 },
@@ -28,4 +28,19 @@ test('IGST and cess are the server values, not a hard-coded zero', () => {
   expect(outwardRows(g3).map(r => r.value)).toEqual([10, 1.5, 0, 0, 0.25]);
   const g9 = { outward: { b2b_taxable: 1, b2c_taxable: 2, total_taxable: 3, total_igst: 4, total_cgst: 5, total_sgst: 6, total_cess: 7 } } as Gstr9;
   expect(annualOutwardRows(g9).map(r => r.value)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+});
+
+test('a period with one GST rate shows no by-rate table; several rates give three lines each', () => {
+  const five = { rate: 5, taxable_value: 100, central_tax: 2.5, state_ut_tax: 2.5 };
+  const eighteen = { rate: 18, taxable_value: 50, central_tax: 4.5, state_ut_tax: 4.5 };
+  expect(rateRows([five])).toEqual([]);
+  expect(rateRows([five, eighteen]).map(r => [r.label, r.value])).toEqual([
+    ['5% — Taxable Value', 100], ['5% — Central Tax (CGST)', 2.5], ['5% — State/UT Tax (SGST)', 2.5],
+    ['18% — Taxable Value', 50], ['18% — Central Tax (CGST)', 4.5], ['18% — State/UT Tax (SGST)', 4.5],
+  ]);
+});
+
+test('sales outside GST get their own line only when there are some', () => {
+  expect(nonGstRows(0)).toEqual([]);
+  expect(nonGstRows(300)).toEqual([{ label: 'Value of supplies not under GST', value: 300 }]);
 });

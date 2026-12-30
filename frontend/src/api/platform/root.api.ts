@@ -2,8 +2,8 @@ import { buildUrl, request } from '../http';
 import { ensureRootTab } from 'lib/browser/root-tab';
 import type { AuditFilter } from 'types/office/audit';
 import type {
-  AuditRow, CreatedRestaurant, FeatureAdmin, NewRestaurantInput, RestaurantDetail, RestaurantPatch, RestaurantSummary, RootConfig, RootOverview,
-  Subscription, SubscriptionInput, TicketDetail, TicketFilter, TicketRow,
+  AuditRow, BackupCopy, CreatedRestaurant, FeatureAdmin, NewRestaurantInput, RestaurantDetail, RestaurantPatch, RestaurantSummary, RootConfig, RootOverview,
+  ServerBackups, Subscription, SubscriptionInput, TicketDetail, TicketFilter, TicketRow,
 } from 'types/office/root';
 import type { TicketStatus } from 'types/office/support';
 
@@ -19,6 +19,11 @@ export const rootLogout = () => send<{ success: boolean }>('/logout', 'POST');
 export const rootMe = (signal?: AbortSignal) => get<{ email: string | null }>('/me', undefined, signal);
 export const rootConfig = (signal?: AbortSignal) => get<RootConfig>('/config', undefined, signal);
 export const rootOverview = (signal?: AbortSignal) => get<RootOverview>('/overview', undefined, signal);
+export const serverBackups = (signal?: AbortSignal) => get<ServerBackups>('/backups', undefined, signal);
+export const runServerBackup = () => send<ServerBackups>('/backups/run', 'POST');
+export const restaurantCopies = (id: string, signal?: AbortSignal) => get<BackupCopy[]>(`/restaurants/${id}/backups`, undefined, signal);
+/** Puts ONE restaurant back from a server copy (asks for the root password again; everyone of that restaurant is signed out). */
+export const restoreFromCopy = (id: string, copy: string) => send<{ success: boolean }>(`/restaurants/${id}/restore-backup`, 'POST', { copy });
 /** Typing the root password again opens a short window for the dangerous actions (suspend, plan changes, owner password …). */
 export const confirmRootPassword = (password: string) => send<{ success: boolean; minutes: number }>('/confirm', 'POST', { password });
 

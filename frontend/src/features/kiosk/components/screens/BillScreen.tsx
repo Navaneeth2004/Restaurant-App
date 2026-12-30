@@ -1,7 +1,8 @@
 import Icon from 'components/ui/base/Icon';
-import { BillTotals } from 'lib/orders/bill';
+import { BillTotals } from 'lib/orders/bill/bill';
 import { formatMoney } from 'lib/format/money';
-import { mergeItems } from 'lib/orders/order-items';
+import { qtyLead } from 'lib/orders/items/item-text';
+import { mergeItems } from 'lib/orders/items/order-items';
 import type { KioskContext } from 'types/restaurant/kiosk';
 import type { Order } from 'types/restaurant/orders';
 import TotalsCard from '../parts/TotalsCard';
@@ -19,9 +20,10 @@ export default function BillScreen({ ctx, orders, totals, sym }: Props) {
       </div>
       <ul className="rounded-xl border border-surface-border bg-surface-card px-4 py-1 mb-3">
         {items.map(it => (
-          <li key={`${it.name}|${it.note}|${it.price}`} className="flex justify-between gap-4 py-2.5 border-b border-surface-border/60 last:border-0">
+          <li key={`${it.name}|${it.addons?.join()}|${it.note}|${it.price}`} className="flex justify-between gap-4 py-2.5 border-b border-surface-border/60 last:border-0">
             <div className="min-w-0">
-              <span className="text-white text-[13px]"><span className="font-mono font-bold text-brand-400">{it.quantity}×</span> {it.name}</span>
+              <span className="text-white text-[13px]"><span className="font-mono font-bold text-brand-400">{qtyLead(it)}</span> {it.name}</span>
+              {!!it.addons?.length && <p className="text-zinc-500 text-[11px] mt-0.5">+ {it.addons.join(', ')}</p>}
               {it.note && <p className="text-zinc-600 text-[11px] italic mt-0.5">{it.note}</p>}
             </div>
             <span className="font-mono text-zinc-500 text-[13px] flex-shrink-0">{formatMoney(it.price * it.quantity, sym)}</span>

@@ -1,4 +1,4 @@
-import { isDirectBill } from 'lib/orders/order-items';
+import { isDirectBill } from 'lib/orders/items/order-items';
 import { sumLines } from 'lib/format/money';
 import type { Order, OrderItem } from 'types/restaurant/orders';
 

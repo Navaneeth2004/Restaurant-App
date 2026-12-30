@@ -3,8 +3,8 @@
  * Who may call a route. EVERY route must declare one of these (routes/index.js refuses to boot otherwise):
  *   access.public  no login needed (the gate decides, e.g. owner login or a customer QR token)
  *   access.device  a linked device, staff PIN not required (PIN screen, heartbeat)
- *   access.any     any logged-in staff (admin, waiter, kitchen)
- *   access.floor   admin or waiter  (everything the kitchen screen must NOT touch)
+ *   access.any     any logged-in staff (admin, supervisor, waiter, kitchen)
+ *   access.floor   admin, supervisor or waiter  (everything the kitchen screen must NOT touch)
  *   access.admin   admin only
  *   access.root    the platform operator (root console)
  */
@@ -26,8 +26,8 @@ function staffGuard(level, roles) {
 module.exports = {
   public: mark((req, res, next) => next(), 'public'),
   device: mark((req, res, next) => (ctx.get().device ? next() : deny(res, 401, 'This device is not linked to a restaurant.', 'device_required')), 'device'),
-  any: staffGuard('any', ['admin', 'waiter', 'kitchen']),
-  floor: staffGuard('floor', ['admin', 'waiter']),
+  any: staffGuard('any', ['admin', 'supervisor', 'waiter', 'kitchen']),
+  floor: staffGuard('floor', ['admin', 'supervisor', 'waiter']),
   admin: staffGuard('admin', ['admin']),
   root: mark((req, res, next) => (req.root ? next() : deny(res, 401, 'Please log in.', 'root_required')), 'root'),
 };

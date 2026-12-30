@@ -52,3 +52,13 @@
   .fixed.inset-0:has(> .bill-sheet[role="dialog"]) { padding: 0 !important; }
   .bill-sheet[role="dialog"] { height: 100%; max-height: none; max-width: none; border-radius: 0; border: none; }
 }
+
+/* Discount / waive charges / complimentary, under the bill's items: light chips that belong on the white sheet. */
+.bill-adjust { padding: 4px 16px 12px; }
+.bill-adjust-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.bill-adjust-note { margin-top: 6px; font-size: 11px; color: #9ca3af; }
+.bill-chip { padding: 7px 14px; border-radius: 999px; border: 1.5px dashed #d1d5db; background: #fff; color: #374151; font-size: 12px; font-weight: 600; }
+.bill-chip:hover:not(:disabled) { background: #f9fafb; border-color: #9ca3af; }
+.bill-chip:disabled { opacity: 0.4; }
+.bill-chip-on { border-style: solid; border-color: #fcd34d; background: #fffbeb; color: #92400e; }
+.bill-chip-on:hover:not(:disabled) { background: #fef3c7; border-color: #f59e0b; }

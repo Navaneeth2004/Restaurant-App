@@ -72,7 +72,7 @@ module.exports = async (t) => {
   r = await A.get('/api/export/menu');
   const menuJson = JSON.parse(new AdmZip(r.data).readAsText('menu.json'));
   check('the menu export lists the kitchens and each item\'s kitchen',
-    menuJson.version === 3 && menuJson.kitchens.map(k => k.name).join() === 'Food,Ice cream' && menuJson.items.find(i => i.name === 'Ice Cream').kitchen_name === 'Ice cream'
+    menuJson.version === 4 && menuJson.kitchens.map(k => k.name).join() === 'Food,Ice cream' && menuJson.items.find(i => i.name === 'Ice Cream').kitchen_name === 'Ice cream'
     && menuJson.items.find(i => i.name === 'Crispy Wings').kitchen_name === null, menuJson.kitchens);
 
   const gelato = { ...menuJson.items.find(i => i.name === 'Ice Cream'), name: 'Gelato' };
@@ -86,4 +86,32 @@ module.exports = async (t) => {
   check('a kitchen with the same name is reused, not created twice', r.status === 200 && r.data.items_added === 1 && r.data.kitchens_added === 0, r);
   r = await Y.A.post('/api/export/menu/import', { categories: menuJson.categories, items: [{ ...gelato, name: 'Old file' , kitchen_name: undefined }] });
   check('an older file without kitchens still imports', r.status === 200 && r.data.items_added === 1, r);
+
+  // portions, add-ons, GST and selling options travel with the menu
+  r = await A.put(`/api/menu/${cream.id}/variants`, { variants: [{ name: 'Scoop', price: 40, portion_factor: 0.5 }, { name: 'Tub', price: 120, portion_factor: 1 }] });
+  check('portions are saved on the item', r.status === 200, r);
+  r = await A.post('/api/menu/addon-groups', { name: 'Toppings', required: false, multiple: true, addons: [{ name: 'Nuts', price: 15 }, { name: 'Sauce', price: 10 }] });
+  const toppings = r.data;
+  r = await A.put(`/api/menu/${cream.id}/addon-groups`, { group_ids: [toppings.id] });
+  const tax = new FormData();
+  tax.append('tax_mode', 'gst'); tax.append('tax_percent', '5');
+  r = await A.call('PUT', `/api/menu/${cream.id}`, tax);
+  check('the item has its own GST rate', r.status === 200 && r.data.tax_percent === 5, r);
+  r = await A.get('/api/export/menu');
+  const full = JSON.parse(new AdmZip(r.data).readAsText('menu.json'));
+  const exported = full.items.find(i => i.name === 'Ice Cream');
+  check('the export lists the add-on groups and, on each item, its portions, add-ons, GST and selling options',
+    full.add_on_groups.length === 1 && full.add_on_groups[0].addons.length === 2 && exported.variants.map(v => v.name).join() === 'Scoop,Tub'
+    && exported.variants[0].portion_factor === 0.5 && exported.addon_groups.join() === 'Toppings' && exported.tax_percent === 5 && exported.sold_by === 'unit', full);
+  r = await Y.A.post('/api/export/menu/import', { categories: full.categories, add_on_groups: full.add_on_groups, items: [{ ...exported, name: 'Sundae' }] });
+  check('importing it adds the group and the item', r.status === 200 && r.data.items_added === 1 && r.data.groups_added === 1, r);
+  r = await Y.A.get('/api/menu');
+  const sundae = r.data.find(m => m.name === 'Sundae');
+  check('the new item has its portions, its add-on group, its own GST rate and the same stock share',
+    sundae && sundae.variants.length === 2 && sundae.variants[0].portion_factor === 0.5 && sundae.addon_groups.length === 1 && sundae.addon_groups[0].addons.length === 2 && sundae.tax_percent === 5, sundae);
+  r = await Y.A.post('/api/export/menu/import', { categories: full.categories, add_on_groups: full.add_on_groups, items: [{ ...exported, name: 'Sundae 2' }] });
+  r = await Y.A.get('/api/menu/addon-groups');
+  check('an add-on group with the same name is reused, not made twice', r.data.length === 1, r.data);
+  r = await Y.A.post('/api/export/menu/import', { categories: full.categories, items: [{ ...exported, name: 'Bad', variants: [{ name: '', price: 1 }] }, { ...exported, name: 'Bad 2', tax_percent: 500 }] });
+  check('an item whose portions or GST rate are not valid is skipped, not half-added', r.status === 200 && r.data.items_added === 0 && r.data.items_skipped === 2, r);
 };

@@ -2,7 +2,7 @@ import Icon from 'components/ui/base/Icon';
 import Spinner from 'components/ui/feedback/Spinner';
 import { CartLine } from 'lib/orders/cart';
 import { formatMoney, sumLines } from 'lib/format/money';
-import { countQuantity } from 'lib/orders/order-items';
+import { countQuantity } from 'lib/orders/items/order-items';
 
 interface Props {
   lines: ReadonlyArray<CartLine>; sym: string; open: boolean; busy: boolean; hasOrders: boolean;
@@ -22,7 +22,7 @@ export default function CartBar({ lines, sym, open, busy, hasOrders, onToggle, o
                 <button type="button" aria-label={`Remove one ${l.name}`} className={stepper} onClick={() => onQty(i, -1)}><Icon name={l.quantity === 1 ? 'x' : 'minus'} className="w-3 h-3" strokeWidth={2.5} /></button>
                 <span className="font-mono font-bold text-white text-xs w-4 text-center">{l.quantity}</span>
                 <button type="button" aria-label={`Add one ${l.name}`} className={stepper} onClick={() => onQty(i, 1)}><Icon name="plus" className="w-3 h-3" strokeWidth={2.5} /></button>
-                <span className="flex-1 text-white text-xs leading-snug">{l.name}</span>
+                <span className="flex-1 text-white text-xs leading-snug">{l.name}{!!l.addon_names?.length && <span className="block text-zinc-500 text-[10px]">+ {l.addon_names.join(', ')}</span>}</span>
                 <span className="font-mono text-zinc-500 text-[11px]">{formatMoney(l.price * l.quantity, sym)}</span>
               </div>
               <input className="input mt-1.5 py-1 text-[11px]" placeholder="Note (optional)" maxLength={200} value={l.note} onChange={e => onNote(i, e.target.value)} />

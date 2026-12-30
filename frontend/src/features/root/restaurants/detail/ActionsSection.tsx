@@ -4,10 +4,11 @@ import { useConfirmAction } from 'hooks/async/useConfirmAction';
 import type { RestaurantDetail } from 'types/office/root';
 import { Section } from '../../ui/Layout';
 import type { useRestaurantDetail } from '../hooks/useRestaurantDetail';
+import RestoreFromCopy from './backup/RestoreFromCopy';
 import { DeleteDialog, PasswordDialog, SuspendDialog } from './ActionDialogs';
 
 type Actions = ReturnType<typeof useRestaurantDetail>;
-type Dialog = 'suspend' | 'password' | 'delete' | null;
+type Dialog = 'suspend' | 'password' | 'delete' | 'restore' | null;
 
 const BTN = 'btn btn-sm w-full justify-center';
 
@@ -29,6 +30,7 @@ export default function ActionsSection({ d, a, onDeleted }: { d: RestaurantDetai
         {d.status === 'pending' && <button type="button" className={`${BTN} btn-brand`} disabled={a.busy} onClick={() => ask({ title: 'Verify this owner by hand?', message: `${d.owner?.email ?? 'The owner'} will be marked as verified and the restaurant opens, without the emailed code.`, confirmLabel: 'Verify owner', action: async () => { await a.verifyOwner(); } })}>Verify owner manually</button>}
         <button type="button" className={BTN} disabled={a.busy} onClick={() => ask({ title: 'Revoke all devices?', message: 'Every device of this restaurant is disconnected. They must link again.', confirmLabel: 'Revoke all', danger: true, action: async () => { await a.revokeAll(); } })}>Revoke all devices</button>
         <button type="button" className={BTN} onClick={() => setDialog('password')}>Reset owner password</button>
+        {!closed && <button type="button" className={BTN} onClick={() => setDialog('restore')}>Restore from server copy…</button>}
       </div>
       <div className="mt-4 pt-4 border-t border-surface-border flex flex-col sm:flex-row sm:items-center gap-2">
         <p className="text-zinc-500 text-xs flex-1">{closed ? 'Permanent: removes the data of this closed account.' : 'Permanent: removes the restaurant, its data and photos.'}</p>
@@ -37,6 +39,7 @@ export default function ActionsSection({ d, a, onDeleted }: { d: RestaurantDetai
       {confirm && <ConfirmDialog {...confirm} />}
       {dialog === 'suspend' && <SuspendDialog onCancel={close} onDone={r => { close(); void a.suspend(r); }} />}
       {dialog === 'password' && <PasswordDialog onCancel={close} onDone={pw => { close(); void a.resetPassword(pw); }} />}
+      {dialog === 'restore' && <RestoreFromCopy id={d.id} name={d.name} busy={a.busy} onCancel={close} onRestore={c => { close(); void a.restoreCopy(c); }} />}
       {dialog === 'delete' && <DeleteDialog name={d.name} onCancel={close} onDone={async (n, pw) => { close(); if (await a.remove(n, pw)) onDeleted(); }} />}
     </Section>
   );

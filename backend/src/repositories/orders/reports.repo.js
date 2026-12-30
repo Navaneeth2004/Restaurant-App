@@ -12,7 +12,7 @@ const NOT_ARCHIVED_DINE_IN = "(is_parcel = 0 OR is_parcel IS NULL) AND (is_archi
 const todayTotals = (offset, day) => {
   const { lo, hi } = dayRangeUtc(day, day, offset);
   return db.prepare(`
-    SELECT COALESCE(SUM(total), 0) AS total, COUNT(DISTINCT COALESCE(session_id, id)) AS session_count
+    SELECT COALESCE(SUM(total + COALESCE(bill_adjust, 0)), 0) AS total, COUNT(DISTINCT COALESCE(session_id, id)) AS session_count
     FROM orders WHERE status = 'closed' AND closed_at >= ? AND closed_at < ?`).get(lo, hi);
 };
 
@@ -40,7 +40,7 @@ const topItems = (offset, day, limit = 5) => {
 /** Revenue per payment method between two UTC instants, counted per VISIT (the method lives on one row of a multi-round visit). */
 const paymentBreakdownRange = (lo, hi) => db.prepare(`
   SELECT payment_method, COUNT(*) AS count, SUM(total) AS total FROM (
-    SELECT MAX(payment_method) AS payment_method, SUM(total) AS total
+    SELECT MAX(payment_method) AS payment_method, SUM(total + COALESCE(bill_adjust, 0)) AS total
     FROM orders WHERE status = 'closed' AND closed_at >= ? AND closed_at < ?
     GROUP BY COALESCE(session_id, id)
   ) GROUP BY payment_method`).all(lo, hi);
@@ -50,10 +50,11 @@ const paymentBreakdown = (offset, day) => {
   return paymentBreakdownRange(lo, hi);
 };
 
-function history({ from, to, limit, offset }) {
+function history({ from, to, limit, offset, before }) {
   const where = ["status = 'closed'"], vals = [];
   if (from) { where.push('closed_at >= ?'); vals.push(dayStartUtcIso(from, offset)); }
   if (to) { where.push('closed_at < ?'); vals.push(dayStartUtcIso(nextDay(to), offset)); }
+  if (before) { where.push('closed_at <= ?'); vals.push(before); }   // bills closed at that very moment may be shown already: the caller drops duplicates
   const rows = db.prepare(`SELECT * FROM orders WHERE ${where.join(' AND ')} ORDER BY closed_at DESC LIMIT ?`).all(...vals, limit);
   return items.attachTo(rows);
 }
@@ -62,7 +63,7 @@ function history({ from, to, limit, offset }) {
 const revenueByDay = (offset) => {
   const lo = dayStartUtcIso(addDaysStr(localToday(offset), -29), offset);
   return db.prepare(`
-    SELECT ${localDaySql('closed_at', offset)} AS day, SUM(total) AS revenue, COUNT(DISTINCT COALESCE(session_id, id)) AS orders
+    SELECT ${localDaySql('closed_at', offset)} AS day, SUM(total + COALESCE(bill_adjust, 0)) AS revenue, COUNT(DISTINCT COALESCE(session_id, id)) AS orders
     FROM orders WHERE status = 'closed' AND closed_at >= ?
     GROUP BY day ORDER BY day ASC`).all(lo);
 };

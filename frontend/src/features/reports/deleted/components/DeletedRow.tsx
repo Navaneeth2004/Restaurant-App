@@ -21,7 +21,8 @@ export default function DeletedRow({ record: r, sym }: { record: DeletedRecord; 
             <PaymentBadge method={r.payment_method} />
           </div>
           <p className="text-zinc-400 text-xs">Deleted {formatDateTime(r.deleted_at)}{r.deleted_by && <> by <span className="text-zinc-200 font-medium">{r.deleted_by}</span></>}</p>
-          <p className="text-zinc-600 text-[11px] mt-0.5">Visit was on {formatDateTime(r.visit_at)}</p>
+          <p className="text-zinc-600 text-[11px] mt-0.5">Visit was on {formatDateTime(r.visit_at)}{r.invoice_no ? ` · invoice ${r.invoice_no}` : ''}</p>
+          {r.reason && <p className="text-zinc-300 text-[11px] mt-0.5">Reason: {r.reason}</p>}
         </div>
         <div className="flex-shrink-0 text-right">
           <div className="font-mono font-bold text-sm text-white">{formatMoney(r.bill_total, sym)}</div>

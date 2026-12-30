@@ -3,7 +3,13 @@ import { checkPin } from 'api/access/staff.api';
 import PinModal from 'components/pin/PinModal';
 import Icon from 'components/ui/base/Icon';
 import Spinner from 'components/ui/feedback/Spinner';
+import type { RestorePreview } from 'types/office/backup';
 import { useRestore } from '../hooks/useBackup';
+
+function lostNote(p: RestorePreview | null): string {
+  if (!p || p.invoices_lost <= 0) return '';
+  return ` This removes ${p.invoices_lost} bill(s) issued after this backup (invoice ${p.first} to ${p.last}). Their numbers will not be reused.`;
+}
 
 export default function RestoreCard() {
   const input = useRef<HTMLInputElement>(null);
@@ -21,7 +27,7 @@ export default function RestoreCard() {
       <input ref={input} type="file" accept=".zip,application/zip" aria-label="Backup file" className="hidden"
         onChange={e => { r.choose(e.target.files?.[0]); e.target.value = ''; }} />
       {r.file && (
-        <PinModal title="Confirm Restore" subtitle={`Enter admin PIN to replace all current data with “${r.file.name}”`}
+        <PinModal title="Confirm Restore" subtitle={`Enter admin PIN to replace all current data with “${r.file.name}”.${lostNote(r.preview)}`}
           verify={checkPin} onSuccess={() => void r.restore()} onCancel={r.cancel} />
       )}
     </div>

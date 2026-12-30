@@ -11,7 +11,7 @@ const limits = require('../restaurants/limits');
 const pinGuard = require('./pin-guard');
 const sessions = require('./sessions');
 
-const ROLES = ['admin', 'waiter', 'kitchen'];
+const ROLES = ['admin', 'supervisor', 'waiter', 'kitchen'];
 const hashPin = (pin) => bcrypt.hash(String(pin), 10);
 const planLimit = () => limits.check(ctx.get().restaurant, 'max_staff', staff.countActive());
 

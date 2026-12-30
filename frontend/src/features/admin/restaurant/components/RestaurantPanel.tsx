@@ -13,6 +13,9 @@ import { useFeatures } from 'state/features/useFeatures';
 import BillDetailsSection from '../../billstyles/components/BillDetailsSection';
 import BillStylesSection from '../../billstyles/components/BillStylesSection';
 import KitchenOutputSection from './kot/KitchenOutputSection';
+import BillChargesSection from './charges/BillChargesSection';
+import ApprovalsSection from 'features/admin/restaurant/components/approvals/ApprovalsSection';
+import BusinessDaySection from './day/BusinessDaySection';
 import CountsDaySection from './counts/CountsDaySection';
 import ReportEmailSection from './ReportEmailSection';
 import PlansScreen from './subscription/PlansScreen';
@@ -28,6 +31,9 @@ export default function RestaurantPanel() {
       <form className="space-y-5" onSubmit={e => { e.preventDefault(); if (s.dirty && !s.problem) void s.save(); }}>
         <IdentitySection s={s} />
         <TaxSection s={s} />
+        <BillChargesSection s={s} />
+        <ApprovalsSection s={s} />
+        <BusinessDaySection s={s} />
         <GstSection s={s} />
         {isOn(FEATURE.billStyles) && <BillDetailsSection form={s.form} set={s.set} />}
         {isOn(FEATURE.reportsDailyEmail) && <ReportEmailSection s={s} />}

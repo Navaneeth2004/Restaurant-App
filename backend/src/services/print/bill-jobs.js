@@ -19,7 +19,8 @@ function create(body) {
   const b = body || {};
   if (!isObject(b) || !PAPERS.includes(b.paper)) fail(400, 'Choose the paper width of the bill printer.');
   if (!isObject(b.data) && !isObject(b.classic)) fail(400, 'There is no bill to print.');
-  const payload = { paper: b.paper, spec: isObject(b.spec) ? b.spec : null, data: isObject(b.data) ? b.data : null, classic: isObject(b.classic) ? b.classic : null };
+  const copy = Number.isInteger(b.copy) && b.copy > 1 && b.copy < 1000 ? b.copy : null;   // a closed bill printed again: the paper says DUPLICATE
+  const payload = { paper: b.paper, spec: isObject(b.spec) ? b.spec : null, data: isObject(b.data) ? b.data : null, classic: isObject(b.classic) ? b.classic : null, copy };
   if (Buffer.byteLength(JSON.stringify(payload)) > MAX_BYTES) fail(413, 'This bill is too large to print.');
   const restaurantId = ctx.restaurantId();
   if (helper.onlineCount(restaurantId, 'bill') === 0) fail(409, 'No bill printer is connected.', { code: 'no_bill_printer' });

@@ -2,6 +2,7 @@ import type { Staff } from 'types/core/auth';
 
 export const ROLE_STYLES = {
   admin: 'bg-red-500/15 text-red-400 border-red-500/25',
+  supervisor: 'bg-amber-500/15 text-amber-400 border-amber-500/25',
   kitchen: 'bg-blue-500/15 text-blue-400 border-blue-500/25',
   waiter: 'bg-brand-500/15 text-brand-400 border-brand-500/25',
 } as const;

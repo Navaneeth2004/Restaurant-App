@@ -37,14 +37,22 @@ module.exports = {
   DEFAULT_COUNTRY_CODE: process.env.DEFAULT_COUNTRY_CODE || '91',
   MAX_OPEN_TENANTS: parseInt(process.env.MAX_OPEN_TENANTS || '100', 10),
   ENFORCE_TRIAL: bool(process.env.ENFORCE_TRIAL, false),
-  // Days after "Plan ends" before a restaurant turns read-only (only when ENFORCE_TRIAL=true).
-  PLAN_GRACE_DAYS: Math.max(0, parseInt(process.env.PLAN_GRACE_DAYS || '0', 10) || 0),
+  // Days after "Plan ends" before a restaurant turns read-only (only when ENFORCE_TRIAL=true). 0 = right away.
+  PLAN_GRACE_DAYS: days(process.env.PLAN_GRACE_DAYS, 7),
   // Shown on the "Your plan ended" screen (an email address, phone number or link).
   SUPPORT_CONTACT: process.env.SUPPORT_CONTACT || '',
 
   // Log clean-up, in days (0 = keep for ever): the root audit log, and resolved/closed support tickets with their screenshots.
   AUDIT_RETENTION_DAYS: days(process.env.AUDIT_RETENTION_DAYS, 90),
   TICKET_RETENTION_DAYS: days(process.env.TICKET_RETENTION_DAYS, 180),
+
+  // Automatic nightly copy of accounts.db + every restaurant database, kept on this server (photos are not included: copy DATA_DIR/files).
+  BACKUP_AUTO: !IS_TEST && process.env.BACKUP_AUTO !== 'false',
+  BACKUP_DIR: process.env.BACKUP_DIR ? path.resolve(process.env.BACKUP_DIR) : path.join(DATA_DIR, '..', 'pos-backups'),
+  BACKUP_KEEP: days(process.env.BACKUP_KEEP, 14),
+  BACKUP_HOUR: Math.min(23, days(process.env.BACKUP_HOUR, 3)),   // server clock: the copy is taken once after this hour
+  // Largest backup zip a restaurant can restore (the unpacked size may be three times that).
+  MAX_RESTORE_MB: days(process.env.MAX_RESTORE_MB, 200) || 200,
 
   // Email (sign-up codes, password reset, root login). Without SMTP_HOST the codes are only printed to the console (development).
   SMTP_HOST: process.env.SMTP_HOST || '',

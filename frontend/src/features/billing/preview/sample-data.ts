@@ -1,9 +1,9 @@
 import { billDetailsOf } from 'lib/billing/details/bill-details';
 import { formatDate, formatTime } from 'lib/format/local-time';
 import { sumLines } from 'lib/format/money';
-import { billTotals, parseTaxPercent } from 'lib/orders/bill';
+import { billTotals, parseTaxPercent } from 'lib/orders/bill/bill';
 import type { BillData, BillDetails } from 'lib/billing/bill-doc';
-import type { MergedItem } from 'lib/orders/order-items';
+import type { MergedItem } from 'lib/orders/items/order-items';
 import type { BillStyleSpec } from 'types/core/bill-style';
 import type { Settings } from 'types/core/settings';
 

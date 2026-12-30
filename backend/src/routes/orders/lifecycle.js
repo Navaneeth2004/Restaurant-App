@@ -4,6 +4,7 @@ const access = require('../../middleware/access');
 const feature = require('../../middleware/feature');
 const { handle } = require('../../lib/http');
 const { cancelItem, cancelRound } = require('../../services/orders/cancel');
+const cancelApproval = require('../../services/orders/cancel-approval');
 const { deliver } = require('../../services/orders/deliver');
 const { closeSession } = require('../../services/orders/close-session');
 const { markReady } = require('../../services/orders/kitchen-ready');
@@ -11,14 +12,18 @@ const events = require('../../realtime/order-events');
 
 const router = express.Router();
 
-router.patch('/:id/cancel-item', access.floor, feature.of('waiter'), handle((req, res) => {
+router.patch('/:id/cancel-item', access.floor, feature.of('waiter'), handle(async (req, res) => {
+  const approval = await cancelApproval.approve(req.params.id, req.body);
   const result = cancelItem(req.params.id, (req.body || {}).item_id);
+  cancelApproval.log(approval, { items: [{ name: result.cancelledItem.name, quantity: result.cancelledItem.quantity, price: result.cancelledItem.price }] });
   events.itemCancelled(req.io, req.params.id, result);
   res.json(result.updatedOrder || { success: true });
 }));
 
-router.patch('/:id/cancel', access.floor, feature.of('waiter'), handle((req, res) => {
+router.patch('/:id/cancel', access.floor, feature.of('waiter'), handle(async (req, res) => {
+  const approval = await cancelApproval.approve(req.params.id, req.body);
   const result = cancelRound(req.params.id);
+  cancelApproval.log(approval, { items: result.items.map(i => ({ name: i.name, quantity: i.quantity, price: i.price })), whole_round: true });
   events.roundCancelled(req.io, req.params.id, result);
   res.json({ success: true });
 }));

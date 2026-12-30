@@ -2,7 +2,7 @@ import Icon from 'components/ui/base/Icon';
 import { tableDisplayLabel } from 'lib/input/ids';
 import { formatDate, formatTime } from 'lib/format/local-time';
 import { formatMoney, round2 } from 'lib/format/money';
-import { countQuantity } from 'lib/orders/order-items';
+import { countQuantity } from 'lib/orders/items/order-items';
 import type { Visit } from 'lib/orders/visits';
 import PaymentBadge from '../../components/PaymentBadge';
 import { DiffBadge, OrderTypeBadge, Tag } from './VisitBadges';
@@ -27,6 +27,7 @@ export default function VisitSummary({ visit: v, sym, expanded, onToggle }: Prop
           <PaymentBadge method={v.paymentMethod} />
           {hasDiff && <DiffBadge diff={diff} sym={sym} />}
           {v.editedAt && <Tag tone="amber">Edited</Tag>}
+          {v.lateNote && <Tag tone="amber">Late entry</Tag>}
         </div>
         {v.customerName && <div className="text-zinc-400 text-xs truncate mb-0.5">{v.customerName}{v.customerPhone && <span className="text-zinc-600"> · {v.customerPhone}</span>}</div>}
         <div className="flex items-center gap-1.5 text-zinc-500 text-xs">

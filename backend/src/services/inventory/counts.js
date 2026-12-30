@@ -10,7 +10,7 @@ const { fail } = require('../../lib/http');
 const menu = require('../../repositories/catalog/menu.repo');
 const days = require('../../repositories/inventory/count-days.repo');
 const settings = require('../../repositories/catalog/settings.repo');
-const { localToday, parseOffset } = require('../../lib/local-time');
+const { localToday, parseOffset, businessOffset } = require('../../lib/local-time');
 const { blockedBy } = require('../features/resolve');
 
 const KEY = 'inventory.counts';
@@ -21,7 +21,7 @@ function enabled() {
   return Boolean(restaurant) && !blockedBy(restaurant, [KEY]);
 }
 
-const today = () => localToday(parseOffset(settings.get('tz_offset_min')));
+const today = () => localToday(businessOffset(parseOffset(settings.get('tz_offset_min'))));
 
 /** The day's record of an item: what it started with, what was sold, when it ran out. Never stops an order. */
 function log(before, delta) {
@@ -37,8 +37,8 @@ function apply(lines, sign) {
   try {
     let changed = 0;
     for (const l of lines) {
-      const qty = Number(l.quantity);
-      if (!l.menu_item_id || !Number.isInteger(qty) || qty <= 0) continue;
+      const qty = Math.round(Number(l.quantity) * (l.portion_factor ?? 1) * 1000) / 1000;       // half a portion takes half off
+      if (!l.menu_item_id || !Number.isFinite(qty) || qty <= 0) continue;
       const before = menu.rawById(l.menu_item_id);
       const moved = menu.adjustCount(l.menu_item_id, sign * qty);
       if (moved && before) { changed += moved; log(before, sign * qty); }
@@ -51,7 +51,7 @@ function apply(lines, sign) {
 function assertEnough(lines) {
   if (!enabled()) return;
   const wanted = new Map();
-  for (const l of lines) wanted.set(l.menu_item_id, (wanted.get(l.menu_item_id) || 0) + Number(l.quantity));
+  for (const l of lines) wanted.set(l.menu_item_id, (wanted.get(l.menu_item_id) || 0) + Number(l.quantity) * (l.portion_factor ?? 1));
   for (const [id, qty] of wanted) {
     const item = menu.rawById(id);
     if (!item || item.stock_count === null || item.stock_count === undefined) continue;

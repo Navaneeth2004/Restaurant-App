@@ -12,6 +12,10 @@ export const setupStaff = (b: { name: string; pin: string }) =>
 export const checkPin = async (pin: string): Promise<boolean> =>
   (await request<{ valid: boolean }>('/staff/check-pin', { method: 'POST', json: { pin } })).valid === true;
 
+/** Is this the PIN of an admin or a supervisor (someone who may approve a cancel, a discount ...)? What each may approve is checked by the server when it is used. */
+export const checkApprover = async (pin: string): Promise<boolean> =>
+  (await request<{ valid: boolean }>('/staff/check-approver', { method: 'POST', json: { pin } })).valid === true;
+
 /** POST with a body: the session token must never appear in a URL (it would end up in server logs). */
 export const validateSession = (staffId: number, sessionToken: string, signal?: AbortSignal) =>
   request<{ valid: boolean }>('/staff/session/validate', { method: 'POST', json: { staffId, sessionToken }, signal });

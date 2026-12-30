@@ -13,6 +13,7 @@ const { isParcelId } = require('../../lib/ids');
 const { normalizeItems } = require('./order-input');
 const { requireTable, sessionIdForNewOrder, assertTableUnchanged } = require('./session');
 const replay = require('./replay');
+const signedIn = require('../staff/current');
 const kot = require('../print/kot');
 const counts = require('../inventory/counts');
 const recipeStock = require('../inventory/recipe-stock');
@@ -31,7 +32,7 @@ function submitOrder({ tableId, items, source = 'staff', requestId = null, expec
     const active = orders.activeForTable(table.id);
     if (active) {
       for (const line of lines) {
-        const row = orderItems.find(active.id, line.menu_item_id, line.note, line.kitchen_id);
+        const row = orderItems.find(active.id, line);
         if (row) orderItems.addQuantity(row.id, line.quantity);
         else orderItems.insert(active.id, line);
       }
@@ -43,6 +44,7 @@ function submitOrder({ tableId, items, source = 'staff', requestId = null, expec
     orders.insert({
       id, table_id: table.id, session_id: sessionIdForNewOrder(table), status: 'active',
       created_at: new Date().toISOString(), order_type: isParcelId(table.id) ? 'parcel' : 'dine_in',
+      created_by: source === 'kiosk' ? 'QR customer' : signedIn.name(),
     });
     tables.setStatus(table.id, 'occupied');
     for (const line of lines) orderItems.insert(id, line);

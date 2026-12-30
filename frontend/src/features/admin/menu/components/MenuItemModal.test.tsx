@@ -8,7 +8,7 @@ test('a free item (price 0) can be saved and is sent as "0"', () => {
   const onSave = jest.fn();
   render(<MenuItemModal categories={cats} busy={false} onSave={onSave} onClose={jest.fn()} />);
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Water' } });
-  fireEvent.change(screen.getByLabelText('Price'), { target: { value: '0' } });
+  fireEvent.change(screen.getByLabelText(/^Price/), { target: { value: '0' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add Item' }));
   const fd = onSave.mock.calls[0][0] as FormData;
   expect(fd.get('price')).toBe('0');

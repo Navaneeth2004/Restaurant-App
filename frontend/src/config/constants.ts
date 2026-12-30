@@ -1,4 +1,4 @@
-export const ROLES = ['admin', 'waiter', 'kitchen'] as const;
+export const ROLES = ['admin', 'supervisor', 'waiter', 'kitchen'] as const;
 export type Role = typeof ROLES[number];
 
 export const ORDER_STATUSES = ['active', 'delivered', 'billed_direct', 'closed'] as const;
@@ -46,7 +46,7 @@ export const LOCK_TIMEOUTS: ReadonlyArray<{ mins: number; label: string }> = [
 /** The server silently drops a ticket screenshot above 4 MB (and anything that is not PNG/JPEG): stay below it. */
 export const MAX_SCREENSHOT_BYTES = 3.5 * 1024 * 1024;
 export const SCREENSHOT_MAX_SIDE = 1600;
-/** Largest backup the server accepts (backup.js: makeMemoryUploader(60)). */
-export const MAX_BACKUP_MB = 60;
+/** Largest backup the server accepts (MAX_RESTORE_MB in the server's env, 200 unless changed). */
+export const MAX_BACKUP_MB = 200;
 export const RESET_PHRASE = 'RESET EVERYTHING';
 export const APP_VERSION = '1.0.0';

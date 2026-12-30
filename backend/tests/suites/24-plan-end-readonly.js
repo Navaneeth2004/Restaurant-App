@@ -25,6 +25,7 @@ module.exports = async (t) => {
   const saved = { enforce: cfg.ENFORCE_TRIAL, grace: cfg.PLAN_GRACE_DAYS, contact: cfg.SUPPORT_CONTACT };
   try {
     cfg.ENFORCE_TRIAL = true;
+    cfg.PLAN_GRACE_DAYS = 0;
     cfg.SUPPORT_CONTACT = 'help@test.example';
 
     r = await X.A.get('/api/tables');
@@ -64,7 +65,21 @@ module.exports = async (t) => {
     cfg.PLAN_GRACE_DAYS = 2;
     r = await addCategory('Grace');
     check('grace days keep writes open', r.status === 201, r);
+    r = await X.A.get('/api/auth/device/status');
+    check('inside the grace days the status says when read-only starts, and is not read-only yet',
+      !r.data.plan_ended && r.data.plan_grace.ended_at === past && r.data.plan_grace.read_only_at === new Date(Date.parse(past) + 2 * DAY).toISOString(), r.data);
+    const titles = async () => (await X.A.get('/api/notifications')).data.items;
+    let items = await titles();
+    check('the bell says the plan ended and until when work can go on',
+      items.some(i => i.title === 'Your plan has ended' && /keep working until \d{4}-\d{2}-\d{2}/.test(i.body) && /read-only/.test(i.body)), items);
+    check('and warns that read-only starts soon', items.some(i => i.title === 'Read-only mode starts soon' && /1 day left/.test(i.body)), items);
+    await titles();
+    check('each grace notice is written once', (await titles()).filter(i => i.title === 'Your plan has ended' || i.title === 'Read-only mode starts soon').length === 2);
     cfg.PLAN_GRACE_DAYS = 0;
+    r = await X.A.get('/api/auth/device/status');
+    check('once the grace days are over the status is read-only and carries no grace', !!r.data.plan_ended && !r.data.plan_grace, r.data);
+    items = await titles();
+    check('the bell then says the app is read-only', items.some(i => i.title === 'Your plan has ended' && /now read-only/.test(i.body)), items);
     await R.patch(restaurant, { plan: 'standard' });
     r = await addCategory('Standard');
     check('any plan can end, not only the trial', r.status === 403 && r.data.code === 'subscription_ended', r);

@@ -4,7 +4,7 @@ import { groupVisits } from 'lib/orders/visits';
 import type { Order } from 'types/restaurant/orders';
 import VisitRow from './VisitRow';
 
-jest.mock('api/restaurant/orders.api', () => ({ deleteRecords: jest.fn(), updatePayment: jest.fn() }));
+jest.mock('api/restaurant/orders.api', () => ({ deleteRecords: jest.fn(), updatePayment: jest.fn(), listVisitEvents: () => Promise.resolve([]) }));
 jest.mock('api/access/staff.api', () => ({ checkPin: jest.fn() }));
 jest.mock('components/pin/PinModal', () => ({ __esModule: true, default: ({ onSuccess }: { onSuccess: (p: string) => void }) => <button onClick={() => onSuccess('4826')}>enter pin</button> }));
 const mockDelete = deleteRecords as jest.Mock;
@@ -23,9 +23,12 @@ test('delete explains, asks for the PIN, deletes every round of the visit, then 
   expect(await screen.findByText('Delete this record?')).toBeInTheDocument();
   expect(mockDelete).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(await screen.findByRole('button', { name: 'Continue' })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Test bill' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
   fireEvent.click(await screen.findByRole('button', { name: 'enter pin' }));
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
-  expect(mockDelete).toHaveBeenCalledWith(['a', 'b'], '4826');
+  expect(mockDelete).toHaveBeenCalledWith(['a', 'b'], '4826', 'Test bill');
 });
 
 test('cancelling at the first step deletes nothing', async () => {

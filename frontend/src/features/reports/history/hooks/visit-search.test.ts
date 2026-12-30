@@ -3,9 +3,9 @@ import { matchesVisit } from './visit-search';
 
 const visit = (o: Partial<Visit> = {}): Visit => ({
   key: 'k', tableId: 'P1', orders: [], kitchenRounds: [], startedAt: '2026-01-01T10:00:00Z',
-  items: [{ name: 'Crispy Wings', price: 10, quantity: 1, note: '' }], subtotal: 10, rate: 5, rateRecorded: true, tax: 0.5, total: 10.5,
+  items: [{ name: 'Crispy Wings', price: 10, quantity: 1, note: '' }], subtotal: 10, bill: null, rate: 5, rateRecorded: true, tax: 0.5, total: 10.5,
   amountPaid: 10.5, paymentMethod: 'upi', split: [], orderType: 'parcel', customerName: 'Rahul', customerPhone: '98765 43210',
-  customerGstin: '32ABCDE1234F1Z5', editedAt: null, invoiceNo: null, ...o,
+  customerGstin: '32ABCDE1234F1Z5', editedAt: null, invoiceNo: null, lateNote: null, takenBy: null, closedBy: null, ...o,
 });
 
 test('empty query matches everything', () => expect(matchesVisit(visit(), '  ')).toBe(true));

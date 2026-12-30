@@ -12,7 +12,7 @@ import ChangePinModal from './ChangePinModal';
 import StaffColumn from './StaffColumn';
 import StaffModal from './StaffModal';
 
-const ROLE_ORDER = ['admin', 'kitchen', 'waiter'] as const;
+const ROLE_ORDER = ['admin', 'supervisor', 'kitchen', 'waiter'] as const;
 
 export default function StaffPanel() {
   const s = useStaff();
@@ -39,7 +39,7 @@ export default function StaffPanel() {
       </div>
       {s.loading && <PageSpinner />}
       <ErrorNotice error={s.error} onRetry={s.reload} fallback="Could not load staff" />
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         {ROLE_ORDER.map(role => (
           <StaffColumn key={role} role={role} members={s.staff.filter(m => m.role === role)} blocker={m => deleteBlocker(m, user?.id, s.staff)} onPin={setPinFor} onDelete={askDelete} />
         ))}

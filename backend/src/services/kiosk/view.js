@@ -5,6 +5,9 @@ const settings = require('../../repositories/catalog/settings.repo');
 const categories = require('../../repositories/catalog/categories.repo');
 const menu = require('../../repositories/catalog/menu.repo');
 const orders = require('../../repositories/orders/orders.repo');
+const orderItems = require('../../repositories/orders/order-items.repo');
+const options = require('../catalog/menu-options');
+const { billOf, liveAdjust, summaryOf } = require('../billing/bill-lines');
 const { currentSessionId } = require('../orders/session');
 
 function tableInfo(table) {
@@ -25,12 +28,23 @@ function tableInfo(table) {
   };
 }
 
-const menuForCustomer = () => ({ categories: categories.list(), items: menu.listAvailable() });
+/** Customers order from this list: portions and add-ons included; items sold by weight or at a typed price are for the staff only. */
+const menuForCustomer = () => ({
+  categories: categories.list(),
+  items: options.attach(menu.listAvailable().filter(i => i.sold_by !== 'weight' && (i.open_max === null || i.open_max === undefined)))
+    .map(i => ({ ...i, variants: i.variants.filter(v => v.available) })),
+});
 
 /** The running visit's orders (empty when the table is free). */
 function tableOrders(table) {
   const sessionId = currentSessionId(table.id);
-  return sessionId ? orders.sessionOrders(table.id, sessionId) : [];
+  if (!sessionId) return [];
+  const rows = orders.sessionOrders(table.id, sessionId);
+  // what the guest owes right now, worked out by the server (discount, charges and tax per rate), on the first round
+  if (rows.length && rows.every(o => Array.isArray(o.items))) {
+    rows[0].bill = summaryOf(billOf(rows, { rate: settings.taxPercent(), adjust: liveAdjust(orderItems.attachTo(orders.openInSession(table.id, sessionId))) }));
+  }
+  return rows;
 }
 
 module.exports = { tableInfo, menuForCustomer, tableOrders };

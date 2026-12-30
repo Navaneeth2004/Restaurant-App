@@ -1,21 +1,22 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ConfirmDialog from 'components/ui/base/ConfirmDialog';
 import Icon from 'components/ui/base/Icon';
 import Modal from 'components/ui/base/Modal';
 import Spinner from 'components/ui/feedback/Spinner';
-import type { BillData } from 'lib/billing/bill-doc';
-import { billDetailsOf, parcelToken } from 'lib/billing/details/bill-details';
-import { billTotals, parseTaxPercent } from 'lib/orders/bill';
+import { errorMessage } from 'api/errors';
 import { formatDate, formatTime } from 'lib/format/local-time';
-import { formatMoney, sumLines } from 'lib/format/money';
-import { countQuantity, mergeItems } from 'lib/orders/order-items';
+import { formatMoney } from 'lib/format/money';
+import { parseTaxPercent } from 'lib/orders/bill/bill';
+import { countQuantity, mergeItems } from 'lib/orders/items/order-items';
 import { useSettings } from 'state/settings/useSettings';
-import type { Order } from 'types/restaurant/orders';
-import type { BillJob } from 'types/restaurant/bill-print';
+import type { Order, OrderType } from 'types/restaurant/orders';
 import type { Table } from 'types/restaurant/tables';
+import AdjustBar from 'features/billing/adjust/AdjustBar';
+import { buildBill } from 'features/billing/bill-job';
 import BillDocument from '../document/BillDocument';
 import { useBillLook } from '../hooks/useBillLook';
 import { useBillSend } from '../hooks/useBillSend';
+import { useBillQuote } from 'features/billing/adjust/useBillQuote';
 import { useCloseBill } from '../hooks/useCloseBill';
 import { usePaymentForm } from '../hooks/usePaymentForm';
 import { buildPaymentInput } from '../payment-input';
@@ -32,42 +33,39 @@ export default function BillModal({ orders, table, onClose, onClosed }: Props) {
   const sym = settings.currency_symbol || '₹';
   const taxPercent = parseTaxPercent(settings.tax_percent);
   const items = useMemo(() => mergeItems(orders.flatMap(o => o.items)), [orders]);
-  const totals = useMemo(() => billTotals(sumLines(items), taxPercent), [items, taxPercent]);
   const opened = useState(() => new Date().toISOString())[0];
+  const lastId = orders[orders.length - 1]?.id;
 
   const [tab, setTab] = useState<'bill' | 'payment'>('bill');
   const [visited, setVisited] = useState(false);
   const [warning, setWarning] = useState<Warning>(null);
-  const pay = usePaymentForm(totals.total, { orderType: table.is_parcel ? 'parcel' : 'dine_in', customerName: table.customer_name ?? '', customerPhone: table.customer_phone ?? '' });
+  const [orderType, setOrderType] = useState<OrderType>(table.is_parcel ? 'parcel' : 'dine_in');
+  const { quote, error, reload } = useBillQuote(lastId, orderType);
+  const total = quote?.total ?? 0;
+  const pay = usePaymentForm(total, { orderType, customerName: table.customer_name ?? '', customerPhone: table.customer_phone ?? '' });
+  const { patch } = pay;
   const { busy, close } = useCloseBill(orders, onClosed);
   const look = useBillLook(pay.form.orderType);
-  const send = useBillSend();
+  const send = useBillSend(lastId);
+
+  // the figures come from the server: when they change (discount, charges, order type) the amount to receive follows
+  useEffect(() => { if (quote) patch('received', quote.total.toFixed(2)); }, [quote, patch]);
+  useEffect(() => { setOrderType(pay.form.orderType); }, [pay.form.orderType]);
 
   const showPayment = (): void => { setTab('payment'); setVisited(true); };
-  const submit = (): void => { setWarning(null); void close(buildPaymentInput(pay.form, totals.total)); };
+  const submit = (): void => { setWarning(null); void close(buildPaymentInput(pay.form, total)); };
   const markPaid = (): void => {
-    if (!visited) setWarning('no-method');
+    if (!quote) return;
+    if (!visited && !quote.comp) setWarning('no-method');
     else if (pay.bigShortfall) setWarning('short');
     else submit();
   };
 
-  const gstin = pay.form.customerGstin.trim();
   const dateStr = formatDate(opened, { day: '2-digit', month: 'short', year: 'numeric' });
   const timeStr = formatTime(opened);
-  const billData: BillData = {
-    name: settings.restaurant_name, address: settings.address, phone: settings.phone, logoUrl: settings.logo_url ?? '', footer: settings.bill_footer,
-    tableLabel: table.label, dateStr, timeStr, invoiceNo: null, customerName: pay.form.customerName, customerPhone: pay.form.customerPhone,
-    customerGstin: gstin, items, totals, sym, taxPercent, details: billDetailsOf(settings, opened), payAmount: totals.total,
-    token: pay.form.orderType === 'parcel' ? parcelToken(table.id) : null,
-  };
-  const job: BillJob = look.spec ? { paper: look.paper, spec: look.spec, data: billData, classic: null } : {
-    paper: look.paper, spec: null, data: null,
-    classic: {
-      header: { name: settings.restaurant_name, address: settings.address, phone: settings.phone, logoUrl: settings.logo_url, tableLabel: table.label, dateStr, timeStr },
-      items, totals, sym, taxPercent, footer: settings.bill_footer,
-      customerGstin: gstin || undefined, customerName: pay.form.customerName || undefined, customerPhone: pay.form.customerPhone || undefined,
-    },
-  };
+  const totals = quote ?? { subtotal: 0, tax: 0, total: 0 };
+  const gstin = pay.form.customerGstin.trim();
+  const { billData, job } = buildBill({ settings, table, form: pay.form, items, totals, sym, taxPercent, openedAt: opened, dateStr, timeStr, look });
   return (
     <>
       <Modal title="Bill" className={`max-w-sm bill-sheet bill-print-area${look.spec ? ' bill-styled' : ''}`} padded={false} onClose={onClose}>
@@ -78,31 +76,35 @@ export default function BillModal({ orders, table, onClose, onClosed }: Props) {
           <button type="button" role="tab" className="bill-tab" aria-selected={tab === 'payment'} onClick={showPayment}>{visited ? 'Payment ✓' : 'Payment'}</button>
         </div>
         <div className="bill-body bill-items-wrapper" style={{ display: tab === 'bill' ? undefined : 'none' }}>
-          {look.spec ? (
+          {!quote ? (
+            error ? <div className="p-4 text-xs text-red-400">{errorMessage(error, 'Could not work out the bill')} <button type="button" className="underline" onClick={reload}>Try again</button></div>
+              : <div className="p-6 flex justify-center"><Spinner /></div>
+          ) : look.spec ? (
             <BillDocument spec={look.spec} data={billData} />
           ) : (
             <BillItems items={items} totals={totals} sym={sym} taxPercent={taxPercent} footer={settings.bill_footer}
               customerGstin={gstin || undefined} customerName={pay.form.customerName || undefined} customerPhone={pay.form.customerPhone || undefined} />
           )}
         </div>
+        {quote && tab === 'bill' && <AdjustBar quote={quote} orderId={lastId} orderType={orderType} sym={sym} hasCharges={quote.charge_lines.length > 0} onChanged={reload} />}
         {tab === 'payment' && (
           <div className="bill-body payment-tab-print-hide">
-            <PaymentTab pay={pay} total={totals.total} sym={sym} tableLabel={table.label} itemCount={countQuantity(items)} />
+            <PaymentTab pay={pay} total={total} sym={sym} tableLabel={table.label} itemCount={countQuantity(items)} />
           </div>
         )}
         <div className="bill-footer no-print">
-          <button type="button" className="bill-pay-btn" onClick={markPaid} disabled={busy}>
-            {busy ? <><Spinner />Processing…</> : <><Icon name="check" className="w-[18px] h-[18px]" strokeWidth={2.5} />Mark Paid &nbsp;·&nbsp; {formatMoney(pay.paid, sym)}</>}
+          <button type="button" className="bill-pay-btn" onClick={markPaid} disabled={busy || !quote}>
+            {busy ? <><Spinner />Processing…</> : <><Icon name="check" className="w-[18px] h-[18px]" strokeWidth={2.5} />Mark Paid &nbsp;·&nbsp; {quote?.comp ? 'Complimentary' : formatMoney(pay.paid, sym)}</>}
           </button>
           <div className="flex gap-2">
-            <button type="button" className="bill-btn" onClick={() => send.print(job, `${table.label} · ${formatMoney(totals.total, sym)}`)}><Icon name="printer" className="w-4 h-4" />Print Bill</button>
+            <button type="button" className="bill-btn" disabled={!quote} onClick={() => send.print(job, `${table.label} · ${formatMoney(total, sym)}`)}><Icon name="printer" className="w-4 h-4" />Print Bill</button>
             <button type="button" className="bill-btn" onClick={onClose} disabled={busy}>Close</button>
           </div>
           <p style={{ textAlign: 'center', fontSize: 10, color: '#aaa', margin: '6px 0 0' }}>For thermal printer: set paper size to <strong>{look.paper}</strong></p>
         </div>
       </Modal>
       {send.dialog && <ConfirmDialog {...send.dialog} />}
-      <BillWarnings warning={warning} busy={busy} sym={sym} total={totals.total} paid={pay.paid} split={pay.form.method === 'split'}
+      <BillWarnings warning={warning} busy={busy} sym={sym} total={total} paid={pay.paid} split={pay.form.method === 'split'}
         onAddDetails={() => { setWarning(null); showPayment(); }} onPayDefault={submit} onPayAnyway={submit} onDismiss={() => setWarning(null)} />
     </>
   );

@@ -10,10 +10,24 @@ const pad = (n: number): string => String(n).padStart(2, '0');
 export function toDateInput(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
+/** 240 → "04:00". */
+export const minutesToTime = (minutes: number): string => `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+/** "04:00" → 240, or null when it is not a time. */
+export function timeToMinutes(value: string): number | null {
+  const m = /^(\d{2}):(\d{2})$/.exec(value);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
 export function toTimeInput(d: Date): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
-export const todayStr = (now: Date = new Date()): string => toDateInput(now);
+
+/**
+ * The restaurant's business day starts this many minutes after midnight (setting day_start_min): at 01:00 with a 04:00 start it is
+ * still "yesterday". Set once when the settings load; the server files every report by the same rule.
+ */
+let dayStartMinutes = 0;
+export const setBusinessDayStart = (minutes: number): void => { dayStartMinutes = Number.isFinite(minutes) ? Math.max(0, Math.min(720, minutes)) : 0; };
+export const todayStr = (now: Date = new Date()): string => toDateInput(new Date(now.getTime() - dayStartMinutes * 60_000));
 export const monthStartStr = (now: Date = new Date()): string => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
 export function quarterStartStr(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(Math.floor(now.getMonth() / 3) * 3 + 1)}-01`;

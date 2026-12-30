@@ -1,9 +1,12 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { isApiError } from 'api/errors';
+import { billPrinted } from 'api/restaurant/orders.api';
 import { billJobStatus, helperStatus, sendBillJob } from 'api/restaurant/print.api';
 import { useConfirmAction } from 'hooks/async/useConfirmAction';
 import { useToast } from 'state/toast/useToast';
 import type { BillJob } from 'types/restaurant/bill-print';
+import type { BillMark } from 'types/restaurant/orders';
 import { useBillPrint } from './useBillPrint';
 
 const WATCH_EVERY_MS = 1500;
@@ -12,12 +15,36 @@ const pause = (ms: number): Promise<void> => new Promise(done => { setTimeout(do
 
 /**
  * "Print Bill". With a print helper's bill printer connected, the waiter is ASKED first and the bill is sent (no print window).
- * Without one, the browser's own print window opens, as before.
+ * Without one, the browser's own print window opens, as before. Every print is reported to the server (`orderId` = any round of the
+ * visit): an open visit is marked as printed (a later cancel then needs an admin), and a closed bill printed again is a duplicate.
+ * Ctrl+P counts too. A bill still prints when the server cannot be reached.
  */
-export function useBillSend() {
+export function useBillSend(orderId: string | undefined) {
   const browserPrint = useBillPrint();
   const confirm = useConfirmAction();
   const toast = useToast();
+  const [copy, setCopy] = useState<number | null>(null);
+  const reported = useRef(false);
+
+  const report = useCallback(async (): Promise<BillMark | null> => {
+    if (!orderId) return null;
+    try { return await billPrinted(orderId); } catch { return null; }
+  }, [orderId]);
+
+  useEffect(() => {
+    const before = (): void => { if (!reported.current) void report(); };
+    const after = (): void => { reported.current = false; };
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after); };
+  }, [report]);
+
+  const printInBrowser = useCallback(async (mark?: BillMark | null): Promise<void> => {
+    reported.current = true;
+    const m = mark === undefined ? await report() : mark;
+    if (m && m.duplicate) flushSync(() => setCopy(m.copy));
+    browserPrint();
+  }, [report, browserPrint]);
 
   /** Tells the waiter how it went, without blocking anything. */
   const watch = useCallback(async (id: number): Promise<void> => {
@@ -33,26 +60,27 @@ export function useBillSend() {
   }, [toast]);
 
   const send = useCallback(async (job: BillJob): Promise<void> => {
+    const mark = await report();
     try {
-      const { id } = await sendBillJob(job);
+      const { id } = await sendBillJob(mark && mark.duplicate ? { ...job, copy: mark.copy } : job);
       toast('Bill sent to the printer', 'success');
       void watch(id);
     } catch (e) {
-      if (isApiError(e) && e.code === 'no_bill_printer') { browserPrint(); return; } // the helper went away meanwhile
+      if (isApiError(e) && e.code === 'no_bill_printer') { void printInBrowser(mark); return; } // the helper went away meanwhile
       throw e;
     }
-  }, [browserPrint, toast, watch]);
+  }, [report, printInBrowser, toast, watch]);
 
   /** @param label what the bill is, shown in the question (for example "Table 4 · ₹780") */
   const print = useCallback((job: BillJob, label: string): void => {
     void helperStatus().then(
       s => {
         if (s.bill > 0) confirm.ask({ title: 'Print this bill?', message: `${label} is sent to the bill printer.`, confirmLabel: 'Print', action: () => send(job) });
-        else browserPrint();
+        else void printInBrowser();
       },
-      () => browserPrint(),
+      () => { void printInBrowser(); },
     );
-  }, [browserPrint, confirm, send]);
+  }, [printInBrowser, confirm, send]);
 
-  return { print, dialog: confirm.dialog };
+  return { print, dialog: confirm.dialog, copy };
 }

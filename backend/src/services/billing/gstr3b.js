@@ -1,7 +1,7 @@
 'use strict';
 /** GSTR-3B: monthly summary return. */
 const { round2 } = require('../../lib/money');
-const { sumBills } = require('./bills');
+const { sumBills, byRate } = require('./bills');
 const { effectiveRate, gstr3bItc } = require('./itc');
 
 function build(d) {
@@ -15,6 +15,8 @@ function build(d) {
       total_taxable_value: all.taxable, integrated_tax: 0, central_tax: all.cgst, state_ut_tax: all.sgst,
       cess: 0, total_tax: all.tax, total_incl_tax: all.total,
     },
+    non_gst_outward: all.nonGst,
+    rate_wise: byRate(d.bills).map(r => ({ rate: r.rate, taxable_value: r.taxable, central_tax: r.cgst, state_ut_tax: r.sgst })),
     intrastate_b2c: {
       taxable_value: round2(all.taxable - b2b.taxable), central_tax: round2(all.cgst - b2b.cgst), state_ut_tax: round2(all.sgst - b2b.sgst),
     },

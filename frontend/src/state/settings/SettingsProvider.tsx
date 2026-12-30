@@ -3,6 +3,7 @@ import { getSettings } from 'api/restaurant/settings.api';
 import { isAbort } from 'api/http';
 import { EVENTS } from 'config/events';
 import { STORAGE } from 'config/storage-keys';
+import { setBusinessDayStart } from 'lib/format/local-time';
 import { useRefetchOnReconnect } from 'realtime/useRefetchOnReconnect';
 import { useSocketEvent } from 'realtime/useSocketEvent';
 import type { Settings } from 'types/core/settings';
@@ -38,7 +39,7 @@ export default function SettingsProvider({ children }: { children: ReactNode }) 
   });
   useRefetchOnReconnect(refresh);
 
-  useEffect(() => { writeCache(settings); applyBrand(settings.brand_color); }, [settings]);
+  useEffect(() => { writeCache(settings); applyBrand(settings.brand_color); setBusinessDayStart(parseInt(settings.day_start_min ?? '0', 10)); }, [settings]);
 
   const value = useMemo(() => ({ settings, refresh }), [settings, refresh]);
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

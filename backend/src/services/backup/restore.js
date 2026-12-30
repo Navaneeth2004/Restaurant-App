@@ -5,17 +5,19 @@ const os = require('os');
 const path = require('path');
 const AdmZip = require('adm-zip');
 const cfg = require('../../config/env');
+const ctx = require('../../db/context');
 const { fail } = require('../../lib/http');
 const tenants = require('../../db/tenant/manager');
 const inspect = require('../../db/tenant/inspect');
 const restaurants = require('../../repositories/central/restaurants.repo');
+const orders = require('../../repositories/orders/orders.repo');
 const limits = require('../restaurants/limits');
 const files = require('../files/paths');
 const { MAX_ITEM_IMAGE } = require('../files/images');
 const { tidyRestoredData } = require('./tidy');
 
 const MAX_ENTRIES = 3000;
-const MAX_UNCOMPRESSED = 300 * 1024 * 1024;
+const MAX_UNCOMPRESSED = cfg.MAX_RESTORE_MB * 3 * 1024 * 1024;
 
 function readZip(buffer) {
   let zip;
@@ -52,28 +54,67 @@ function assertWithinPlan(rid, stats) {
   if (!limits.check(r, 'max_tables', Math.max(0, stats.tables - 1)).ok) fail(403, 'This backup has more tables than your plan allows.', { code: 'plan_limit' });
 }
 
-/** @returns { imagesRestored } */
-function restoreFromZip(rid, buffer) {
-  const { entries, dbEntry } = readZip(buffer);
+/**
+ * Stages the uploaded backup and checks it. `use(staged)` runs while the staged copy exists; the copy is removed afterwards.
+ * @returns whatever `use` returns
+ */
+function withStagedDb(rid, writeStage, use) {
   const stage = path.join(os.tmpdir(), `pos_restore_${rid}_${Date.now()}.db`);
   try {
-    fs.writeFileSync(stage, dbEntry.getData(), { mode: 0o600 });
+    writeStage(stage);
     if (!inspect.looksLikePosBackup(stage)) fail(400, 'Invalid backup — this does not look like a POS backup.');
     const checked = inspect.validateBackup(stage);          // integrity, schema, required columns (the staged copy is migrated)
     if (checked.error) fail(400, checked.error);
     assertWithinPlan(rid, checked);
-
-    const target = path.join(cfg.TENANT_DIR, restaurants.byId(rid).db_file);
-    tenants.close(rid);
-    for (const suffix of ['-wal', '-shm']) { try { fs.unlinkSync(target + suffix); } catch (_) { /* none */ } }
-    fs.copyFileSync(stage, target);
-
-    tenants.get(rid);                  // reopen
-    tidyRestoredData(rid);
-    return { imagesRestored: restorePhotos(rid, entries) };
+    return use({ stage, backupHigh: inspect.invoiceHigh(stage) });
   } finally {
     try { fs.unlinkSync(stage); } catch (_) { /* already gone */ }
   }
 }
 
-module.exports = { restoreFromZip };
+function withStagedBackup(rid, buffer, use) {
+  const { entries, dbEntry } = readZip(buffer);
+  return withStagedDb(rid, (stage) => fs.writeFileSync(stage, dbEntry.getData(), { mode: 0o600 }), (staged) => use({ ...staged, entries }));
+}
+
+const liveHigh = (rid) => ctx.run({ restaurantId: rid }, () => orders.invoiceHigh());
+
+/** What a restore would do to the invoice numbers, without changing anything. @returns { invoices_lost, first, last } */
+function previewRestore(rid, buffer) {
+  return withStagedBackup(rid, buffer, ({ backupHigh }) => {
+    const live = liveHigh(rid);
+    const lost = live > backupHigh ? ctx.run({ restaurantId: rid }, () => orders.countBillsAbove(backupHigh)) : 0;
+    return { invoices_lost: lost, first: lost ? backupHigh + 1 : null, last: lost ? live : null };
+  });
+}
+
+/**
+ * @returns { imagesRestored }
+ * The invoice counter never goes back: it stays at the higher of the backup's and the live data's, so a number that was already
+ * printed is never issued again (the bills issued after the backup are gone, but their numbers stay used).
+ */
+function replaceDatabase(rid, stage) {
+  const keepHigh = liveHigh(rid);
+  const target = path.join(cfg.TENANT_DIR, restaurants.byId(rid).db_file);
+  tenants.close(rid);
+  for (const suffix of ['-wal', '-shm']) { try { fs.unlinkSync(target + suffix); } catch (_) { /* none */ } }
+  fs.copyFileSync(stage, target);
+
+  tenants.get(rid);                  // reopen
+  tidyRestoredData(rid);
+  ctx.run({ restaurantId: rid }, () => orders.raiseInvoiceSeq(keepHigh));
+}
+
+function restoreFromZip(rid, buffer) {
+  return withStagedBackup(rid, buffer, ({ stage, entries }) => {
+    replaceDatabase(rid, stage);
+    return { imagesRestored: restorePhotos(rid, entries) };
+  });
+}
+
+/** Restores one restaurant from a database file of a server copy (nightly/`backup-all`). Same checks and invoice rule as a zip; no photos. */
+function restoreFromDbFile(rid, file) {
+  return withStagedDb(rid, (stage) => fs.copyFileSync(file, stage), ({ stage }) => replaceDatabase(rid, stage));
+}
+
+module.exports = { restoreFromZip, restoreFromDbFile, previewRestore };

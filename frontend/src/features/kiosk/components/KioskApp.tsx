@@ -1,9 +1,12 @@
 import { useCallback, useState } from 'react';
 import ConfirmDialog from 'components/ui/base/ConfirmDialog';
-import { addToCart, CartLine, changeQty, setNote } from 'lib/orders/cart';
-import { billTotals, parseTaxPercent } from 'lib/orders/bill';
+import ItemPickerModal from 'components/picker/ItemPickerModal';
+import { addLine, addToCart, CartLine, changeQty, setNote } from 'lib/orders/cart';
+import { needsChoice } from 'lib/orders/items/item-options';
+import { billTotals, parseTaxPercent } from 'lib/orders/bill/bill';
 import { formatMoney, sumLines } from 'lib/format/money';
-import { countQuantity } from 'lib/orders/order-items';
+import { countQuantity } from 'lib/orders/items/order-items';
+import type { MenuItem } from 'types/restaurant/catalog';
 import type { KioskBoot } from '../hooks/useKioskBoot';
 import { useKioskActions } from '../hooks/useKioskActions';
 import { useKioskOrders } from '../hooks/useKioskOrders';
@@ -31,17 +34,23 @@ export default function KioskApp({ token, boot }: { token: string; boot: KioskBo
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [picking, setPicking] = useState<MenuItem | null>(null);
 
   const sym = ctx.currency_symbol || '₹';
   const taxPct = parseTaxPercent(ctx.tax_percent);
-  const totals = billTotals(orders.reduce((s, o) => s + o.total, 0), taxPct);
+  // the bill is worked out by the server (discount, charges, tax per rate); the sum of the rounds is only the moment before it arrives
+  const totals = orders.find(o => !!o.bill)?.bill ?? billTotals(orders.reduce((s, o) => s + o.total, 0), taxPct);
   const hasOrders = orders.length > 0;
   const cooking = orders.some(o => o.status === 'active');
 
-  const add = useCallback((item: { id: number; name: string; price: number }) => { setCart(c => addToCart(c, item)); setCartOpen(true); }, []);
+  const add = useCallback((item: MenuItem) => {
+    if (needsChoice(item)) { setPicking(item); return; }
+    setCart(c => addToCart(c, item)); setCartOpen(true);
+  }, []);
+  const addChosen = useCallback((line: CartLine) => { setCart(c => addLine(c, line)); setCartOpen(true); }, []);
 
   const confirmOrder = (): void => {
-    const lines = cart.map(l => `${l.quantity}× ${l.name}`).join(', ');
+    const lines = cart.map(l => `${l.quantity}× ${l.name}${l.addon_names?.length ? ` + ${l.addon_names.join(', ')}` : ''}`).join(', ');
     setAsk({
       title: hasOrders ? 'Add to Order?' : 'Confirm Your Order', confirmLabel: hasOrders ? 'Add to Order' : 'Place Order',
       message: `Send ${countQuantity(cart)} item${countQuantity(cart) === 1 ? '' : 's'} (${formatMoney(sumLines(cart), sym)}) to the kitchen? ${lines}`,
@@ -83,6 +92,7 @@ export default function KioskApp({ token, boot }: { token: string; boot: KioskBo
     <div className="h-[100dvh] max-w-[480px] mx-auto flex flex-col overflow-hidden bg-surface">
       <KioskHeader ctx={ctx} />
       {body}
+      {picking && <ItemPickerModal item={picking} sym={sym} onAdd={addChosen} onClose={() => setPicking(null)} />}
       {ask && <ConfirmDialog title={ask.title} message={ask.message} confirmLabel={ask.confirmLabel} onCancel={() => setAsk(null)} onConfirm={() => { const run = ask.run; setAsk(null); run(); }} />}
     </div>
   );

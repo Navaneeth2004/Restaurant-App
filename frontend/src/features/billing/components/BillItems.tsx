@@ -1,6 +1,9 @@
 import { formatMoney } from 'lib/format/money';
-import type { MergedItem } from 'lib/orders/order-items';
-import type { BillTotals } from 'lib/orders/bill';
+import type { MergedItem } from 'lib/orders/items/order-items';
+import type { BillTotals } from 'lib/orders/bill/bill';
+import { qtyText } from 'lib/orders/items/item-text';
+import TotalLines from 'features/billing/lines/TotalLines';
+import { totalRows } from 'lib/orders/bill/bill-rows';
 
 interface Props {
   items: ReadonlyArray<MergedItem>; totals: BillTotals; sym: string; taxPercent: number; footer?: string;
@@ -21,9 +24,9 @@ export default function BillItems({ items, totals, sym, taxPercent, footer, cust
         <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
         <tbody>
           {items.map(it => (
-            <tr key={`${it.name}|${it.note}|${it.price}`}>
-              <td><div>{it.name}</div>{it.note && <div className="bill-note">{it.note}</div>}</td>
-              <td>{it.quantity}</td>
+            <tr key={`${it.name}|${it.addons?.join()}|${it.note}|${it.price}`}>
+              <td><div>{it.name}</div>{!!it.addons?.length && <div className="bill-note">+ {it.addons.join(', ')}</div>}{it.note && <div className="bill-note">{it.note}</div>}</td>
+              <td>{qtyText(it)}</td>
               <td>{formatMoney(it.price, sym)}</td>
               <td style={{ color: '#111827', fontWeight: 600 }}>{formatMoney(it.price * it.quantity, sym)}</td>
             </tr>
@@ -31,11 +34,7 @@ export default function BillItems({ items, totals, sym, taxPercent, footer, cust
         </tbody>
       </table>
       <div className="bill-totals">
-        <div className="bill-line"><span>Subtotal</span><span>{formatMoney(totals.subtotal, sym)}</span></div>
-        <div className="bill-line">
-          <span>GST ({taxPercent}%){customerGstin && <span style={{ fontSize: 10, color: '#9ca3af', marginLeft: 4 }}>CGST {taxPercent / 2}% + SGST {taxPercent / 2}%</span>}</span>
-          <span>{formatMoney(totals.tax, sym)}</span>
-        </div>
+        <TotalLines rows={totalRows(totals, taxPercent, !!customerGstin)} sym={sym} />
         <div className="bill-grand"><span>Total</span><span>{formatMoney(totals.total, sym)}</span></div>
       </div>
       {footer && <p className="bill-footer-text">{footer}</p>}

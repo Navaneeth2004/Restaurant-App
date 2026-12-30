@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { formatMoney } from 'lib/format/money';
 import type { BillData } from 'lib/billing/bill-doc';
 import type { ItemsBlock } from 'types/core/bill-style';
+import { qtyText } from 'lib/orders/items/item-text';
 
 const rowStyle = (look: ItemsBlock['look'], i: number): CSSProperties => {
   if (look === 'striped' && i % 2 === 1) return { background: 'rgba(0, 0, 0, 0.05)' };
@@ -24,9 +25,9 @@ export default function ItemsBlockView({ block: b, data: d }: { block: ItemsBloc
         <thead><tr><th>{b.labels.item}</th><th>{b.labels.qty}</th><th>{b.labels.price}</th><th>{b.labels.total}</th></tr></thead>
         <tbody>
           {d.items.map((it, i) => (
-            <tr key={`${it.name}|${it.note}|${it.price}`} style={rowStyle(b.look, i)}>
-              <td><div>{it.name}</div>{b.showNotes && it.note && <div className="bill-note">{it.note}</div>}</td>
-              <td>{it.quantity}</td>
+            <tr key={`${it.name}|${it.addons?.join()}|${it.note}|${it.price}`} style={rowStyle(b.look, i)}>
+              <td><div>{it.name}</div>{!!it.addons?.length && <div className="bill-note">+ {it.addons.join(', ')}</div>}{b.showNotes && it.note && <div className="bill-note">{it.note}</div>}</td>
+              <td>{qtyText(it)}</td>
               <td>{formatMoney(it.price, d.sym)}</td>
               <td style={{ color: '#111827', fontWeight: 600 }}>{formatMoney(it.price * it.quantity, d.sym)}</td>
             </tr>

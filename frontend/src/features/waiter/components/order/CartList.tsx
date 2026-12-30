@@ -1,5 +1,6 @@
 import { formatMoney } from 'lib/format/money';
 import type { CartLine } from 'lib/orders/cart';
+import { showQuantity } from 'lib/orders/items/item-options';
 import type { Kitchen } from 'types/restaurant/kitchens';
 
 interface Props {
@@ -26,11 +27,12 @@ export default function CartList({ cart, sym, heading, kitchens, onQty, onNote, 
           <div className="flex items-start gap-2">
             <div className="flex-1 min-w-0">
               <p className="text-white text-xs font-semibold">{item.name}</p>
+              {!!item.addon_names?.length && <p className="text-zinc-400 text-[11px]">+ {item.addon_names.join(', ')}</p>}
               <p className="font-mono text-brand-400 text-xs mt-0.5">{formatMoney(item.price * item.quantity, sym)}</p>
             </div>
             <div className="flex items-center gap-1.5 flex-shrink-0">
               <button type="button" aria-label={`Fewer ${item.name}`} className={step} onClick={() => onQty(idx, -1)}>−</button>
-              <span className="font-mono text-white text-xs w-4 text-center">{item.quantity}</span>
+              <span className="font-mono text-white text-xs min-w-4 text-center">{showQuantity(item.quantity, item.unit)}</span>
               <button type="button" aria-label={`More ${item.name}`} className={step} onClick={() => onQty(idx, 1)}>+</button>
             </div>
           </div>

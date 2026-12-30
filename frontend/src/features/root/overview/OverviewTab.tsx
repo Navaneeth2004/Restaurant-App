@@ -3,6 +3,7 @@ import PageSpinner from 'components/ui/feedback/PageSpinner';
 import { daysLeft, timeAgo } from 'lib/format/local-time';
 import Badge, { severityTone, ticketTone } from '../ui/Badge';
 import Stat from '../ui/Stat';
+import BackupCard from './BackupCard';
 import { useOverview } from './useOverview';
 
 const CARD = 'rounded-xl border border-surface-border bg-surface-card p-4';
@@ -49,6 +50,7 @@ export default function OverviewTab({ onOpen, onTickets }: { onOpen: (id: string
               <li key={r.id}><button type="button" onClick={() => onOpen(r.id)} className="w-full flex items-center justify-between gap-3 text-xs hover:bg-surface-raised rounded-lg px-2 py-1.5 text-left"><span className="text-zinc-200 truncate">{r.name}</span><span className="text-amber-400 flex-shrink-0">{left <= 0 ? 'ended' : `${left}d left`}</span></button></li>); })}</ul>
           </div>
         )}
+        <BackupCard />
         <div className={CARD}>
           <p className={HEAD}>Server</p>
           <dl className="grid grid-cols-2 gap-y-1.5 text-xs font-mono">

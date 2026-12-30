@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { addToCart, changeQty, CartLine, decreaseItem, setKitchen, setNote } from 'lib/orders/cart';
+import { addLine, addToCart, changeQty, CartLine, decreaseItem, setKitchen, setNote } from 'lib/orders/cart';
 import type { MenuItem } from 'types/restaurant/catalog';
 
 const EMPTY: CartLine[] = [];
@@ -21,6 +21,7 @@ export function useCarts(tableId: string | null) {
   return {
     cart,
     add: useCallback((item: MenuItem) => update(l => addToCart(l, item)), [update]),
+    addLine: useCallback((line: CartLine) => update(l => addLine(l, line)), [update]),
     decrease: useCallback((menuItemId: number) => update(l => decreaseItem(l, menuItemId)), [update]),
     changeQty: useCallback((i: number, d: number) => update(l => changeQty(l, i, d)), [update]),
     setNote: useCallback((i: number, n: string) => update(l => setNote(l, i, n)), [update]),

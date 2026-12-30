@@ -1,15 +1,17 @@
-export interface LineItem { name: string; price: number; quantity: number; note?: string | null }
-export interface MergedItem { name: string; price: number; quantity: number; note: string }
+import { addonNames } from './item-text';
+export interface LineItem { name: string; price: number; quantity: number; note?: string | null; addons_json?: string | null; unit?: string | null }
+/** `addons` are the names of the add-ons on the line; `unit` is set on a weighed line (then `quantity` is the weight). */
+export interface MergedItem { name: string; price: number; quantity: number; note: string; addons?: string[]; unit?: string | null }
 
-/** Merges identical lines (same name + note + price) across rounds. Input is not mutated. */
+/** Merges identical lines (same name + add-ons + note + price) across rounds. Input is not mutated. */
 export function mergeItems(lines: ReadonlyArray<LineItem>): MergedItem[] {
   const map = new Map<string, MergedItem>();
   for (const l of lines) {
     const note = l.note ?? '';
-    const key = `${l.name}||${note}||${l.price}`;
+    const key = `${l.name}||${l.addons_json ?? ''}||${note}||${l.price}`;
     const hit = map.get(key);
-    if (hit) hit.quantity += l.quantity;
-    else map.set(key, { name: l.name, price: l.price, quantity: l.quantity, note });
+    if (hit) hit.quantity = Math.round((hit.quantity + l.quantity) * 1000) / 1000;
+    else map.set(key, { name: l.name, price: l.price, quantity: l.quantity, note, addons: addonNames(l), unit: l.unit ?? null });
   }
   return Array.from(map.values());
 }

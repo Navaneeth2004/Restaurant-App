@@ -5,6 +5,7 @@ const access = require('../../middleware/access');
 const feature = require('../../middleware/feature');
 const { handle } = require('../../lib/http');
 const menu = require('../../services/catalog/menu');
+const options = require('../../services/catalog/menu-options');
 const counts = require('../../services/inventory/counts');
 const { makeUploader } = require('../../services/files/uploader');
 
@@ -36,6 +37,32 @@ router.put('/:id', access.admin, manage, upload.single('image'), handle((req, re
   const item = menu.update(req.restaurantId, Number(req.params.id), req.body || {}, req.file);
   changed(req);
   res.json(item);
+}));
+router.get('/addon-groups', access.admin, manage, (req, res) => res.json(options.listGroups()));
+router.post('/addon-groups', access.admin, manage, handle((req, res) => {
+  const group = options.saveGroup(null, req.body || {});
+  changed(req);
+  res.status(201).json(group);
+}));
+router.put('/addon-groups/:gid', access.admin, manage, handle((req, res) => {
+  const group = options.saveGroup(Number(req.params.gid), req.body || {});
+  changed(req);
+  res.json(group);
+}));
+router.delete('/addon-groups/:gid', access.admin, manage, handle((req, res) => {
+  const out = options.removeGroup(Number(req.params.gid));
+  changed(req);
+  res.json(out);
+}));
+router.put('/:id/variants', access.admin, manage, handle((req, res) => {
+  const variants = options.saveVariants(Number(req.params.id), (req.body || {}).variants);
+  changed(req);
+  res.json({ variants });
+}));
+router.put('/:id/addon-groups', access.admin, manage, handle((req, res) => {
+  const out = options.linkGroups(Number(req.params.id), (req.body || {}).group_ids);
+  changed(req);
+  res.json(out);
 }));
 router.delete('/:id', access.admin, manage, handle((req, res) => {
   const out = menu.remove(req.restaurantId, Number(req.params.id));

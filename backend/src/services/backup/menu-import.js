@@ -9,7 +9,10 @@ const { round2 } = require('../../lib/money');
 const categories = require('../../repositories/catalog/categories.repo');
 const kitchenRepo = require('../../repositories/catalog/kitchens.repo');
 const menu = require('../../repositories/catalog/menu.repo');
+const optionsRepo = require('../../repositories/catalog/menu-options.repo');
+const options = require('../catalog/menu-options');
 const kitchenService = require('../catalog/kitchens');
+const { parseSale } = require('../catalog/menu');
 const images = require('../files/images');
 
 const MAX_CATEGORIES = 200, MAX_ITEMS = 5000, MAX_ENTRIES = 6000, MAX_IMAGES = 2000;
@@ -45,7 +48,7 @@ async function readZip(rid, buffer) {
     const url = await images.storeImageBuffer(rid, original, data);
     if (url) { imageMap[original] = url; imagesImported++; }
   }
-  return { categories: parsed.categories, items: parsed.items, kitchens: parsed.kitchens, imageMap, imagesImported };
+  return { categories: parsed.categories, items: parsed.items, kitchens: parsed.kitchens, groups: parsed.add_on_groups, imageMap, imagesImported };
 }
 
 /** The kitchen an item goes to: an existing one with that name, else a new one (when the plan allows), else the main kitchen (null). */
@@ -65,7 +68,28 @@ function kitchenFor(name, results) {
 const wholeOrNull = (v) => (Number.isInteger(v) && v >= 0 && v <= 100000 ? v : null);
 const countsOn = () => require('../inventory/counts').enabled();
 
-function insertAll({ categories: cats, items, imageMap }, results) {
+/** Add-on groups of the file that this restaurant does not have yet (by name). Existing groups are never changed. @returns Map of lower-case name -> id */
+function insertGroups(list, results) {
+  const have = new Map(optionsRepo.groups().map(g => [g.name.toLowerCase(), g.id]));
+  for (const g of Array.isArray(list) ? list : []) {
+    const name = clip(g && g.name, 40);
+    if (!name || have.has(name.toLowerCase())) continue;
+    try {
+      have.set(name.toLowerCase(), options.saveGroup(null, { name, required: g.required, multiple: g.multiple, addons: Array.isArray(g.addons) ? g.addons : [] }).id);
+      results.groups_added++;
+    } catch (_) { /* a group that is not valid, or one too many for the plan, is left out; items just do not offer it */ }
+  }
+  return have;
+}
+
+/** The item's GST/selling options and portions, or null when the file's values are not valid (the item is then skipped, not half-added). */
+function optionsOf(item) {
+  try {
+    return { sale: parseSale(item), variants: Array.isArray(item.variants) && item.variants.length ? options.cleanVariants(item.variants) : [] };
+  } catch (_) { return null; }
+}
+
+function insertAll({ categories: cats, items, imageMap, groups }, results) {
   const byName = {};
   categories.list().forEach(c => { byName[c.name.toLowerCase()] = c.id; });
   let order = categories.maxSort();
@@ -75,17 +99,25 @@ function insertAll({ categories: cats, items, imageMap }, results) {
     byName[name.toLowerCase()] = categories.insert(name, ++order);
     results.categories_added++;
   }
+  const groupIds = insertGroups(groups, results);
   for (const item of items) {
     const name = clip(item && item.name, 80);
     const price = Number(item && item.price);
     const catId = byName[clip(item && item.category_name, 60).toLowerCase()];
     if (!name || !Number.isFinite(price) || price < 0 || price > MAX_PRICE || !catId || menu.existsByName(name, catId)) { results.items_skipped++; continue; }
+    const extra = optionsOf(item);
+    if (!extra) { results.items_skipped++; continue; }
     const stockCount = wholeOrNull(item.stock_count);
     const id = menu.insert({
       name, description: clip(item.description, 500), price: round2(price), categoryId: catId, available: item.available ? 1 : 0,
       imagePath: item.image_path ? (imageMap[path.basename(String(item.image_path))] || null) : null,
-      sortOrder: menu.maxSort(catId) + 1, kitchenId: kitchenFor(item.kitchen_name, results),
+      sortOrder: menu.maxSort(catId) + 1, kitchenId: kitchenFor(item.kitchen_name, results), sale: extra.sale,
     });
+    extra.variants.forEach((v, i) => optionsRepo.insertVariant(id, v, i));
+    for (const gname of Array.isArray(item.addon_groups) ? item.addon_groups : []) {
+      const gid = groupIds.get(clip(gname, 40).toLowerCase());
+      if (gid) optionsRepo.link(id, gid);
+    }
     const stockStart = wholeOrNull(item.stock_start);
     if (countsOn() && (stockCount !== null || stockStart !== null)) menu.setCounts(id, stockCount, stockStart);
     results.items_added++;
@@ -96,12 +128,12 @@ function insertAll({ categories: cats, items, imageMap }, results) {
 async function importMenu(rid, source) {
   const data = source.buffer
     ? await readZip(rid, source.buffer)
-    : { categories: source.body && source.body.categories, items: source.body && source.body.items, imageMap: {}, imagesImported: 0 };
+    : { categories: source.body && source.body.categories, items: source.body && source.body.items, groups: source.body && source.body.add_on_groups, imageMap: {}, imagesImported: 0 };
 
   if (!Array.isArray(data.categories) || !Array.isArray(data.items)) fail(400, 'Invalid menu file — missing categories or items.');
   if (data.categories.length > MAX_CATEGORIES || data.items.length > MAX_ITEMS) fail(400, 'The menu file is too large.');
 
-  const results = { categories_added: 0, kitchens_added: 0, items_added: 0, items_skipped: 0, images_imported: data.imagesImported };
+  const results = { categories_added: 0, kitchens_added: 0, groups_added: 0, items_added: 0, items_skipped: 0, images_imported: data.imagesImported };
   tx(() => insertAll(data, results));
   return results;
 }

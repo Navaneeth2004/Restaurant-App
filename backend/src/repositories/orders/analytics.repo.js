@@ -8,11 +8,11 @@ const closed = (alias = '') => `${alias}status = 'closed' AND ${alias}closed_at 
 
 const totals = (lo, hi) => db.prepare(`
   SELECT COUNT(*) AS visits, COALESCE(SUM(rev), 0) AS revenue, AVG(mins) AS avg_minutes FROM (
-    SELECT SUM(total) AS rev, MAX(0, (julianday(MAX(closed_at)) - julianday(MIN(created_at))) * 1440) AS mins
+    SELECT SUM(total + COALESCE(bill_adjust, 0)) AS rev, MAX(0, (julianday(MAX(closed_at)) - julianday(MIN(created_at))) * 1440) AS mins
     FROM orders WHERE ${closed()} GROUP BY ${VISIT})`).get(lo, hi);
 
 const daily = (lo, hi, offset) => db.prepare(`
-  SELECT ${localDaySql('closed_at', offset)} AS day, SUM(total) AS revenue, COUNT(DISTINCT ${VISIT}) AS orders
+  SELECT ${localDaySql('closed_at', offset)} AS day, SUM(total + COALESCE(bill_adjust, 0)) AS revenue, COUNT(DISTINCT ${VISIT}) AS orders
   FROM orders WHERE ${closed()} GROUP BY day ORDER BY day ASC`).all(lo, hi);
 
 /** When each visit started (its first round). */
@@ -32,7 +32,7 @@ const categories = (lo, hi) => db.prepare(`
 
 const types = (lo, hi) => db.prepare(`
   SELECT type, COUNT(*) AS count, SUM(rev) AS revenue FROM (
-    SELECT COALESCE(MAX(order_type), 'dine_in') AS type, SUM(total) AS rev
+    SELECT COALESCE(MAX(order_type), 'dine_in') AS type, SUM(total + COALESCE(bill_adjust, 0)) AS rev
     FROM orders WHERE ${closed()} GROUP BY ${VISIT}) GROUP BY type`).all(lo, hi);
 
 module.exports = { totals, daily, visitStarts, items, categories, types };

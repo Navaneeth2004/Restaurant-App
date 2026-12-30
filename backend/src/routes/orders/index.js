@@ -9,5 +9,6 @@ router.use(require('./lifecycle'));
 router.use(require('./move'));
 router.use(require('./payment'));
 router.use(require('./records'));
+router.use(require('./bill-log'));
 
 module.exports = router;

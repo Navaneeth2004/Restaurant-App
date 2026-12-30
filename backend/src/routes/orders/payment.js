@@ -14,7 +14,7 @@ router.patch('/:id/payment', access.admin, feature.of('orders.payment_edit'), ha
   const body = req.body || {};
   const admin = body.pin ? await pinGuard.adminByPin(`dev:${ctx.get().device.id}`, body.pin) : null;
   if (!admin) fail(403, 'Incorrect admin PIN');
-  const { audit, ...result } = updatePayment(req.params.id, body);
+  const { audit, ...result } = updatePayment(req.params.id, body, admin.name);
   res.locals.audit = { detail: audit };      // before/after values go to the audit log, not to the client
   res.json(result);
 }));

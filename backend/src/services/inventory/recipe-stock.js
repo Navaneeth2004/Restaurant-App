@@ -12,7 +12,8 @@ const repo = require('../../repositories/inventory/recipes.repo');
 const recipes = require('./recipes');
 
 const now = () => new Date().toISOString();
-const sameLine = (a, b) => a.menu_item_id === b.menu_item_id && (a.note || '') === (b.note || '') && (a.kitchen_id ?? null) === (b.kitchen_id ?? null);
+const sameLine = (a, b) => a.menu_item_id === b.menu_item_id && (a.note || '') === (b.note || '') && (a.kitchen_id ?? null) === (b.kitchen_id ?? null)
+  && (a.variant_id ?? null) === (b.variant_id ?? null) && (a.addons_json ?? null) === (b.addons_json ?? null) && a.price === b.price;
 
 /**
  * Dishes with an ingredient at zero are marked Sold Out (only if the owner chose that), and dishes this switched off come back
@@ -41,11 +42,11 @@ function afterSubmit(result) {
     const lines = (result.order && result.order.items) || [];
     tx(() => {
       for (const add of result.additions || []) {
-        const qty = Number(add.quantity);
-        if (!add.menu_item_id || !Number.isInteger(qty) || qty <= 0) continue;
+        const qty = Number(add.quantity) * (add.portion_factor ?? 1);       // half a portion uses half the recipe
+        if (!add.menu_item_id || !Number.isFinite(qty) || qty <= 0) continue;
         const row = lines.find(l => sameLine(l, add));
         for (const r of repo.linesFor(add.menu_item_id)) {
-          ingredients.addMovement({ ingredientId: r.ingredient_id, qty: -(r.qty * qty), reason: 'sale', unitCost: r.cost, orderItemId: row ? row.id : null, menuItemId: add.menu_item_id, at: now() });
+          ingredients.addMovement({ ingredientId: r.ingredient_id, qty: -Math.round(r.qty * qty), reason: 'sale', unitCost: r.cost, orderItemId: row ? row.id : null, menuItemId: add.menu_item_id, at: now() });
         }
       }
     });

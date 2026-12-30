@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getReportHistory } from 'api/office/reports.api';
 import { REPORT_HISTORY_LIMIT } from 'config/constants';
 import { useAsync } from 'hooks/async/useAsync';
-import { parseTaxPercent } from 'lib/orders/bill';
+import { useBusy } from 'hooks/async/useBusy';
+import { parseTaxPercent } from 'lib/orders/bill/bill';
 import { todayStr, validateRange } from 'lib/format/local-time';
 import { sumLines } from 'lib/format/money';
 import { groupVisits, Visit } from 'lib/orders/visits';
@@ -25,7 +26,33 @@ export function useHistory() {
   const rangeError = validateRange(draft.from, draft.to);
 
   const load = useCallback((s: AbortSignal) => getReportHistory(applied, s, REPORT_HISTORY_LIMIT), [applied]);
-  const { data, loading, error, reload } = useAsync(load);
+  const { data: first, loading, error, reload } = useAsync(load);
+  const [older, setOlder] = useState<Order[]>(NONE);
+  const [more, setMore] = useState(false);
+  const [loadingOlder, run] = useBusy();
+  const [olderError, setOlderError] = useState<unknown>(null);
+
+  // a fresh search (or a reload after an edit) starts again from the newest page
+  useEffect(() => { setOlder(NONE); setOlderError(null); setMore((first?.length ?? 0) >= REPORT_HISTORY_LIMIT); }, [first]);
+  const data = useMemo(() => {
+    if (!first) return first;
+    const seen = new Set(first.map(o => o.id));
+    return [...first, ...older.filter(o => !seen.has(o.id))];
+  }, [first, older]);
+
+  /** The next older page: rows closed at or before the oldest one shown (the repeats are dropped above). */
+  const loadOlder = (): Promise<void | undefined> => run(async () => {
+    const oldest = data?.[data.length - 1]?.closed_at;
+    if (!oldest) return;
+    try {
+      const page = await getReportHistory(applied, undefined, REPORT_HISTORY_LIMIT, oldest);
+      const known = new Set((data ?? []).map(o => o.id));
+      const fresh = page.filter(o => !known.has(o.id));
+      setOlder(o => [...o, ...fresh]);
+      setMore(page.length >= REPORT_HISTORY_LIMIT && fresh.length > 0);
+      setOlderError(null);
+    } catch (e) { setOlderError(e); }
+  });
 
   const apply = useCallback(() => {
     if (rangeError) return;
@@ -45,9 +72,9 @@ export function useHistory() {
 
   return {
     draft, setDraft, rangeError, search, setSearch, apply, today, reload,
-    visits, shown, total, loading, error, loaded: data !== null,
-    /** The server returned as many rows as it may: older orders in the range were cut off. */
-    truncated: (data?.length ?? 0) >= REPORT_HISTORY_LIMIT,
+    visits, shown, total, loading, error: error ?? olderError, loaded: data !== null,
+    /** The server returned as many rows as it may: older orders in the range are still to load. */
+    more, loadOlder, loadingOlder,
     appliedRange: applied,
   };
 }

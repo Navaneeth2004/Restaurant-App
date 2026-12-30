@@ -12,7 +12,7 @@ test('merge fields are filled and unknown words stay as typed', () => {
   expect(fillFields('{{footer}} {{nope}} {{toString}}', data)).toBe('Thanks! {{nope}} {{toString}}');
 });
 
-test('no invoice number gives an empty text', () => {
+test('no invoice number yet: the label is empty, but the paper says it is a provisional bill', () => {
   expect(invoiceLabel(null)).toBe('');
-  expect(fillFields('[{{invoice}}]', { ...data, invoiceNo: null })).toBe('[]');
+  expect(fillFields('[{{invoice}}]', { ...data, invoiceNo: null })).toBe('[Provisional bill]');
 });

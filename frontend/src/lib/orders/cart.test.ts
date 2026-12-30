@@ -1,4 +1,5 @@
-import { addToCart, changeQty, decreaseItem, itemQuantity, setKitchen, setNote } from './cart';
+import { addLine, addToCart, changeQty, decreaseItem, itemQuantity, setKitchen, setNote, stockUse, WEIGHT_STEP } from './cart';
+import type { CartLine } from './cart';
 
 const wings = { id: 1, name: 'Wings', price: 5 };
 
@@ -37,4 +38,33 @@ test('decreaseItem prefers the plain line, else the last line', () => {
   lines = decreaseItem(lines, 1);
   expect(lines.map(l => l.note)).toEqual(['a']);
   expect(decreaseItem(lines, 99)).toEqual(lines);
+});
+
+const half: CartLine = { menu_item_id: 2, name: 'Biryani (Half)', price: 70, quantity: 1, note: '', variant_id: 10, addon_ids: [], portion_factor: 0.5 };
+
+test('the same dish chosen again is added to its line; another portion or add-on is a new line', () => {
+  const once = addLine([], half);
+  expect(addLine(once, half)[0].quantity).toBe(2);
+  expect(addLine(once, { ...half, variant_id: 11, price: 120, portion_factor: 1 })).toHaveLength(2);
+  expect(addLine(once, { ...half, addon_ids: [50], price: 80 })).toHaveLength(2);
+});
+
+test('a plain tap on an item never joins a line that has a portion or add-ons', () => {
+  const next = addToCart(addLine([], half), { id: 2, name: 'Biryani', price: 120 });
+  expect(next).toHaveLength(2);
+});
+
+test('a weighed line moves by a quarter per tap without floating-point drift, and goes at zero', () => {
+  const fish: CartLine = { menu_item_id: 3, name: 'Fish', price: 400, quantity: 0.5, note: '', unit: 'kg' };
+  expect(WEIGHT_STEP).toBe(0.25);
+  expect(changeQty([fish], 0, 1)[0].quantity).toBe(0.75);
+  expect(changeQty([{ ...fish, quantity: 0.1 }], 0, 1)[0].quantity).toBe(0.35);
+  expect(changeQty([{ ...fish, quantity: 0.25 }], 0, -1)).toEqual([]);
+  expect(addLine([fish], { ...fish, quantity: 0.1 })[0].quantity).toBe(0.6);
+});
+
+test('counted stock is used up by the share of a portion: two halves use one portion', () => {
+  expect(stockUse([{ ...half, quantity: 2 }], 2)).toBe(1);
+  expect(stockUse([{ ...half, quantity: 2 }, { menu_item_id: 2, name: 'Biryani', price: 120, quantity: 1, note: '' }], 2)).toBe(2);
+  expect(stockUse([half], 99)).toBe(0);
 });

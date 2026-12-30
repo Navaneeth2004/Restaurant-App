@@ -7,8 +7,8 @@ test('mergeItems merges identical lines only', () => {
     { name: 'Wings', price: 5, quantity: 1, note: 'spicy' },
   ]);
   expect(merged).toEqual([
-    { name: 'Wings', price: 5, quantity: 3, note: '' },
-    { name: 'Wings', price: 5, quantity: 1, note: 'spicy' },
+    { name: 'Wings', price: 5, quantity: 3, note: '', addons: [], unit: null },
+    { name: 'Wings', price: 5, quantity: 1, note: 'spicy', addons: [], unit: null },
   ]);
 });
 test('mergeItems does not mutate input', () => {
@@ -36,4 +36,13 @@ test('isDirectBill: delivered within 2s of creation, or explicit status', () => 
   expect(isDirectBill({ ...base, delivered_at: '2026-01-01T10:05:00.000Z' })).toBe(false);
   expect(isDirectBill({ ...base, delivered_at: null })).toBe(false);
   expect(isDirectBill({ ...base, status: 'billed_direct', delivered_at: null })).toBe(true);
+});
+
+test('mergeItems keeps lines with different add-ons apart and adds weights without drift', () => {
+  const egg = JSON.stringify([{ id: 1, name: 'Egg', price: 10 }]);
+  const merged = mergeItems([
+    { name: 'Roll', price: 60, quantity: 1, addons_json: egg }, { name: 'Roll', price: 60, quantity: 1 },
+    { name: 'Fish', price: 400, quantity: 0.1, unit: 'kg' }, { name: 'Fish', price: 400, quantity: 0.2, unit: 'kg' },
+  ]);
+  expect(merged.map(m => [m.name, m.quantity, m.addons])).toEqual([['Roll', 1, ['Egg']], ['Roll', 1, []], ['Fish', 0.3, []]]);
 });
