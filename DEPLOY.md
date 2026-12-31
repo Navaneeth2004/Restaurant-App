@@ -260,3 +260,12 @@ address. Give the PC a fixed address in your router so bookmarks keep working, a
 firewall, and **never forward that port to the internet**: without HTTPS the sign-in cookies travel unprotected.
 
 Back up by copying the whole `backend/data` folder while the server is stopped, or use the Backup tab's download.
+
+---
+
+## Local install (one restaurant, on its own PC)
+
+For a restaurant that runs the POS on its own Windows computer instead of this server, use the **POS Station** program (`pos-station/`).
+Build `POS Station Setup <version>.exe` with `npm run dist` there and run it on the restaurant PC: it carries the server and the screens,
+so the PC needs nothing else. It replaces the files in `start/` (`START_POS.bat`, `UPDATE.bat`, the firewall and debug scripts). See
+`pos-station/README.md`.

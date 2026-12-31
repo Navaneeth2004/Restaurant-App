@@ -1,0 +1,54 @@
+{
+  "name": "pos-station",
+  "productName": "POS Station",
+  "version": "2.0.0",
+  "description": "Runs the restaurant POS on this computer and prints kitchen tickets and bills silently.",
+  "main": "src/main.js",
+  "updateUrl": "",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "smoke": "electron scripts/smoke-render.js",
+    "dist": "node scripts/stage-server.js && electron-builder --win nsis",
+    "stage": "node scripts/stage-server.js",
+    "release": "node scripts/release.js",
+    "smoke-station": "node scripts/smoke-station.js"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.restaurantpos.printhelper",
+    "productName": "POS Station",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "signAndEditExecutable": false,
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "artifactName": "POS Station Setup ${version}.exe",
+    "extraResources": [
+      {
+        "from": "build-server",
+        "to": "server"
+      }
+    ]
+  }
+}

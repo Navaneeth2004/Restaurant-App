@@ -10,6 +10,7 @@ const COMMANDS = {
   ...require('./commands/restaurants'),
   ...require('./commands/owners'),
   ...require('./commands/backup'),
+  ...require('./commands/station'),
   ...require('./commands/migrate'),
   ...require('./commands/import-legacy'),
 };

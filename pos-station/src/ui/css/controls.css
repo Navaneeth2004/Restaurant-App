@@ -1,0 +1,12 @@
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border-radius: 12px; border: 1px solid rgb(var(--surface-border)); background: rgb(var(--surface-raised)); }
+.switch-row b { display: block; font-size: 14px; font-weight: 600; }
+.switch { position: relative; flex: none; width: 44px; height: 24px; padding: 0; border-radius: 99px; border: 2px solid rgb(var(--switch-off-border)); background: rgb(var(--switch-off)); cursor: pointer; transition: background-color .15s, border-color .15s; }
+.switch[aria-checked="true"] { background: rgb(var(--brand)); border-color: rgb(var(--brand-600)); }
+.switch .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform .15s; }
+.switch[aria-checked="true"] .knob { transform: translateX(20px); }
+.switch.loading { pointer-events: none; }
+.switch.loading .knob::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; border: 2px solid rgb(var(--brand) / .3); border-top-color: rgb(var(--brand)); animation: spin .7s linear infinite; }
+.overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / .55); animation: fade .15s ease-out; }
+.modal { display: flex; flex-direction: column; gap: 14px; width: min(420px, 100%); padding: 24px; border-radius: 16px; border: 1px solid rgb(var(--surface-border)); background: rgb(var(--surface-card)); box-shadow: var(--shadow); animation: rise .18s ease-out; }
+.modal-actions { display: flex; align-items: center; gap: 10px; margin-top: 6px; } .modal-actions .gap { flex: 1; }
+.themebtn { gap: 8px; }

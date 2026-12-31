@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; font-src 'self'">
+<title>POS Station</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/controls.css">
+<link rel="stylesheet" href="css/screens.css">
+<link rel="stylesheet" href="css/wizard.css">
+</head>
+<body>
+<header class="top">
+  <div><h1>POS Station</h1><p id="restaurant" class="muted small"></p></div>
+  <div class="top-right"><span id="pill" class="pill" hidden></span><span id="themeSlot"></span></div>
+</header>
+<div id="update" class="banner" hidden><span id="updateText"></span><button id="updateGo" type="button" class="btn btn-brand btn-sm">Update now</button></div>
+<div id="addressBanner" class="banner warn" hidden></div>
+<div id="noticeBanner" class="banner warn" hidden></div>
+<nav id="tabs" role="tablist" aria-label="Sections" hidden></nav>
+
+<main>
+  <section id="choose" class="page" hidden>
+    <div><h2>What is this computer for?</h2><p class="muted">You can change this later in Tools.</p></div>
+    <button type="button" class="choice" data-mode="both"><b>Run the POS here and print from here</b><span>The restaurant's main computer, with the printers connected to it.</span></button>
+    <button type="button" class="choice" data-mode="server"><b>Run the POS here</b><span>The printers are on another computer.</span></button>
+    <button type="button" class="choice" data-mode="helper"><b>Only print</b><span>The POS is on the internet or on another computer. This computer has the printers.</span></button>
+  </section>
+
+  <section id="loading" class="page card center" hidden>
+    <div class="spinner" aria-hidden="true"></div>
+    <h2 id="loadingTitle">Getting ready…</h2>
+    <p id="loadingText" class="muted"></p>
+    <button id="loadingRetry" type="button" class="btn btn-brand" hidden>Try again</button>
+  </section>
+
+  <section id="wizard" class="page" hidden></section>
+  <section id="finishing" class="page finish" hidden></section>
+
+  <section id="tab-status" class="page" role="tabpanel" hidden></section>
+  <section id="tab-printers" class="page" role="tabpanel" hidden>
+    <div id="join" class="stack" hidden>
+      <div class="card" id="localJoin" hidden>
+        <h3>Connect your printers</h3>
+        <p class="muted">The POS runs on this computer, so the printers connect by themselves.</p>
+        <div class="row"><button id="joinLocal" type="button" class="btn btn-brand">Connect the printers on this computer</button></div>
+      </div>
+      <div class="card" id="remoteJoin">
+        <h3>Connect your printers</h3>
+        <p class="muted">In the POS, open Admin, then Restaurant, then Kitchen Output, and press <b>Get a code for a helper</b>. Type the address and the code here.</p>
+        <div class="field"><label for="server">Server address</label><input id="server" class="input" placeholder="https://pos.example.com" autocomplete="off"></div>
+        <div class="grid2">
+          <div class="field"><label for="code">Code</label><input id="code" class="input" inputmode="numeric" maxlength="7" placeholder="6 digits" autocomplete="off"></div>
+          <div class="field"><label for="name">Name of this computer</label><input id="name" class="input" placeholder="Kitchen PC" maxlength="40"></div>
+        </div>
+        <div class="row"><button id="pair" type="button" class="btn btn-brand">Connect</button></div>
+      </div>
+    </div>
+    <div id="setup" class="stack" hidden>
+      <div><h2>Printers</h2><p id="kitchenNote" class="muted"></p></div>
+      <div id="kitchens" class="stack"></div>
+      <div class="row end"><button id="save" type="button" class="btn btn-brand">Save printer settings</button></div>
+      <div class="card"><h3>Latest tickets</h3><ul id="recent" class="recent"></ul></div>
+      <p class="muted small" id="foot"></p>
+      <button id="unpair" type="button" class="link">Remove this computer from the restaurant</button>
+    </div>
+  </section>
+  <section id="tab-network" class="page" role="tabpanel" hidden></section>
+  <section id="tab-backups" class="page" role="tabpanel" hidden></section>
+  <section id="tab-tools" class="page" role="tabpanel" hidden></section>
+</main>
+<div id="modalRoot" class="overlay" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="lib/common.js"></script>
+<script src="lib/render.js"></script>
+<script src="lib/controls.js"></script>
+<script src="lib/modal.js"></script>
+<script src="lib/update-banner.js"></script>
+<script src="printers/printers.js"></script>
+<script src="printers/join.js"></script>
+<script src="station/status.js"></script>
+<script src="station/network.js"></script>
+<script src="station/backups.js"></script>
+<script src="station/tools.js"></script>
+<script src="station/wizard-steps.js"></script>
+<script src="station/wizard.js"></script>
+<script src="station/move.js"></script>
+<script src="tabs.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+.choice { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 16px 18px; border-radius: 16px; border: 1px solid rgb(var(--control-border)); background: rgb(var(--surface-card)); text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s, transform .1s; }
+.choice:hover { border-color: rgb(var(--brand)); background: rgb(var(--surface-raised)); } .choice:active { transform: scale(.99); }
+.choice b { font-size: 14px; } .choice span { color: rgb(var(--muted)); font-size: 13px; }
+.center { align-items: center; text-align: center; padding-block: 40px; }
+.big { display: flex; align-items: center; font-size: 20px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.qr-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.qr { flex: none; width: 168px; height: 168px; padding: 8px; border-radius: 12px; background: #fff; }
+.steps-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: rgb(var(--muted)); }
+.check { display: flex; align-items: flex-start; gap: 4px; padding: 10px 0; font-size: 13px; } .check + .check { border-top: 1px solid rgb(var(--surface-border)); }
+.check b { display: block; font-weight: 600; } .check span.muted { font-size: 12px; }
+.copies { display: flex; flex-direction: column; max-height: 240px; overflow-y: auto; }
+.test-row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; } .test-row .field { flex: 0 1 220px; }
+.recent { list-style: none; padding: 0; display: flex; flex-direction: column; } .recent li { padding: 8px 0; font-size: 13px; } .recent li + li { border-top: 1px solid rgb(var(--surface-border)); }
+.recent .bad { color: rgb(var(--bad)); }
+.link { align-self: flex-start; padding: 0; border: 0; background: none; color: rgb(var(--muted)); font-size: 13px; text-decoration: underline; cursor: pointer; } .link:hover { color: rgb(var(--ink)); }
+.choice.loading { opacity: .6; pointer-events: none; }
+.qr-row > .stack { flex: 1 1 240px; min-width: 0; }
+.card > div:empty { display: none; }
+.name-row { display: flex; align-items: flex-start; gap: 12px; } .name-row .field { flex: 1; } .name-row .btn { margin-top: 23px; }

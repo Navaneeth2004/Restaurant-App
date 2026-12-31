@@ -109,6 +109,8 @@ function invoiceHigh() {
 function raiseInvoiceSeq(n) {
   if (n > invoiceHigh()) db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('invoice_seq', ?)").run(String(n));
 }
+/** When the newest order round was sent (null when there is none yet). */
+const lastOrderAt = () => db.prepare('SELECT MAX(created_at) AS at FROM orders').get().at;
 const countBillsAbove = (n) => db.prepare('SELECT COUNT(*) AS c FROM orders WHERE invoice_no > ?').get(n).c;
 const markBillPrinted = (tableId, sessionId, at, total) => db.prepare(
   `UPDATE orders SET bill_printed_at = ?, bill_printed_total = ? WHERE table_id = ? AND session_id IS ? AND ${OPEN}`).run(at, total, tableId, sessionId);
@@ -143,5 +145,5 @@ module.exports = {
   sessionHasInvoice, canonicalOfSession, insert, recalcTotal, markDelivered, deleteById, deleteAll,
   closeSession, setPaymentOnClose, nextInvoiceNo, setInvoiceNo, editPayment, setOrderTypeForSession,
   clearPaymentElsewhere, moveOpen, invoiceNoOfSession, billPrintedInSession, invoiceHigh, raiseInvoiceSeq, countBillsAbove,
-  markBillPrinted, insertLate, setAdjust, writeAdjust,
+  markBillPrinted, insertLate, setAdjust, writeAdjust, lastOrderAt,
 };

@@ -46,5 +46,6 @@ function shutdown(code = 0) {
 }
 process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));
+process.on('message', (m) => { if (m === 'shutdown') shutdown(0); });   // the POS Station app asks this way: Windows has no SIGTERM
 process.on('unhandledRejection', (reason) => { console.error('[Server] Unhandled rejection:', reason); });
 process.on('uncaughtException', (err) => { console.error('[Server] Uncaught exception:', err); shutdown(1); });
