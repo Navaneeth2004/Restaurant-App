@@ -11,6 +11,7 @@ export default function OrderCard({ order, nowMs, overdueMins, delivering, onDel
   const readOnly = useReadOnly();
   const mins = minutesSince(order.created_at, nowMs);
   const urgent = mins > overdueMins;
+  const allHeld = order.items.length > 0 && order.items.every(i => i.held === 1);
   return (
     <div className={`rounded-xl border overflow-hidden flex flex-col animate-slide-up ${urgent ? 'border-red-500/60 shadow-lg shadow-red-500/10' : 'border-surface-border'}`}>
       <div className={`px-4 py-3 flex items-center justify-between ${urgent ? 'bg-red-500' : 'bg-brand-500'}`}>
@@ -27,7 +28,7 @@ export default function OrderCard({ order, nowMs, overdueMins, delivering, onDel
         {order.items.map(it => <ItemLine key={it.id ?? `${it.menu_item_id}-${it.note}`} item={it} qtyClass="text-brand-400" />)}
       </div>
       <div className="px-4 pb-4 pt-2 bg-surface-card border-t border-surface-border">
-        <button type="button" onClick={() => onDeliver(order.id)} disabled={delivering || readOnly} title={readOnly ? 'Plan ended: read-only' : undefined}
+        <button type="button" onClick={() => onDeliver(order.id)} disabled={delivering || readOnly || allHeld} title={readOnly ? 'Plan ended: read-only' : allHeld ? 'Everything here is held until the waiter fires it' : undefined}
           className="w-full py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm font-semibold hover:bg-emerald-500/20 transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2">
           {delivering ? <><Spinner className="w-3.5 h-3.5 border-emerald-400/40 border-t-emerald-400" /> Updating…</> : <><Icon name="check" className="w-4 h-4" strokeWidth={2.5} /> {doneLabel}</>}
         </button>

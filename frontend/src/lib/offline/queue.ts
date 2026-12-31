@@ -1,10 +1,11 @@
-import type { NewOrderItem } from 'types/restaurant/orders';
+import type { NewOrderItem, PaymentInput } from 'types/restaurant/orders';
 import { idbAll, idbDelete, idbGet, idbPut } from './idb';
 
 /**
- * Actions taken while offline, kept on this device until they can be sent. Only two kinds exist, both safe to repeat:
- * adding items to a table (the server merges them and remembers the request id) and marking a round served.
- * Cancels, bills, payments and every admin change are NOT queued: they need the live state.
+ * Actions taken while offline, kept on this device until they can be sent. Four kinds exist, all safe to repeat:
+ * adding items to a table (the server merges them and remembers the request id), marking a round served, a bill that was printed
+ * (reported with the time it happened), and a payment (the server closes a visit once, and refuses it if the bill is worth something else by then).
+ * Cancels, discounts and every admin change are NOT queued: they need the live state and an approval.
  */
 interface Base {
   /** Doubles as the request id the server uses to ignore a repeat. */
@@ -26,7 +27,20 @@ export interface QueuedOrder extends Base {
   force: boolean;
 }
 export interface QueuedServe extends Base { kind: 'serve'; orderId: string }
-export type QueueItem = QueuedOrder | QueuedServe;
+export interface QueuedPrint extends Base { kind: 'print'; orderId: string; at: string }
+export interface QueuedClose extends Base {
+  kind: 'close';
+  orderId: string;
+  tableId: string;
+  /** The rounds the bill was built from. */
+  orderIds: string[];
+  /** What the guest paid and the total they were shown. */
+  payment: PaymentInput;
+  total: number;
+  /** When the guest paid. */
+  paidAt: string;
+}
+export type QueueItem = QueuedOrder | QueuedServe | QueuedPrint | QueuedClose;
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -43,6 +57,10 @@ export async function enqueue(item: QueueItem): Promise<void> {
   await idbPut('queue', item.id, item);
   notify();
 }
+
+/** Saves "this round was served" to be sent when the connection is back. */
+export const enqueueServe = (orderId: string, tableLabel: string): Promise<void> =>
+  enqueue({ kind: 'serve', id: newRequestId(), orderId, tableLabel, createdAt: Date.now(), status: 'pending', attempts: 0 });
 
 export async function patchItem(id: string, patch: Partial<QueueItem>): Promise<void> {
   const cur = await idbGet<QueueItem>('queue', id);

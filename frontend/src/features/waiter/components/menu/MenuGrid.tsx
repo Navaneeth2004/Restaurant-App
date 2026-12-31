@@ -8,6 +8,7 @@ import { useToast } from 'state/toast/useToast';
 import type { MenuItem } from 'types/restaurant/catalog';
 import type { WaiterState } from '../../hooks/useWaiter';
 import ItemPickerModal from 'components/picker/ItemPickerModal';
+import CodeEntry from './CodeEntry';
 import MenuCard from './MenuCard';
 
 interface Props { w: WaiterState; stepper: boolean; cols: string }
@@ -27,6 +28,7 @@ export default function MenuGrid({ w, stepper, cols }: Props) {
   const shown = items.filter(m => m.category_id === w.categoryId);
   return (
     <>
+      <CodeEntry items={items} canOrder={!!w.table} onFound={add} onMiss={m => toast(m, 'error')} />
       {error && items.length === 0 ? <ErrorNotice error={error} onRetry={reload} fallback="Could not load the menu" /> : null}
       {!loading && !error && shown.length === 0 && <EmptyState title="No items in this category" />}
       <div className={`grid ${cols} gap-3`}>

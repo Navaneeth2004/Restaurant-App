@@ -123,4 +123,11 @@ module.exports = async (t) => {
     wally && wally.bills === 1 && wally.taken > 0 && wally.cancels.count >= 2 && wally.cancels.value > 0 && wally.discounts.count >= 2 && wally.discounts.value > 0 && wally.complimentary.count >= 1, r.data);
   check('it counts the approvals a supervisor gave', priya && priya.approvals >= 4, priya);
   check('and what share of the money taken was given away', wally && typeof wally.given_away === 'number' && wally.given_away_pct !== null, wally);
+
+  // the closing email names who gave away money
+  await as(X.pin);
+  await A.put('/api/settings', { report_email_to: 'ops47@test.example', tz_offset_min: '0' });
+  r = await A.post('/api/reports/daily-email/test');
+  const mail = t.mailer.outbox.filter(m => m.to === 'ops47@test.example').pop();
+  check('the closing email says who gave money away today', r.status === 200 && mail && /Given away today/.test(mail.text) && /Wally: /.test(mail.text), mail);
 };

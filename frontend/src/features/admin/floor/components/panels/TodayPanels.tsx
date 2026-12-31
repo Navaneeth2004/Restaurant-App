@@ -40,6 +40,7 @@ export function TodayGlance({ summary, sym, tableCount }: { summary: ReportSumma
         {summary && done > 0
           ? <div className="flex justify-between pt-2.5" style={{ borderTop: '1px solid var(--fl-border)' }}><span className="fl-muted text-[11px]">Avg order today</span><span className="fl-value text-xs" style={{ color: 'var(--fl-text)' }}>{formatMoney(summary.revenue / done, sym)}</span></div>
           : <p className="fl-sub">No completed orders yet today</p>}
+        {!!summary?.collected?.count && <div className="flex justify-between"><span className="fl-muted text-[11px]">Collected from accounts</span><span className="fl-value text-xs" style={{ color: 'var(--fl-text)' }}>{formatMoney(summary.collected.total, sym)}</span></div>}
       </div>
     </div>
   );

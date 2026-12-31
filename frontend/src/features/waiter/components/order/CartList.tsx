@@ -9,11 +9,13 @@ interface Props {
   kitchens: ReadonlyArray<Kitchen>;
   onQty: (index: number, delta: number) => void; onNote: (index: number, note: string) => void;
   onKitchen: (index: number, kitchenId: number | null) => void;
+  /** Given for a table (not a parcel): a line can be held so the kitchen waits to be told to start it. */
+  onHold?: (index: number, hold: boolean) => void;
 }
 
 const FIELD = 'mt-1.5 w-full bg-surface-raised border border-surface-border rounded-lg px-2 py-1 text-[11px] text-zinc-300 outline-none focus:border-brand-500/50';
 
-export default function CartList({ cart, sym, heading, kitchens, onQty, onNote, onKitchen }: Props) {
+export default function CartList({ cart, sym, heading, kitchens, onQty, onNote, onKitchen, onHold }: Props) {
   if (cart.length === 0) return null;
   const step = 'w-6 h-6 rounded-lg bg-surface-raised border border-surface-border text-zinc-400 hover:text-white flex items-center justify-center text-sm';
   return (
@@ -38,6 +40,12 @@ export default function CartList({ cart, sym, heading, kitchens, onQty, onNote, 
           </div>
           <input aria-label={`Note for ${item.name}`} placeholder="Note, e.g. no onions" value={item.note} onChange={e => onNote(idx, e.target.value)}
             className={`${FIELD} placeholder-zinc-600`} />
+          {onHold && (
+            <button type="button" aria-pressed={!!item.hold} onClick={() => onHold(idx, !item.hold)}
+              className={`mt-1.5 text-[11px] font-semibold px-2 py-1 rounded-lg border ${item.hold ? 'border-amber-500/50 text-amber-300 bg-amber-500/10' : 'border-surface-border text-zinc-500 hover:text-zinc-300'}`}>
+              {item.hold ? `Held: ${item.name} waits until you fire it` : 'Hold for later (fire when ready)'}
+            </button>
+          )}
           {kitchens.length > 1 && (
             <select aria-label={`Kitchen for ${item.name}`} className={FIELD} value={item.kitchen_id ?? ''}
               onChange={e => onKitchen(idx, e.target.value === '' ? null : Number(e.target.value))}>

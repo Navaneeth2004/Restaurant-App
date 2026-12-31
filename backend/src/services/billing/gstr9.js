@@ -2,6 +2,7 @@
 /** GSTR-9: annual return summary for an Indian financial year (April–March). */
 const { round2 } = require('../../lib/money');
 const { sumBills, byRate } = require('./bills');
+const credits = require('./credits');
 const { loadRange, itemQuantity } = require('./gst-data');
 const { effectiveRate, gstr9Itc } = require('./itc');
 
@@ -32,7 +33,10 @@ function build({ fy, offset }) {
   const label = `${start}-${String(start + 1).slice(2)}`;
   const d = loadRange({ from: `${start}-04-01`, to: `${start + 1}-03-31`, offset });
   const b2b = d.bills.filter(b => b.isB2B), b2c = d.bills.filter(b => !b.isB2B);
-  const all = sumBills(d.bills), sb2b = sumBills(b2b), sb2c = sumBills(b2c);
+  const net = (a, c) => ({ ...a, taxable: round2(a.taxable - c.taxable), nonGst: round2(a.nonGst - c.nonGst), cgst: round2(a.cgst - c.cgst), sgst: round2(a.sgst - c.sgst), tax: round2(a.tax - c.tax), total: round2(a.total - c.total) });
+  const all = net(sumBills(d.bills), credits.sum(d.credits));
+  const sb2b = net(sumBills(b2b), credits.sum(d.credits.filter(credits.isB2B)));
+  const sb2c = net(sumBills(b2c), credits.sum(d.credits.filter(n => !credits.isB2B(n))));
   const parcel = sumBills(d.bills.filter(b => b.orderType === 'parcel'));
   const rate = effectiveRate(all, d.currentRate);
   const itc = gstr9Itc(rate);
@@ -50,10 +54,10 @@ function build({ fy, offset }) {
       dine_in_taxable: round2(all.taxable - parcel.taxable), parcel_taxable: parcel.taxable,
     },
     non_gst_value: all.nonGst,
-    rate_wise: byRate(d.bills).map(r => ({ rate: r.rate, taxable: r.taxable, cgst: r.cgst, sgst: r.sgst })),
+    rate_wise: credits.netRates(byRate(d.bills), d.credits, [['taxable', 'taxable'], ['cgst', 'cgst'], ['sgst', 'sgst']]).map(r => ({ rate: r.rate, taxable: r.taxable, cgst: r.cgst, sgst: r.sgst })),
     tax_paid: { integrated_tax: 0, central_tax: all.cgst, state_ut_tax: all.sgst, cess: 0, total: all.tax },
     itc_note: itc.note, itc: itc.itc,
-    hsn_summary: byRate(d.bills).map((r, i) => ({
+    hsn_summary: credits.netRates(byRate(d.bills), d.credits, [['taxable', 'taxable'], ['cgst', 'cgst'], ['sgst', 'sgst']]).map((r, i) => ({
       num: i + 1, hsn_sc: d.profile.sacCode, desc: 'Restaurant Services', uqc: 'OTH', rate: r.rate, qty: i === 0 ? itemQuantity(d.rows) : null,
       taxable: r.taxable, igst: 0, cgst: r.cgst, sgst: r.sgst, cess: 0,
     })),

@@ -1,5 +1,5 @@
 'use strict';
-/** Root writes an update, a message or a poll for some restaurants. Restaurants always see the sender as "Developer". */
+/** Root writes an update, a message or a poll for some restaurants. Restaurants see the sender as the company name set in the root console ("Developer" until one is set). */
 const { fail } = require('../../lib/http');
 const { clip } = require('../../lib/input');
 const announcements = require('../../repositories/central/announcements.repo');

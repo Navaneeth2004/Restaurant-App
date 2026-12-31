@@ -26,11 +26,11 @@ module.exports = (req, res, next) => {
     return res.status(403).json({ error: blockedMessage(state), code: 'restaurant_suspended', reason: state.reason || 'suspended' });
   }
   devices.touch(device, clientMeta(req));
-  if (info.state.readOnly && !readOnly.allows(req.method, req.path)) {
-    return res.status(403).json({ error: readOnly.MESSAGE, code: 'subscription_ended' });
-  }
+  const locked = info.state.readOnly && !readOnly.allows(req.method, req.path);
+  const afterLock = locked && readOnly.allowsQueued(req.method, req.path, req.get('x-queued-at'), info.state.lockedAt);
+  if (locked && !afterLock) return res.status(403).json({ error: readOnly.MESSAGE, code: 'subscription_ended' });
 
-  const store = { restaurantId: info.row.id, restaurant: info.row, device, staff: null };
+  const store = { restaurantId: info.row.id, restaurant: info.row, device, staff: null, afterLock };
   req.restaurantId = info.row.id;       // plain copy for code that runs outside the async context (e.g. multer)
   req._ctx = store;
   return ctx.run(store, () => { attachStaff(store, req.cookies, req.path !== HEARTBEAT); next(); });

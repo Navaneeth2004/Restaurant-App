@@ -10,6 +10,8 @@ import { useSettings } from 'state/settings/useSettings';
 import type { MenuItem } from 'types/restaurant/catalog';
 import { useAdminMenu } from '../hooks/useAdminMenu';
 import AddonGroupsModal from 'features/admin/menu/addons/AddonGroupsModal';
+import DailyPricesModal from 'features/admin/menu/daily/components/DailyPricesModal';
+import PriceListsModal from 'features/admin/menu/pricelists/components/PriceListsModal';
 import MenuItemCard from './MenuItemCard';
 import MenuItemModal from './MenuItemModal';
 import StartOfDay from './StartOfDay';
@@ -22,6 +24,8 @@ export default function MenuPanel() {
   const sym = useSettings().currency_symbol || '₹';
   const [dialog, setDialog] = useState<Dialog>(null);
   const [addons, setAddons] = useState(false);
+  const [lists, setLists] = useState(false);
+  const [today, setToday] = useState(false);
   const coarse = useMediaQuery('(pointer: coarse)');
   const confirm = useConfirmAction();
   const { getItemProps, draggingId, overId } = useSortable({ items: m.shown, getId: idOf, onReorder: next => { void m.onReorder(next); } });
@@ -42,6 +46,8 @@ export default function MenuPanel() {
       {dialog && <MenuItemModal item={dialog.item} categories={m.categories} kitchens={m.kitchens} groups={m.groups} busy={m.busy} onClose={() => setDialog(null)}
         onSave={(fd, extras) => { void m.save(fd, extras, dialog.item?.id).then(ok => { if (ok) setDialog(null); }); }} />}
       {addons && <AddonGroupsModal groups={m.groups} onChanged={m.reload} onClose={() => setAddons(false)} />}
+      {today && <DailyPricesModal items={m.items} sym={sym} onChanged={m.reload} onClose={() => setToday(false)} />}
+      {lists && <PriceListsModal items={m.items} sym={sym} onChanged={m.reload} onClose={() => setLists(false)} />}
       <div className="mb-5">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -50,6 +56,8 @@ export default function MenuPanel() {
           </div>
           <div className="flex items-center gap-2"><StartOfDay items={m.items} busy={m.busy} onStart={askStart} />
           <button type="button" className="btn btn-sm" onClick={() => setAddons(true)}>Add-ons</button>
+          <button type="button" className="btn btn-sm" onClick={() => setToday(true)}>Today's prices</button>
+          <button type="button" className="btn btn-sm" onClick={() => setLists(true)}>Price lists</button>
           <button type="button" className="btn btn-brand btn-sm" onClick={() => setDialog({})} disabled={m.categories.length === 0} title={m.categories.length === 0 ? 'Add a category first' : undefined}>+ Add Item</button></div>
         </div>
         <p className="text-zinc-600 text-[10px] mb-2">{coarse ? 'Long-press and drag to reorder' : 'Drag to reorder'}</p>

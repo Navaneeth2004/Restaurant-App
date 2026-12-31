@@ -1,11 +1,11 @@
 import { formatDayLabel } from 'lib/format/local-time';
 import { formatMoney } from 'lib/format/money';
 import type { RevenueReport } from 'types/office/export';
-import { PAYMENT_METHODS } from 'config/payment';
+import { METHOD_LABELS } from 'config/payment';
 import BreakdownTable from './BreakdownTable';
 
 const TOP_ITEMS = 10;
-const label = (key: string): string => PAYMENT_METHODS.find(m => m.key === key)?.label ?? (key === 'unknown' ? 'Not recorded' : key);
+const label = (key: string): string => METHOD_LABELS.find(m => m.key === key)?.label ?? (key === 'unknown' ? 'Not recorded' : key);
 
 export default function RevenueTables({ report, sym }: { report: RevenueReport; sym: string }) {
   const m = (n: number): string => formatMoney(n, sym);

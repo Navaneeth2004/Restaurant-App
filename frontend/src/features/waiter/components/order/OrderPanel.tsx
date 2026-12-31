@@ -69,8 +69,8 @@ export default function OrderPanel({ w }: { w: WaiterState }) {
         {orders.loading && orders.orders.length === 0 && !orders.error && <div className="flex justify-center py-6"><Spinner className="w-5 h-5 border-zinc-700 border-t-brand-500" /></div>}
         <QueuedNotice tableId={table.id} />
         <OrderRounds rounds={rounds} sym={sym} hasCart={hasCart} onCancelItem={actions.cancelItem} onCancelRound={actions.cancelRound}
-          onServed={settings.kitchen_output === 'kot' ? actions.markServed : undefined} />
-        <CartList cart={carts.cart} sym={sym} heading={heading} kitchens={kitchens} onQty={carts.changeQty} onNote={carts.setNote} onKitchen={carts.setKitchen} />
+          onServed={settings.kitchen_output === 'kot' ? actions.markServed : undefined} onFire={actions.fire} />
+        <CartList cart={carts.cart} sym={sym} heading={heading} kitchens={kitchens} onQty={carts.changeQty} onNote={carts.setNote} onKitchen={carts.setKitchen} onHold={isParcelTable(table) ? undefined : carts.setHold} />
         {!hasCart && !orders.loading && orders.orders.length === 0 && !orders.error && <p className="text-xs text-center text-zinc-600 py-8">Tap menu items to add</p>}
       </div>
       <TotalsBar rounds={rounds} sym={sym} cartTotal={w.cartTotal} hasCart={hasCart} grandTotal={w.grandTotal} />

@@ -4,6 +4,7 @@ const { fail } = require('../../lib/http');
 const { parseJson } = require('../../lib/json');
 const announcements = require('../../repositories/central/announcements.repo');
 const reminders = require('./reminders');
+const sender = require('./sender');
 
 /** Results are shown only after this restaurant voted or the poll closed. */
 function pollOf(a, myOption) {
@@ -23,7 +24,7 @@ function list(restaurant) {
   reminders.remind(restaurant);
   const mine = new Map(announcements.votesOf(restaurant.id).map(v => [v.announcement_id, v.option_index]));
   const items = announcements.forRestaurant(restaurant.id, restaurant.plan).map(a => itemOf(a, mine));
-  return { unread: items.filter(i => !i.read).length, items };
+  return { unread: items.filter(i => !i.read).length, sender: sender.name(), items };
 }
 
 /** @param body { ids: number[] } or { all: true } */

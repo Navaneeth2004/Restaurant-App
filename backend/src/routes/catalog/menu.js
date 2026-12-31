@@ -5,6 +5,8 @@ const access = require('../../middleware/access');
 const feature = require('../../middleware/feature');
 const { handle } = require('../../lib/http');
 const menu = require('../../services/catalog/menu');
+const priceLists = require('../../services/catalog/price-lists');
+const daily = require('../../services/catalog/daily-prices');
 const options = require('../../services/catalog/menu-options');
 const counts = require('../../services/inventory/counts');
 const { makeUploader } = require('../../services/files/uploader');
@@ -17,8 +19,10 @@ const manage = feature.of('admin.menu');
 const noCounts = (req) => { if (!counts.enabled() && req.body) { delete req.body.stock_count; delete req.body.stock_start; } };
 const read = feature.of('waiter', 'admin.menu', 'admin.categories');
 
-router.get('/', access.floor, read, (req, res) => res.json(menu.list()));
-router.get('/category/:catId', access.floor, read, (req, res) => res.json(menu.byCategory(Number(req.params.catId))));
+/** `?table_id=T3` gives the prices of the price list that table (or parcel) is on; `?order_type=parcel` alone gives the parcel list's. */
+const priced = (req, items) => priceLists.overlay(items, priceLists.listFor(req.query.table_id, req.query.order_type));
+router.get('/', access.floor, read, (req, res) => res.json(priced(req, menu.list())));
+router.get('/category/:catId', access.floor, read, (req, res) => res.json(priced(req, menu.byCategory(Number(req.params.catId)))));
 
 router.post('/', access.admin, manage, upload.single('image'), handle((req, res) => {
   noCounts(req);
@@ -27,6 +31,8 @@ router.post('/', access.admin, manage, upload.single('image'), handle((req, res)
   res.status(201).json(item);
 }));
 router.post('/start-of-day', access.admin, feature.of('inventory.counts'), handle((req, res) => res.json(counts.startOfDay())));
+router.put('/daily-prices', access.admin, manage, handle((req, res) => { daily.setPrices((req.body || {}).prices); changed(req); res.json({ success: true }); }));
+router.put('/:id/daily', access.admin, manage, handle((req, res) => { daily.setFlag(Number(req.params.id), (req.body || {}).daily === true); changed(req); res.json({ success: true }); }));
 router.patch('/reorder', access.admin, manage, handle((req, res) => {
   const out = menu.reorder((req.body || {}).items);
   changed(req);

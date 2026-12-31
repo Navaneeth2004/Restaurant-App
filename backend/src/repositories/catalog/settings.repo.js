@@ -23,4 +23,10 @@ function taxPercent() {
   return Number.isFinite(n) ? n : 5;
 }
 
-module.exports = { all, get, set, setMany, taxPercent };
+/** The step the bill total is rounded to, in rupees: 1, 0.5 or 0 (no rounding, the default). */
+function roundTo() {
+  const n = parseFloat(get('round_off'));
+  return n === 1 || n === 0.5 ? n : 0;
+}
+
+module.exports = { all, get, set, setMany, taxPercent, roundTo };

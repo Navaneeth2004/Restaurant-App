@@ -7,6 +7,7 @@ import { usePaging } from 'hooks/browser/usePaging';
 import { timeAgo } from 'lib/format/local-time';
 import type { RootNotification } from 'types/office/notifications';
 import { useRootNotifications } from '../hooks/useRootNotifications';
+import CompanyName from './CompanyName';
 import ComposeModal from './ComposeModal';
 import NotificationDetail from './NotificationDetail';
 
@@ -26,10 +27,11 @@ export default function NotificationsTab() {
       <div className="flex items-start gap-3 flex-wrap">
         <div className="min-w-0 flex-1">
           <h2 className="text-white font-bold text-sm">Notifications</h2>
-          <p className="text-zinc-500 text-xs mt-0.5 max-w-xl leading-relaxed">Updates, messages and polls for restaurants. They always show "Developer" as the sender and appear on the bell within seconds.</p>
+          <p className="text-zinc-500 text-xs mt-0.5 max-w-xl leading-relaxed">Updates, messages and polls for restaurants. They show the sender name below ("Developer" until you set one) and appear on the bell within seconds.</p>
         </div>
         <button type="button" className="btn btn-brand btn-sm" onClick={() => setComposing(true)}>+ New notification</button>
       </div>
+      <CompanyName />
       <ErrorNotice error={n.list.error} onRetry={n.list.reload} fallback="Could not load the notifications" />
       {rows === null ? (!n.list.error && <PageSpinner />) : rows.length === 0 ? <p className="text-zinc-600 text-xs text-center py-10">Nothing sent yet.</p> : (
         <ul className="rounded-xl border border-surface-border bg-surface-card divide-y divide-surface-border overflow-hidden">

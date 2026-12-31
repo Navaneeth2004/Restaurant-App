@@ -5,8 +5,10 @@ import { useBusy } from 'hooks/async/useBusy';
 import type { ConfirmRequest } from 'hooks/async/useConfirmAction';
 import type { CartLine } from 'lib/orders/cart';
 import { isParcelTable } from 'lib/input/ids';
-import { cancelWhy } from 'lib/orders/cancel-why';
-import { enqueue } from 'lib/offline/queue';
+import { approvalWhy, type CancelTarget } from './cancel-target';
+import { useFireRound } from './useFireRound';
+import { flushQueue } from 'features/offline/flush';
+import { enqueue, enqueueServe, newRequestId } from 'lib/offline/queue';
 import { useToast } from 'state/toast/useToast';
 import type { Order } from 'types/restaurant/orders';
 import type { Table } from 'types/restaurant/tables';
@@ -26,14 +28,6 @@ interface Args {
 const SEND_TIMEOUT_MS = 10_000;
 const SAVED = 'Saved on this phone. It goes to the kitchen when the internet is back.';
 const offline = (e: unknown): boolean => isApiError(e) && e.status === 0;
-/** Once an order is not fresh, was served, or its bill was printed, the server wants an admin's or a supervisor's approval for a cancel. @returns the reason in words, or null when it is some other error */
-const approvalWhy = (e: unknown): string | null => (isApiError(e) && e.code === 'cancel_needs_approval' ? cancelWhy(e.extra.why) : null);
-
-/** What is waiting for an approval: one item of a round, or the whole round (`itemId` null), and why. */
-export interface CancelTarget { orderId: string; itemId: number | null; why: string }
-
-/** crypto.randomUUID needs a secure context; restaurants often run on plain http inside the LAN. */
-const newId = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 
 export function useOrderActions({ table, cart, hasActiveRound, clearCart, refresh, ask, onSent, sessionId }: Args) {
   const [busy, run] = useBusy();
@@ -44,7 +38,7 @@ export function useOrderActions({ table, cart, hasActiveRound, clearCart, refres
   /** The same cart keeps the same request id until it succeeded, so a retry after a timeout is applied only once. */
   const requestIdFor = (lines: ReadonlyArray<CartLine>): string => {
     const sig = JSON.stringify(lines);
-    if (!attempt.current || attempt.current.sig !== sig) attempt.current = { sig, id: newId() };
+    if (!attempt.current || attempt.current.sig !== sig) attempt.current = { sig, id: newRequestId() };
     return attempt.current.id;
   };
 
@@ -90,7 +84,10 @@ export function useOrderActions({ table, cart, hasActiveRound, clearCart, refres
         }
         let orders = await listTableOrders(table.id);
         const stillActive = parcel ? undefined : orders.find(o => o.status === 'active');
-        if (stillActive) { await deliverOrder(stillActive.id); orders = await listTableOrders(table.id); }
+        if (stillActive) {
+          // no connection: the round is marked served later, before the payment that follows it
+          try { await deliverOrder(stillActive.id); orders = await listTableOrders(table.id); } catch (e) { if (!offline(e)) throw e; await enqueueServe(stillActive.id, table.label); }
+        }
         return orders.length > 0 ? orders : null;
       } catch (e) {
         toast(errorMessage(e, 'Failed to prepare the bill'), 'error');
@@ -104,6 +101,7 @@ export function useOrderActions({ table, cart, hasActiveRound, clearCart, refres
     message: 'This item will be removed and the bill total updated. If it was already sent to the kitchen, they will be notified.',
     confirmLabel: 'Remove Item', danger: true, failureText: 'Could not remove the item',
     action: async () => {
+      await flushQueue(); // a print not reported yet must reach the server before this cancel
       try { await cancelOrderItem(orderId, itemId); } catch (e) { const why = approvalWhy(e); if (why) { setApproval({ orderId, itemId, why }); return; } throw e; }
       toast('Item removed', 'success'); refresh();
     },
@@ -114,6 +112,7 @@ export function useOrderActions({ table, cart, hasActiveRound, clearCart, refres
     message: 'All items in this round will be cancelled and removed from the bill.',
     confirmLabel: 'Cancel Round', danger: true, failureText: 'Could not cancel the round',
     action: async () => {
+      await flushQueue();
       try { await cancelOrder(orderId); } catch (e) { const why = approvalWhy(e); if (why) { setApproval({ orderId, itemId: null, why }); return; } throw e; }
       toast('Round cancelled', 'success'); refresh();
     },
@@ -126,6 +125,7 @@ export function useOrderActions({ table, cart, hasActiveRound, clearCart, refres
     if (!target) return Promise.resolve();
     return run(async () => {
       try {
+        await flushQueue();
         if (target.itemId === null) await cancelOrder(target.orderId, { pin, reason });
         else await cancelOrderItem(target.orderId, target.itemId, { pin, reason });
         toast('Cancelled with approval', 'success');
@@ -139,12 +139,12 @@ export function useOrderActions({ table, cart, hasActiveRound, clearCart, refres
     try {
       try { await deliverOrder(orderId); toast('Marked as served', 'success'); } catch (e) {
         if (!offline(e)) throw e;
-        await enqueue({ kind: 'serve', id: newId(), orderId, tableLabel: table?.label ?? 'Table', createdAt: Date.now(), status: 'pending', attempts: 0 });
+        await enqueueServe(orderId, table?.label ?? 'Table');
         toast(SAVED, 'info');
       }
     } catch (e) { toast(errorMessage(e, 'Could not mark it as served'), 'error'); }
     refresh();
   }), [run, toast, refresh, table]);
-
-  return { busy, sendToKitchen, prepareBill, cancelItem, cancelRound, markServed, approval, approveCancel, dismissApproval: () => setApproval(null) };
+  const fire = useFireRound(run, refresh);
+  return { busy, sendToKitchen, prepareBill, cancelItem, cancelRound, markServed, fire, approval, approveCancel, dismissApproval: () => setApproval(null) };
 }

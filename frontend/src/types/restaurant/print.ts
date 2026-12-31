@@ -7,6 +7,8 @@ export type TicketRules = Record<TicketKind, boolean>;
 export interface TicketLine { name: string; quantity: number; note: string }
 export interface PrintTicket {
   kind: TicketKind; table: string; parcel: boolean; at: string; items: TicketLine[];
+  /** true on the ticket of lines that were held and have just been fired: start them now. */
+  fired?: boolean;
   /** moved tickets: the table the guests left, and whether the visit moved ('transfer') or joined another ('merge') */
   from?: string; mode?: 'transfer' | 'merge';
   /** the table (or parcel) id the ticket is about */

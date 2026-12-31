@@ -2,15 +2,17 @@ import { useState } from 'react';
 import ConfirmDialog from 'components/ui/base/ConfirmDialog';
 import Modal from 'components/ui/base/Modal';
 import { patchItem, removeItem, type QueueItem } from 'lib/offline/queue';
+import { useSettings } from 'state/settings/useSettings';
 import { flushQueue } from '../flush';
+import { queueLoss, queueSummary } from '../queue-text';
 
 interface Props { items: ReadonlyArray<QueueItem>; onClose: () => void }
-
-const summary = (i: QueueItem): string => (i.kind === 'order' ? i.items.map(l => `${l.quantity}× ${l.name}`).join(', ') : 'Mark the round as served');
 
 /** Everything saved on this phone. Entries the server refused wait here for a decision. */
 export default function QueueModal({ items, onClose }: Props) {
   const [discard, setDiscard] = useState<QueueItem | null>(null);
+  const sym = useSettings().currency_symbol || '₹';
+  const summary = (i: QueueItem): string => queueSummary(i, sym);
 
   const sendAnyway = async (i: QueueItem): Promise<void> => {
     await patchItem(i.id, i.kind === 'order' ? { status: 'pending', reason: undefined, attempts: 0, force: true } : { status: 'pending', reason: undefined, attempts: 0 });
@@ -29,7 +31,7 @@ export default function QueueModal({ items, onClose }: Props) {
                 <>
                   <p className="text-red-300 mt-1">{i.reason}</p>
                   <div className="flex gap-2 mt-2">
-                    <button type="button" className="btn btn-brand" onClick={() => { void sendAnyway(i); }}>Send anyway</button>
+                    <button type="button" className="btn btn-brand" onClick={() => { void sendAnyway(i); }}>{i.kind === 'order' ? 'Send anyway' : 'Try again'}</button>
                     <button type="button" className="btn btn-ghost" onClick={() => setDiscard(i)}>Discard</button>
                   </div>
                 </>
@@ -40,7 +42,7 @@ export default function QueueModal({ items, onClose }: Props) {
       )}
       {discard && (
         <ConfirmDialog title="Discard this?" danger confirmLabel="Discard" z={70}
-          message={`${discard.tableLabel}: ${summary(discard)}. It was never sent to the kitchen and will be lost.`}
+          message={`${discard.tableLabel}: ${summary(discard)}. ${queueLoss(discard)}`}
           onCancel={() => setDiscard(null)} onConfirm={() => { void removeItem(discard.id); setDiscard(null); }} />
       )}
     </Modal>

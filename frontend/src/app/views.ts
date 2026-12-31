@@ -18,6 +18,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
   waiter: () => import('features/waiter/components/WaiterView'),
   admin: () => import('features/admin/components/AdminView'),
   kitchen: () => import('features/kitchen/components/KitchenView'),
+  pass: () => import('features/pass/PassView'),
   reports: () => import('features/reports/components/ReportsView'),
   inventory: () => import('features/inventory/components/InventoryView'),
   export: () => import('features/export/components/ExportView'),
@@ -27,6 +28,7 @@ const LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
 const Waiter = lazy(LOADERS.waiter);
 const Admin = lazy(LOADERS.admin);
 const Kitchen = lazy(LOADERS.kitchen);
+const Pass = lazy(LOADERS.pass);
 const Reports = lazy(LOADERS.reports);
 const Inventory = lazy(LOADERS.inventory);
 const Export = lazy(LOADERS.export);
@@ -37,6 +39,7 @@ const Support = lazy(LOADERS.bugreport);
 export const VIEWS: ReadonlyArray<ViewDef> = [
   { key: 'waiter', label: 'Waiter', roles: ['admin', 'supervisor', 'waiter'], features: SCREEN_FEATURES.waiter, Component: Waiter },
   { key: 'kitchen', label: 'Kitchen', roles: ['admin', 'kitchen'], features: SCREEN_FEATURES.kitchen, Component: Kitchen },
+  { key: 'pass', label: 'Pass', roles: ['admin', 'kitchen'], features: SCREEN_FEATURES.kitchen, Component: Pass },
   { key: 'admin', label: 'Admin', roles: ['admin'], adminLocked: true, features: SCREEN_FEATURES.admin, Component: Admin },
   { key: 'reports', label: 'Reports', roles: ['admin'], features: SCREEN_FEATURES.reports, Component: Reports },
   { key: 'inventory', label: 'Inventory', roles: ['admin', 'supervisor', 'waiter', 'kitchen'], features: SCREEN_FEATURES.inventory, Component: Inventory },

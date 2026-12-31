@@ -22,7 +22,7 @@ export default function WaiterView() {
       {w.qrTable && <TableQrModal table={w.qrTable} onClose={() => w.setQrTable(null)} />}
       {desktop ? <WaiterDesktop w={w} /> : <WaiterMobile w={w} />}
       {w.billOrders && w.table && (
-        <BillModal orders={w.billOrders} table={w.table} onClose={() => w.setBillOrders(null)} onClosed={() => { void w.onBillClosed(); }} />
+        <BillModal orders={w.billOrders} table={w.table} onClose={() => w.setBillOrders(null)} onClosed={() => { void w.onBillClosed(); }} onQueued={w.onBillQueued} />
       )}
     </div>
   );

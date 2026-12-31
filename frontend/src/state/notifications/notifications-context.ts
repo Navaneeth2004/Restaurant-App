@@ -4,6 +4,8 @@ import type { NotificationItem } from 'types/core/notifications';
 export interface NotificationsValue {
   items: ReadonlyArray<NotificationItem>;
   unread: number;
+  /** Who the notices are from. */
+  sender: string;
   markRead: (ids: number[]) => Promise<void>;
   markAllRead: () => Promise<void>;
   /** true when the vote was saved */
@@ -14,5 +16,5 @@ export interface NotificationsValue {
 const NONE: NotificationItem[] = [];
 
 export const NotificationsContext = createContext<NotificationsValue>({
-  items: NONE, unread: 0, markRead: async () => undefined, markAllRead: async () => undefined, vote: async () => false, reload: () => undefined,
+  items: NONE, unread: 0, sender: 'Developer', markRead: async () => undefined, markAllRead: async () => undefined, vote: async () => false, reload: () => undefined,
 });

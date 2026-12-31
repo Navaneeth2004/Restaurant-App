@@ -10,5 +10,6 @@ router.use(require('./move'));
 router.use(require('./payment'));
 router.use(require('./records'));
 router.use(require('./bill-log'));
+router.use(require('./credit-notes'));
 
 module.exports = router;

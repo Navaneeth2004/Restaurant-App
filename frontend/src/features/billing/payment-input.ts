@@ -1,6 +1,7 @@
 import { round2 } from 'lib/format/money';
 import { parseNumber } from 'lib/input/input';
 import { cashChange, paidAmount, SplitEntry } from 'lib/reports/payment';
+import type { Customer } from 'types/customers/customers';
 import type { OrderType, PaymentInput } from 'types/restaurant/orders';
 
 export interface PaymentForm {
@@ -11,6 +12,8 @@ export interface PaymentForm {
   customerName: string;
   customerPhone: string;
   customerGstin: string;
+  /** The account a bill goes on (method "account"). */
+  account: Customer | null;
 }
 
 const blank = (v: string): string | undefined => v.trim() || undefined;
@@ -31,5 +34,6 @@ export function buildPaymentInput(f: PaymentForm, total: number): PaymentInput {
     payment_method: f.method, payment_details: details, change_amount: change,
     customer_name: blank(f.customerName), customer_phone: blank(f.customerPhone), customer_gstin: blank(f.customerGstin),
     amount_paid: paid, order_type: f.orderType,
+    customer_id: f.method === 'account' ? f.account?.id : undefined,
   };
 }

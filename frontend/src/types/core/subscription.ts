@@ -3,6 +3,8 @@ export type Limits = Record<string, number | null | undefined>;
 
 export interface PlanInfo {
   slug: string; name: string; description: string; limits: Limits;
+  /** Monthly price; null = "Contact us", 0 = free. */
+  price_monthly: number | null;
   features_off: number;
   /** Labels of the features this plan does not include. */
   features_excluded: string[];

@@ -20,6 +20,8 @@ export interface RequestOptions {
   timeoutMs?: number;
   /** Set only by the offline queue: it handles a failed send itself instead of being refused up front. */
   skipOfflineGuard?: boolean;
+  /** Set only by the offline queue: when (ms) the action was saved on this phone. The server uses it to accept work saved before the plan ended. */
+  queuedAt?: number;
 }
 
 export interface FailureDetail { code?: string; message: string }
@@ -75,6 +77,7 @@ async function send(path: string, opts: RequestOptions): Promise<Response> {
   else if (opts.json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(opts.json); }
   const tab = scope === 'root' ? readRootTab() : null;
   if (tab) headers['X-Root-Tab'] = tab;
+  if (opts.queuedAt) headers['X-Queued-At'] = String(opts.queuedAt);
 
   const ctrl = new AbortController();
   let timedOut = false;

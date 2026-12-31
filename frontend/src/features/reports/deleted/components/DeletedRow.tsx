@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Icon from 'components/ui/base/Icon';
 import { formatDateTime } from 'lib/format/local-time';
 import { formatMoney } from 'lib/format/money';
+import { qtyLead } from 'lib/orders/items/item-text';
 import type { DeletedRecord } from 'types/restaurant/orders';
 import PaymentBadge from '../../components/PaymentBadge';
 
@@ -36,7 +37,8 @@ export default function DeletedRow({ record: r, sym }: { record: DeletedRecord; 
             <ul className="divide-y divide-surface-border/50">
               {r.items.map((it, i) => (
                 <li key={i} className="flex items-start justify-between gap-3 py-1.5 first:pt-0 last:pb-0">
-                  <div className="min-w-0"><span className="text-white text-xs font-medium"><span className="text-brand-400 font-bold">{it.quantity}×</span> {it.name}</span>
+                  <div className="min-w-0"><span className="text-white text-xs font-medium"><span className="text-brand-400 font-bold">{qtyLead(it)}</span> {it.name}</span>
+                    {!!it.addons?.length && <div className="text-zinc-500 text-[10px] ml-4">+ {it.addons.map(a => a.name).join(', ')}</div>}
                     {it.note && <div className="text-zinc-600 text-[10px] italic ml-4">↳ {it.note}</div>}</div>
                   <span className="font-mono text-zinc-400 text-xs flex-shrink-0">{formatMoney(it.price * it.quantity, sym)}</span>
                 </li>

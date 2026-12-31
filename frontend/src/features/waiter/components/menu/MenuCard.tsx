@@ -60,6 +60,7 @@ export default function MenuCard({ item, qty, canOrder, stepper, sym, onAdd, onD
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mt-1.5">
           <p className="font-mono font-semibold text-brand-400 text-sm">{priceText(item, sym)}</p>
           {item.available === 1 && item.stock_count != null && item.stock_count <= LOW_COUNT && <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wide text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-full">{item.stock_count} left</span>}
+          {item.price_stale && <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wide text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-full">Price not set today</span>}
           {inCart && <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-wide text-brand-400 bg-brand-500/15 px-1.5 py-0.5 rounded-full">In order</span>}
         </div>
       </div>

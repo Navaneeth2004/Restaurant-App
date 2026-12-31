@@ -1,4 +1,4 @@
-import { addLine, addToCart, changeQty, decreaseItem, itemQuantity, setKitchen, setNote, stockUse, WEIGHT_STEP } from './cart';
+import { addLine, addToCart, changeQty, decreaseItem, itemQuantity, setHold, setKitchen, setNote, stockUse, WEIGHT_STEP } from './cart';
 import type { CartLine } from './cart';
 
 const wings = { id: 1, name: 'Wings', price: 5 };
@@ -67,4 +67,13 @@ test('counted stock is used up by the share of a portion: two halves use one por
   expect(stockUse([{ ...half, quantity: 2 }], 2)).toBe(1);
   expect(stockUse([{ ...half, quantity: 2 }, { menu_item_id: 2, name: 'Biryani', price: 120, quantity: 1, note: '' }], 2)).toBe(2);
   expect(stockUse([half], 99)).toBe(0);
+});
+
+test('a held line stays apart from the plain one and can be released', () => {
+  const held = setHold(addToCart([], wings), 0, true);
+  expect(held[0].hold).toBe(true);
+  const next = addToCart(held, wings);
+  expect(next).toHaveLength(2);
+  expect(itemQuantity(next, 1)).toBe(2);
+  expect(setHold(held, 0, false)[0].hold).toBe(false);
 });

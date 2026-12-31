@@ -29,6 +29,26 @@ async function remember(req, res) {
   return res;
 }
 
+/* Leak Guard alerts for a closed app (web push). A screen that is open already shows the alert, so nothing is shown twice. */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (windows.some((w) => w.visibilityState === 'visible')) return;
+    await self.registration.showNotification(data.title || 'Leak Guard', { body: data.body || '', tag: data.tag || 'leak-alert', renotify: true });
+  })());
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (windows.length) return windows[0].focus();
+    return self.clients.openWindow('/');
+  })());
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;

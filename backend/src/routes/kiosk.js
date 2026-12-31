@@ -14,6 +14,7 @@ const { limit } = require('../middleware/rate-limit');
 const kioskAccess = require('../services/kiosk/access');
 const view = require('../services/kiosk/view');
 const actions = require('../services/kiosk/actions');
+const readyBoard = require('../services/kiosk/ready-board');
 const events = require('../realtime/order-events');
 
 const router = express.Router();
@@ -31,9 +32,13 @@ router.post('/ensure-token', access.floor, feature.of('kiosk'), handle((req, res
   res.json({ token: kioskAccess.ensureToken(req.restaurantId, table_id) });
 }));
 
+/** The link of the order-ready screen (a TV facing the customers). `renew` makes a new link; the old one stops working. */
+router.post('/ready-token', access.admin, feature.of('kitchen', 'admin.floor'), handle((req, res) => res.json({ token: readyBoard.tokenFor(req.restaurantId, (req.body || {}).renew === true) })));
+
 // customer pages
 router.get('/:token', access.public, handle((req, res) => res.json(view.tableInfo(tableOf(req)))));
-router.get('/:token/menu', access.public, handle((req, res) => { tableOf(req); res.json(view.menuForCustomer()); }));
+router.get('/:token/menu', access.public, handle((req, res) => { res.json(view.menuForCustomer(tableOf(req))); }));
+router.get('/:token/ready', access.public, handle((req, res) => res.json(readyBoard.board(req.params.token))));
 router.get('/:token/orders', access.public, handle((req, res) => res.json(view.tableOrders(tableOf(req)))));
 
 router.post('/:token/order', access.public, orderLimit, handle((req, res) => {

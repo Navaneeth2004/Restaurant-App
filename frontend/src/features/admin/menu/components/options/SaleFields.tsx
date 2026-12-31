@@ -11,6 +11,7 @@ export default function SaleFields({ v, sym, set }: Props) {
   const pick = (m: string): void => {
     set('soldBy', m === 'weight' ? 'weight' : 'unit');
     set('openMax', m === 'open' ? (v.openMax || '1000') : '');
+    if (m !== 'open') set('openMin', '');
     if (m !== 'fixed') set('variants', []);
   };
   return (
@@ -32,10 +33,16 @@ export default function SaleFields({ v, sym, set }: Props) {
           <div className="min-w-0"><label className="label" htmlFor="mi-open">Highest price that can be typed ({sym})</label>
             <input id="mi-open" className="input" type="number" min="0.01" step="0.01" value={v.openMax} onChange={e => set('openMax', e.target.value)} /></div>
         )}
+        {mode === 'open' && (
+          <div className="min-w-0"><label className="label" htmlFor="mi-openmin">Lowest price that can be typed ({sym}, optional)</label>
+            <input id="mi-openmin" className="input" type="number" min="0.01" step="0.01" placeholder="No lowest" value={v.openMin} onChange={e => set('openMin', e.target.value)} /></div>
+        )}
+        <div className="min-w-0"><label className="label" htmlFor="mi-code">Short code (optional)</label>
+          <input id="mi-code" className="input uppercase" maxLength={8} placeholder="e.g. 12 or BRY" value={v.shortCode} onChange={e => set('shortCode', e.target.value.replace(/[^A-Za-z0-9]/g, ''))} /></div>
       </div>
       {mode === 'fixed' && v.variants.length > 0 && <p className="text-zinc-500 text-xs">This item has sizes below, so each size carries its own price.</p>}
       {mode === 'weight' && <p className="text-zinc-500 text-xs leading-relaxed">The waiter types the weight when ordering. Not available to QR customers.</p>}
-      {mode === 'open' && <p className="text-zinc-500 text-xs leading-relaxed">The waiter types the price when ordering, up to the highest price. Not available to QR customers.</p>}
+      {mode === 'open' && <p className="text-zinc-500 text-xs leading-relaxed">The waiter types the price when ordering, between the lowest and the highest price. Not available to QR customers.</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="min-w-0"><label className="label" htmlFor="mi-taxmode">GST</label>
           <select id="mi-taxmode" className="input" value={v.taxMode} onChange={e => set('taxMode', e.target.value === 'none' ? 'none' : 'gst')}>

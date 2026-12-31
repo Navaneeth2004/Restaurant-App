@@ -13,7 +13,8 @@ export interface FormShape {
   kitchen_output: string; kot_paper_mm: string;
   counts_auto_reset: string; counts_reset_time: string;
   day_start_min: string;
-  supervisor_discount_cap: string; supervisor_comp: string; cancel_grace_seconds: string;
+  round_off: string;
+  supervisor_discount_cap: string; supervisor_comp: string; cancel_grace_seconds: string; require_open_shift: string;
   /** The restaurant's bill charges as JSON (see hooks/charges.ts). */
   bill_charges: string;
 }
@@ -30,7 +31,8 @@ export const fromSettings = (s: Settings): FormShape => ({
   kitchen_output: s.kitchen_output || 'screen', kot_paper_mm: s.kot_paper_mm || '58',
   counts_auto_reset: s.counts_auto_reset || 'false', counts_reset_time: s.counts_reset_time || '06:00',
   day_start_min: s.day_start_min || '0',
-  supervisor_discount_cap: s.supervisor_discount_cap || '20', supervisor_comp: s.supervisor_comp || 'true', cancel_grace_seconds: s.cancel_grace_seconds || '120',
+  round_off: s.round_off || '0',
+  supervisor_discount_cap: s.supervisor_discount_cap || '20', supervisor_comp: s.supervisor_comp || 'true', cancel_grace_seconds: s.cancel_grace_seconds || '120', require_open_shift: s.require_open_shift || 'false',
   bill_charges: s.bill_charges || '[]',
 });
 
@@ -107,7 +109,7 @@ export const toPatch = (f: FormShape): SettingsPatch => ({
   report_email_enabled: f.report_email_enabled, report_email_time: f.report_email_time, report_email_to: f.report_email_to.trim(),
   kitchen_output: f.kitchen_output, kot_paper_mm: f.kot_paper_mm,
   counts_auto_reset: f.counts_auto_reset, counts_reset_time: f.counts_reset_time,
-  day_start_min: f.day_start_min,
-  supervisor_discount_cap: f.supervisor_discount_cap.trim(), supervisor_comp: f.supervisor_comp, cancel_grace_seconds: f.cancel_grace_seconds.trim(),
+  day_start_min: f.day_start_min, round_off: f.round_off,
+  supervisor_discount_cap: f.supervisor_discount_cap.trim(), supervisor_comp: f.supervisor_comp, cancel_grace_seconds: f.cancel_grace_seconds.trim(), require_open_shift: f.require_open_shift,
   bill_charges: stringifyCharges(parseCharges(f.bill_charges)),
 });

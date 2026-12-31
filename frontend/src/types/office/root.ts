@@ -1,7 +1,7 @@
 import type { DiagnosticsPayload, TicketStatus } from './support';
 
 /** The server's own nightly copies (`at` is null when none exists yet). */
-export interface ServerBackups { at: string | null; size_mb: number; age_hours: number | null; stale: boolean; count: number; keep: number; dir: string; auto: boolean }
+export interface ServerBackups { at: string | null; size_mb: number; age_hours: number | null; stale: boolean; count: number; keep: number; dir: string; auto: boolean; copy: { dir: string; at: string | null; error: string | null } | null }
 export interface BackupCopy { name: string; at: string }
 
 export interface RootOverview {
@@ -33,10 +33,12 @@ export type FeatureSource = 'global' | 'restaurant' | 'plan' | null;
 
 export interface Subscription {
   slug: string; name: string; description: string; limits: Record<string, number>;
+  /** Monthly price root typed; null = "Contact us", 0 = free. */
+  price_monthly: number | null;
   /** Features switched OFF for everyone on this subscription. */
   disabled: string[]; restaurants: number;
 }
-export interface SubscriptionInput { name: string; description: string; limits: Record<string, number | null>; disabled: string[] }
+export interface SubscriptionInput { name: string; description: string; price_monthly: number | null; limits: Record<string, number | null>; disabled: string[] }
 
 /** `status` is active, suspended, or pending (the owner has not verified the email yet). */
 export interface RestaurantSummary {

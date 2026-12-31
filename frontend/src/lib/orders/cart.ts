@@ -6,7 +6,7 @@ interface Addable { id: number; name: string; price: number }
 
 /** Adds one unit. A plain (note-less) line of the same item is incremented; otherwise a new line is appended. */
 export function addToCart(lines: ReadonlyArray<CartLine>, item: Addable): CartLine[] {
-  const i = lines.findIndex(l => l.menu_item_id === item.id && !l.note && !l.kitchen_id && !l.variant_id && !l.addon_ids?.length && !l.unit);
+  const i = lines.findIndex(l => l.menu_item_id === item.id && !l.note && !l.kitchen_id && !l.hold && !l.variant_id && !l.addon_ids?.length && !l.unit);
   if (i !== -1) return lines.map((l, idx) => (idx === i ? { ...l, quantity: l.quantity + 1 } : l));
   return [...lines, { menu_item_id: item.id, name: item.name, price: item.price, quantity: 1, note: '' }];
 }
@@ -16,7 +16,7 @@ export const WEIGHT_STEP = 0.25;
 
 /** Adds a line chosen in the picker (a portion, add-ons, a weight, a typed price). The same dish with no note is added to its line. */
 export function addLine(lines: ReadonlyArray<CartLine>, line: CartLine): CartLine[] {
-  const i = lines.findIndex(l => sameDish(l, line) && !l.note && !l.kitchen_id);
+  const i = lines.findIndex(l => sameDish(l, line) && !l.note && !l.kitchen_id && !l.hold);
   if (i === -1) return [...lines, line];
   return lines.map((l, idx) => (idx === i ? { ...l, quantity: Math.round((l.quantity + line.quantity) * 1000) / 1000 } : l));
 }
@@ -31,6 +31,10 @@ export function changeQty(lines: ReadonlyArray<CartLine>, index: number, delta: 
 /** Sends one line to a kitchen other than the menu's (null = back to the menu's kitchen). Such a line stays separate from the plain one. */
 export const setKitchen = (lines: ReadonlyArray<CartLine>, index: number, kitchenId: number | null): CartLine[] =>
   lines.map((l, idx) => (idx === index ? { ...l, kitchen_id: kitchenId } : l));
+
+/** Holds a line (the kitchen waits for the waiter to fire it) or takes the hold off. A held line stays apart from the plain one. */
+export const setHold = (lines: ReadonlyArray<CartLine>, index: number, hold: boolean): CartLine[] =>
+  lines.map((l, idx) => (idx === index ? { ...l, hold } : l));
 
 export const setNote = (lines: ReadonlyArray<CartLine>, index: number, note: string): CartLine[] =>
   lines.map((l, idx) => (idx === index ? { ...l, note } : l));

@@ -19,7 +19,7 @@ function subscriptionInfo() {
     enforce_trial: cfg.ENFORCE_TRIAL,
     limits: limits.limitsFor(r),
     plans: [...subs.values()].map(s => ({
-      slug: s.slug, name: s.name, description: s.description, limits: s.limits,
+      slug: s.slug, name: s.name, description: s.description, price_monthly: s.price_monthly, limits: s.limits,
       features_off: s.disabled.size, features_excluded: excluded(s),
     })),
   };

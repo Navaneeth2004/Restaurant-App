@@ -33,6 +33,8 @@ export function totalRows(t: BillTotals, taxPercent: number, withSplit: boolean,
     const rate = gst.length === 1 ? gst[0].rate : taxPercent;
     rows.push({ label: `${labels.tax} (${num(rate)}%)`, amount: t.tax, kind: 'plain', detail: split(rate) });
   }
+  const round = t.round_off ?? 0;
+  if (Math.abs(round) >= 0.005) rows.push({ label: 'Round off', amount: Math.abs(round), kind: round < 0 ? 'minus' : 'plain' });
   if ((t.non_gst ?? 0) > 0) rows.push({ label: 'Not under GST', amount: t.non_gst ?? 0, kind: 'note' });
   return rows;
 }

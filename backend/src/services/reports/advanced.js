@@ -6,6 +6,7 @@ const { round2 } = require('../../lib/money');
 const { addDaysStr, dayRangeUtc, localToday } = require('../../lib/local-time');
 const analytics = require('../../repositories/orders/analytics.repo');
 const reports = require('../../repositories/orders/reports.repo');
+const refunds = require('./refunds');
 
 const MAX_DAYS = 366;
 const DAY_MS = 86400000;
@@ -20,10 +21,11 @@ function resolveRange(query, offset) {
   return { from, to, days };
 }
 
-function summary(range) {
+function summary(range, back) {
   const t = analytics.totals(range.lo, range.hi);
+  const revenue = round2(t.revenue - back.net);
   return {
-    revenue: round2(t.revenue), visits: t.visits, avg_bill: t.visits ? round2(t.revenue / t.visits) : 0,
+    revenue, refunds: back.net, visits: t.visits, avg_bill: t.visits ? round2(revenue / t.visits) : 0,
     avg_minutes: t.avg_minutes === null ? null : Math.round(t.avg_minutes),
   };
 }
@@ -58,14 +60,15 @@ function build(query, offset, clockOffset = offset) {
   const prevTo = addDaysStr(from, -1);
   const cur = dayRangeUtc(from, to, offset);
   const prev = dayRangeUtc(prevFrom, prevTo, offset);
+  const back = refunds.ofRange(from, to, offset);
   return {
     period: { from, to, days }, previous: { from: prevFrom, to: prevTo },
-    current: summary(cur), prior: summary(prev),
-    daily: analytics.daily(cur.lo, cur.hi, offset).map(r => ({ day: r.day, revenue: round2(r.revenue), orders: r.orders })),
+    current: summary(cur, back), prior: summary(prev, refunds.ofRange(prevFrom, prevTo, offset)),
+    daily: refunds.netDays(analytics.daily(cur.lo, cur.hi, offset), back.byDay).map(r => ({ day: r.day, revenue: round2(r.revenue), orders: r.orders })),
     heatmap: heatmap(analytics.visitStarts(cur.lo, cur.hi), clockOffset),
     items: withShare(analytics.items(cur.lo, cur.hi)),
     categories: withShare(analytics.categories(cur.lo, cur.hi)).map(({ label, ...rest }) => ({ name: label, ...rest })),
-    payments: reports.paymentBreakdownRange(cur.lo, cur.hi).map(p => ({ method: p.payment_method || 'unknown', count: p.count, revenue: round2(p.total) })),
+    payments: refunds.netPayments(reports.paymentBreakdownRange(cur.lo, cur.hi), back.byMethod).map(p => ({ method: p.payment_method || 'unknown', count: p.count, revenue: round2(p.total) })),
     types: analytics.types(cur.lo, cur.hi).map(t => ({ type: t.type, count: t.count, revenue: round2(t.revenue) })),
   };
 }

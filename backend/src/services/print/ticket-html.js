@@ -10,7 +10,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 
 function note(t) {
   if (t.kind === 'cancelled') return 'STOP MAKING THESE';
-  if (t.kind === 'added') return 'ONLY THE NEW ITEMS';
+  if (t.kind === 'added') return t.fired ? 'FIRED: START NOW' : 'ONLY THE NEW ITEMS';
   if (t.kind === 'moved') return `${t.mode === 'merge' ? 'MERGED' : 'MOVED'}: ${t.from ?? ''} > ${t.table}`;
   return '';
 }

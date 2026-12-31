@@ -6,3 +6,6 @@ export interface KioskContext {
   currency_symbol: string; tax_percent: string; logo_url: string; bill_footer: string; address: string; phone: string;
 }
 export interface KioskMenu { categories: Category[]; items: MenuItem[] }
+
+/** What the customer ready screen shows: the parcel tokens still being made and the ones to collect. */
+export interface ReadyBoard { restaurant_name: string; preparing: string[]; ready: string[] }

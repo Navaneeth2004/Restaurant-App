@@ -10,7 +10,7 @@ function subscriptionOf(row) {
   const disabled = parseJson(row.disabled_json, []);
   const limits = parseJson(row.limits_json, {});
   return {
-    slug: row.slug, name: row.name, description: row.description || '',
+    slug: row.slug, name: row.name, description: row.description || '', price_monthly: row.price_monthly ?? null,
     limits: limits && typeof limits === 'object' && !Array.isArray(limits) ? limits : {},
     disabled: new Set(Array.isArray(disabled) ? disabled : []),
   };

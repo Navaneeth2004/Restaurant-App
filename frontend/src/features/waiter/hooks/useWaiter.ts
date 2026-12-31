@@ -29,8 +29,8 @@ export function useWaiter() {
   const [billOrders, setBillOrders] = useState<Order[] | null>(null);
 
   const tablesState = useTables();
-  const menu = useMenu();
   const table = useMemo(() => tablesState.tables.find(t => t.id === selectedId) ?? null, [tablesState.tables, selectedId]);
+  const menu = useMenu(table?.id ?? null);
   const ordersState = useTableOrders(table?.id ?? null);
   const carts = useCarts(table?.id ?? null);
   const confirm = useConfirmAction();
@@ -77,6 +77,9 @@ export function useWaiter() {
     reloadTables();
   }, [table, carts, removeParcel, reloadTables]);
 
+  /** The payment could not be sent and is saved on this phone: the table stays as it is (and a parcel slot stays) until the server has recorded it. */
+  const onBillQueued = useCallback(() => { setBillOrders(null); }, []);
+
   const askRemoveParcel = useCallback((t: Table) => confirm.ask({
     title: 'Remove Parcel Slot', message: `Remove "${t.label}"? Only works after the order is billed and closed.`,
     confirmLabel: 'Remove', danger: true,
@@ -90,7 +93,7 @@ export function useWaiter() {
     nowMs, tables: tablesState, menu, table, orders: ordersState, rounds, carts, actions, confirm,
     tab, setTab, select, categoryId: activeCategory, setCategoryId,
     moveOpen, setMoveOpen, moving, parcelOpen, setParcelOpen, qrTable, setQrTable, askRemoveParcel,
-    billOrders, setBillOrders, openBill, onBillClosed,
+    billOrders, setBillOrders, openBill, onBillClosed, onBillQueued,
     cartTotal, grandTotal: sumLines([{ price: ordersSubtotal(ordersState.orders), quantity: 1 }, { price: cartTotal, quantity: 1 }]),
     refresh,
   };

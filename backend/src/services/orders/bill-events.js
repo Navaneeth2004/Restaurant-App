@@ -5,6 +5,7 @@ const events = require('../../repositories/orders/bill-events.repo');
 const orders = require('../../repositories/orders/orders.repo');
 
 const signedIn = require('../staff/current');
+const leakGuard = require('./leak-guard');
 
 /**
  * @param kind   print | reprint | edit | delete | late_entry | cancel | cancel_after_print | short_paid | discount | charges_waived | complimentary
@@ -18,6 +19,7 @@ function record(kind, order, { by, approvedBy, reason, detail, invoiceNo } = {})
     invoiceNo: invoiceNo !== undefined ? invoiceNo : (order.session_id ? orders.invoiceNoOfSession(order.table_id, order.session_id) : order.invoice_no ?? null),
     by: by ?? signedIn.name(), approvedBy: approvedBy ?? null, reason: reason ?? null, detail: detail ? JSON.stringify(detail) : null,
   });
+  leakGuard.check(kind, order, { by: by ?? signedIn.name(), approvedBy, reason, detail, tableLabel: events.tableLabel(order.table_id) });
 }
 
 const present = (r) => ({ ...r, detail: parseJson(r.detail, null) });

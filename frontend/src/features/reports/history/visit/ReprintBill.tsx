@@ -6,7 +6,7 @@ import BillItems from 'features/billing/components/BillItems';
 import DuplicateStamp from 'features/billing/components/DuplicateStamp';
 import BillDocument from 'features/billing/document/BillDocument';
 import { useBillLook } from 'features/billing/hooks/useBillLook';
-import { useBillSend } from 'features/billing/hooks/useBillSend';
+import { useBillSend } from 'features/billing/hooks/print/useBillSend';
 import { formatMoney } from 'lib/format/money';
 import type { BillData } from 'lib/billing/bill-doc';
 import type { BillJob } from 'types/restaurant/bill-print';
@@ -23,7 +23,7 @@ import { useSettings } from 'state/settings/useSettings';
 export default function ReprintBill({ visit: v, onClose }: { visit: Visit; onClose: () => void }) {
   const s = useSettings();
   const look = useBillLook(v.orderType);
-  const send = useBillSend(v.orders[v.orders.length - 1]?.id);
+  const send = useBillSend(v.orders[v.orders.length - 1]?.id, tableDisplayLabel(v.orders[0]?.table_id ?? ''));
   const sym = s.currency_symbol || '₹';
   const dateStr = formatDate(v.startedAt, { day: '2-digit', month: 'short', year: 'numeric' });
   const timeStr = formatTime(v.startedAt);

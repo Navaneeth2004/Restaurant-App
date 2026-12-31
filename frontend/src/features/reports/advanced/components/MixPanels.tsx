@@ -1,4 +1,4 @@
-import { PAYMENT_METHODS } from 'config/payment';
+import { METHOD_LABELS } from 'config/payment';
 import { formatMoney } from 'lib/format/money';
 import type { AdvancedReport } from 'types/office/reports';
 import BarList from './BarList';
@@ -9,7 +9,7 @@ function rows(parts: ReadonlyArray<Part>, sym: string) {
   const total = parts.reduce((s, p) => s + p.revenue, 0);
   return parts.map(p => ({ label: p.label, value: formatMoney(p.revenue, sym), pct: total > 0 ? (p.revenue / total) * 100 : 0, sub: p.sub }));
 }
-const payLabel = (key: string): string => PAYMENT_METHODS.find(m => m.key === key)?.label ?? (key === 'unknown' ? 'Not recorded' : key);
+const payLabel = (key: string): string => METHOD_LABELS.find(m => m.key === key)?.label ?? (key === 'unknown' ? 'Not recorded' : key);
 const visits = (n: number): string => `${n} visit${n === 1 ? '' : 's'}`;
 
 /** Where the money comes from: categories, payment methods, dine-in vs parcel. */

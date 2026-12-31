@@ -12,6 +12,7 @@ export const splitSum = (entries: ReadonlyArray<SplitEntry>): number => round2(e
 /** What the customer actually paid: split sum, or the typed amount (empty = exactly the bill). */
 export function paidAmount(method: string, received: string, splits: ReadonlyArray<SplitEntry>, total: number): number {
   if (method === 'split') return splitSum(splits);
+  if (method === 'account') return round2(num(received));
   return received.trim() === '' ? total : round2(num(received));
 }
 

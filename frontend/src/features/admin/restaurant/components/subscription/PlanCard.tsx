@@ -1,19 +1,17 @@
 import Icon from 'components/ui/base/Icon';
-import { DEMO_PLAN_PRICES } from 'config/payment';
 import { formatMoney } from 'lib/format/money';
 import type { PlanInfo } from 'types/core/subscription';
 import { limitRows } from '../../hooks/subscription-view';
 
 interface Props { plan: PlanInfo; current: boolean; sym: string; onChoose: (p: PlanInfo) => void }
 
-function price(slug: string, sym: string): { amount: string; unit: string } {
-  const p = DEMO_PLAN_PRICES[slug];
-  if (p === undefined) return { amount: 'Contact us', unit: '' };
+function price(p: number | null, sym: string): { amount: string; unit: string } {
+  if (p === null) return { amount: 'Contact us', unit: '' };
   return p === 0 ? { amount: 'Free', unit: '' } : { amount: formatMoney(p, sym).replace(/\.00$/, ''), unit: '/ month' };
 }
 
 export default function PlanCard({ plan, current, sym, onChoose }: Props) {
-  const { amount, unit } = price(plan.slug, sym);
+  const { amount, unit } = price(plan.price_monthly, sym);
   const out = plan.features_excluded ?? [];
   return (
     <section className={`rounded-xl border p-5 flex flex-col ${current ? 'border-brand-500/50 bg-brand-500/5' : 'border-surface-border bg-surface-card'}`}>

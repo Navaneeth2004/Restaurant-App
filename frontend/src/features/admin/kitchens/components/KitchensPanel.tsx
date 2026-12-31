@@ -7,6 +7,7 @@ import { useConfirmAction } from 'hooks/async/useConfirmAction';
 import type { Kitchen } from 'types/restaurant/kitchens';
 import { useAdminKitchens } from '../hooks/useAdminKitchens';
 import KitchenRow from './KitchenRow';
+import ReadyScreenLink from './ReadyScreenLink';
 
 export default function KitchensPanel() {
   const k = useAdminKitchens();
@@ -42,6 +43,7 @@ export default function KitchensPanel() {
         <p className="text-zinc-600 text-xs mb-1">Pick which kitchen makes an item when you add or edit it under Menu Items.</p>
         <p className="text-zinc-600 text-xs mb-1">The <span className="text-zinc-400">main</span> kitchen receives every item that has no kitchen of its own. The first kitchen you add is the main one.</p>
         <p className="text-zinc-600 text-xs">With two or more kitchens the Kitchen screen gets a pill bar to switch between them. With one or none it works as before.</p>
+        <ReadyScreenLink />
       </div>
       <div className="space-y-2">
         {k.loading && <PageSpinner />}

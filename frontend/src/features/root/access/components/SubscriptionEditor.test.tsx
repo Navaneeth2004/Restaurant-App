@@ -6,7 +6,7 @@ const features = [
   { key: 'kiosk', label: 'Customer QR ordering', group: 'Capabilities' },
 ];
 const limitKeys = [{ key: 'max_staff', label: 'Max staff accounts' }];
-const initial = { name: '', description: '', limits: { max_staff: '' }, disabled: [] as string[] };
+const initial = { name: '', description: '', price: '', limits: { max_staff: '' }, disabled: [] as string[] };
 const setup = (onSave = jest.fn()) => {
   render(<SubscriptionEditor title="New subscription" initial={initial} features={features} limitKeys={limitKeys} busy={false} onSave={onSave} onClose={jest.fn()} />);
   return onSave;
@@ -26,7 +26,7 @@ test('switching a whole group off and one feature off is saved as the list of sw
   fireEvent.click(screen.getByRole('switch', { name: 'All of Reports' }));
   fireEvent.click(screen.getByRole('switch', { name: 'Customer QR ordering' }));
   fireEvent.click(screen.getByRole('button', { name: 'Save subscription' }));
-  expect(onSave).toHaveBeenCalledWith({ name: 'Lite', description: '', limits: { max_staff: 5 }, disabled: ['reports.analytics', 'reports.history', 'kiosk'] });
+  expect(onSave).toHaveBeenCalledWith({ name: 'Lite', description: '', price_monthly: null, limits: { max_staff: 5 }, disabled: ['reports.analytics', 'reports.history', 'kiosk'] });
 });
 
 test('the group switch turns a half-off group fully on, and a single feature can be switched back on', () => {

@@ -64,3 +64,20 @@ test('a split payment needs two amounts and sends them as parts', async () => {
   expect(sent.payment_method).toBe('split');
   expect(sent.payment_details).toEqual([{ method: 'cash', amount: 60 }, { method: 'upi', amount: 45 }]);
 });
+
+test('an item with portions is chosen in the picker and sent with the portion', async () => {
+  const biryani: MenuItem = { ...wings, id: 2, name: 'Biryani', price: 120, available: 1, variants: [{ id: 7, name: 'Half', price: 120, portion_factor: 0.5, available: 1 }, { id: 8, name: 'Full', price: 200, portion_factor: 1, available: 1 }] };
+  (listMenu as jest.Mock).mockResolvedValue([biryani]);
+  render(<LateBillModal onClose={jest.fn()} onSaved={jest.fn()} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Choose Biryani' }));
+  fireEvent.click(await screen.findByRole('radio', { name: /Full/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Add to order/ }));
+  expect(await screen.findByRole('button', { name: 'Remove Biryani (Full)' })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText(/^Why was it missed/), { target: { value: 'Forgot to ring it' } });
+  fireEvent.change(screen.getByLabelText('Table'), { target: { value: 'T1' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add bill' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'enter pin' }));
+  await waitFor(() => expect(addLateBill).toHaveBeenCalled());
+  expect((addLateBill as jest.Mock).mock.calls[0][0].items).toEqual([expect.objectContaining({ menu_item_id: 2, variant_id: 8, price: 200, quantity: 1 })]);
+});
+

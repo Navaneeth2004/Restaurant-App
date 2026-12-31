@@ -12,4 +12,5 @@ export interface NotificationItem {
   /** Shown full-screen the first time an admin opens the app. */
   popup: boolean; created_at: string; read: boolean; poll: PollView | null;
 }
-export interface NotificationList { unread: number; items: NotificationItem[] }
+/** `sender` is the company name root set ("Developer" until then). */
+export interface NotificationList { unread: number; sender: string; items: NotificationItem[] }

@@ -1,3 +1,4 @@
+import { formatTime } from 'lib/format/local-time';
 import { formatMoney } from 'lib/format/money';
 import type { BillEvent, BillEventKind, CompCategory } from 'types/restaurant/orders';
 
@@ -5,6 +6,7 @@ export const EVENT_LABEL: Record<BillEventKind, string> = {
   print: 'Bill printed', reprint: 'Bill printed again (duplicate)', edit: 'Payment edited', delete: 'Visit deleted',
   late_entry: 'Missed bill added', cancel: 'Order or item cancelled', cancel_after_print: 'Cancelled after the bill was printed', short_paid: 'Paid less than the bill',
   discount: 'Discount given', charges_waived: 'Charges waived', complimentary: 'Made complimentary',
+  offline_close: 'Paid while the phone was offline', credit_note: 'Credit note issued', split: 'Bill split', on_account: 'Put on a customer account',
 };
 
 export const COMP_LABEL: Record<CompCategory, string> = {
@@ -49,12 +51,28 @@ function cancelledItems(detail: unknown): string {
   return items.map((i: unknown) => `${field(i, 'quantity') ?? 1}× ${text(field(i, 'name')) ?? 'item'}`).join(', ');
 }
 
+/** "2 bills, together ₹400.00 before the split". */
+function splitText(d: unknown, sym: string): string {
+  const bills = field(d, 'bills');
+  return `${Array.isArray(bills) ? `${bills.length} bills, ` : ''}together ${money(field(d, 'was'), sym)} before the split`;
+}
+
+/** A phone that was offline reports the real time later: show it next to the time it reached the server. */
+const laterTime = (d: unknown, key: string, verb: string): string => {
+  const at = text(field(d, key));
+  return at ? ` · ${verb} at ${formatTime(at)} (reported later)` : '';
+};
+
 /** One line of figures for an event, or ''. */
 export function eventSummary(e: BillEvent, sym: string): string {
   const d = e.detail;
   switch (e.kind) {
-    case 'print': return `Bill total ${money(field(d, 'total'), sym)}`;
-    case 'reprint': return `Copy ${field(d, 'copy') ?? ''}`.trim();
+    case 'print': return `Bill total ${money(field(d, 'total'), sym)}${laterTime(d, 'printed_at', 'printed')}`;
+    case 'reprint': return `Copy ${field(d, 'copy') ?? ''}${laterTime(d, 'printed_at', 'printed')}`.trim();
+    case 'offline_close': return `Bill total ${money(field(d, 'total'), sym)}${laterTime(d, 'paid_at', 'paid')}${field(d, 'after_lock') ? ' · sent after the plan ended (saved before it)' : ''}`;
+    case 'credit_note': return `${text(field(d, 'label')) ?? 'Credit note'} · ${money(field(d, 'total'), sym)} returned by ${text(field(d, 'refund_method')) ?? '—'}`;
+    case 'split': return splitText(d, sym);
+    case 'on_account': return `${text(field(d, 'customer')) ?? 'Customer'} owes ${money(field(d, 'owed'), sym)} of ${money(field(d, 'total'), sym)}`;
     case 'edit': return editChanges(d, sym);
     case 'delete': return `Bill total ${money(field(d, 'bill_total'), sym)}`;
     case 'late_entry': return `Bill total ${money(field(d, 'total'), sym)}${text(field(d, 'sale_date')) ? ` · sale was on ${text(field(d, 'sale_date'))}` : ''}`;
@@ -68,4 +86,4 @@ export function eventSummary(e: BillEvent, sym: string): string {
 }
 
 /** Events that deserve the owner's eye (the rest are routine). */
-export const isAlert = (k: BillEventKind): boolean => k === 'cancel_after_print' || k === 'short_paid' || k === 'delete' || k === 'edit' || k === 'late_entry' || k === 'discount' || k === 'complimentary';
+export const isAlert = (k: BillEventKind): boolean => k === 'cancel_after_print' || k === 'short_paid' || k === 'delete' || k === 'edit' || k === 'late_entry' || k === 'credit_note' || k === 'discount' || k === 'complimentary';

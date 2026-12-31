@@ -13,7 +13,9 @@ export interface MenuFormValues {
   /** GST: 'gst' with the item's own rate ('' = the restaurant's rate), or 'none' for items outside GST (liquor ...). */
   taxMode: TaxMode; taxPercent: string;
   /** 'weight' = the price is per `unit` and the weight is typed when ordering. `openMax` ('' = off) = the price is typed, up to this. */
-  soldBy: 'unit' | 'weight'; unit: string; openMax: string;
+  soldBy: 'unit' | 'weight'; unit: string; openMax: string; openMin: string;
+  /** What the waiter types or a scanner reads to add the item ('' = none). */
+  shortCode: string;
   variants: VariantRow[]; groupIds: number[];
   image: File | null;
 }
@@ -26,6 +28,7 @@ export function startValues(item: MenuItem | undefined, categoryId: string): Men
     stockCount: item?.stock_count == null ? '' : String(Math.max(0, item.stock_count)), stockStart: item?.stock_start == null ? '' : String(item.stock_start),
     taxMode: item?.tax_mode === 'none' ? 'none' : 'gst', taxPercent: item?.tax_percent == null ? '' : String(item.tax_percent),
     soldBy: item?.sold_by === 'weight' ? 'weight' : 'unit', unit: item?.unit || 'kg', openMax: item?.open_max == null ? '' : String(item.open_max),
+    openMin: item?.open_min == null ? '' : String(item.open_min), shortCode: item?.short_code ?? '',
     variants: (item?.variants ?? []).map(v => ({ id: v.id, name: v.name, price: String(v.price), factor: String(v.portion_factor), available: !!v.available })),
     groupIds: (item?.addon_groups ?? []).map(g => g.id),
   };
@@ -51,6 +54,8 @@ function validateSale(v: MenuFormValues): string | null {
   if (v.taxMode === 'gst' && v.taxPercent.trim() !== '' && !(Number(v.taxPercent) >= 0 && Number(v.taxPercent) <= 100)) return 'The GST rate must be between 0 and 100.';
   if (v.soldBy === 'weight' && v.openMax.trim() !== '') return 'An item cannot be sold by weight and have an open price.';
   if (v.openMax.trim() !== '' && !(Number(v.openMax) > 0)) return 'Enter the highest price that can be typed for an open-price item.';
+  if (v.openMin.trim() !== '' && !(Number(v.openMin) > 0 && Number(v.openMin) < Number(v.openMax))) return 'The lowest price must be more than 0 and less than the highest.';
+  if (v.shortCode.trim() !== '' && !/^[A-Za-z0-9]{1,8}$/.test(v.shortCode.trim())) return 'A short code is up to 8 letters or digits, with no spaces.';
   if ((v.soldBy === 'weight' || v.openMax.trim() !== '') && v.variants.length > 0) return 'Portions cannot be used with weight or open-price items.';
   const names = new Set<string>();
   for (const r of v.variants) {
@@ -92,6 +97,8 @@ export function buildMenuFormData(v: MenuFormValues): FormData {
   fd.append('sold_by', v.soldBy);
   fd.append('unit', v.soldBy === 'weight' ? v.unit : '');
   fd.append('open_max', v.openMax.trim()); // empty = a normal priced item
+  fd.append('open_min', v.openMax.trim() === '' ? '' : v.openMin.trim()); // empty = no lowest price
+  fd.append('short_code', v.shortCode.trim());
   if (v.image) fd.append('image', v.image);
   return fd;
 }

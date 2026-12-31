@@ -8,7 +8,7 @@ const PUBLIC = [
 ];
 
 /** Kiosk sub-paths that are for STAFF (they build the QR code), not for customers. */
-const KIOSK_STAFF_PATHS = ['lan-ip', 'ensure-token'];
+const KIOSK_STAFF_PATHS = ['lan-ip', 'ensure-token', 'ready-token'];
 
 const isPublic = (path) => PUBLIC.some(re => re.test(path));
 

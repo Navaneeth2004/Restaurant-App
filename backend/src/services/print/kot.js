@@ -59,6 +59,9 @@ function make(kind, tableId, items, extra = {}) {
 /** A round was sent: a NEW order ticket, or an ADD-ON ticket with only the added items. @param result of submitOrder */
 const afterSubmit = ({ order, isNew, additions }) => make(isNew ? 'new' : 'added', order.table_id, additions);
 
+/** Held lines were fired: a ticket with only those lines, marked "start now". */
+const afterFire = (tableId, items) => make('added', tableId, items, { fired: true });
+
 /** An item or a round was cancelled. A round the kitchen already delivered is not the kitchen's business any more. */
 const afterCancel = (tableId, orderStatus, items) => (orderStatus === 'active' ? make('cancelled', tableId, items) : []);
 
@@ -68,4 +71,4 @@ function afterMove({ mode, from, to, orders }) {
   return make('moved', to.id, items, { from: from.label, mode });
 }
 
-module.exports = { afterSubmit, afterCancel, afterMove };
+module.exports = { afterSubmit, afterFire, afterCancel, afterMove };

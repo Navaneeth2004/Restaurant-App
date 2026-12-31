@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import Icon from 'components/ui/base/Icon';
 import Spinner from 'components/ui/feedback/Spinner';
 import { useAdminLock } from 'state/admin-lock/useAdminLock';
+import SheetImport from 'features/admin/menu/sheet/components/SheetImport';
 import { useMenuTransfer } from '../hooks/useMenuTransfer';
 
 export default function MenuExportImport() {
@@ -34,6 +35,7 @@ export default function MenuExportImport() {
           <input ref={fileRef} type="file" aria-label="Menu file" accept=".zip,.json,application/zip,application/x-zip-compressed,application/json" className="hidden" onChange={e => onFile(e.target.files?.[0])} />
         </div>
       </div>
+      <SheetImport />
       {outcome && (
         <div role={outcome.kind === 'error' ? 'alert' : 'status'} className={`mt-3 p-3 rounded-lg border text-xs ${outcome.kind === 'ok' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>{outcome.text}</div>
       )}

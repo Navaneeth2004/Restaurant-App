@@ -16,6 +16,8 @@ import KitchenOutputSection from './kot/KitchenOutputSection';
 import BillChargesSection from './charges/BillChargesSection';
 import ApprovalsSection from 'features/admin/restaurant/components/approvals/ApprovalsSection';
 import BusinessDaySection from './day/BusinessDaySection';
+import InvoiceSection from './invoice/InvoiceSection';
+import LeakGuardSection from './leak/LeakGuardSection';
 import CountsDaySection from './counts/CountsDaySection';
 import ReportEmailSection from './ReportEmailSection';
 import PlansScreen from './subscription/PlansScreen';
@@ -33,8 +35,10 @@ export default function RestaurantPanel() {
         <TaxSection s={s} />
         <BillChargesSection s={s} />
         <ApprovalsSection s={s} />
+        <LeakGuardSection />
         <BusinessDaySection s={s} />
         <GstSection s={s} />
+        <InvoiceSection />
         {isOn(FEATURE.billStyles) && <BillDetailsSection form={s.form} set={s.set} />}
         {isOn(FEATURE.reportsDailyEmail) && <ReportEmailSection s={s} />}
         {isOn(FEATURE.kitchen) && <KitchenOutputSection s={s} />}

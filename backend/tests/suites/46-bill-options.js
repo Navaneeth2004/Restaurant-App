@@ -144,4 +144,17 @@ module.exports = async (t) => {
   check('the GST return does not count it and reports it separately', r.status === 200 && r.data.complimentary.count === 1 && r.data.order_count === 2, r.data);
   r = await A.get('/api/reports/today?tz_offset_min=0');
   check('the dashboard does not count it as revenue', r.data.revenue === 360 + 200, r.data);
+
+  // ── a missed bill can carry portions, add-ons, weights and typed prices
+  const dish = await newItem({ name: 'Late dish', price: 100 });
+  r = await A.put(`/api/menu/${dish.id}/variants`, { variants: [{ name: 'Small', price: 80 }, { name: 'Large', price: 150 }] });
+  const large = r.data.variants.find(v => v.name === 'Large');
+  r = await A.post('/api/orders/late-bill', { table_id: 'T1', payment_method: 'cash', reason: 'Not rung up', pin: X.pin, items: [{ menu_item_id: dish.id, price: 150, quantity: 2, variant_id: large.id }] });
+  check('a missed bill takes an item with a portion', r.status === 201 && r.data.total === 315, r);
+  r = await A.post('/api/orders/late-bill', { table_id: 'T1', payment_method: 'cash', reason: 'Fish was weighed', pin: X.pin, items: [{ menu_item_id: fish.id, price: 600, quantity: 0.5 }] });
+  check('and a weighed item', r.status === 201 && r.data.total === 315, r);
+  r = await A.post('/api/orders/late-bill', { table_id: 'T1', payment_method: 'cash', reason: 'Odd job', pin: X.pin, items: [{ menu_item_id: misc.id, price: 200, quantity: 1 }] });
+  check('and an item with a typed price', r.status === 201 && r.data.total === 210, r);
+  r = await A.post('/api/orders/late-bill', { table_id: 'T1', payment_method: 'cash', reason: 'Too much', pin: X.pin, items: [{ menu_item_id: misc.id, price: 900, quantity: 1 }] });
+  check('a typed price is still held to the owner\'s limit', r.status === 400, r);
 };

@@ -12,4 +12,6 @@ module.exports = [
   require('./010-bill-assets'),
   require('./011-device-setup'),
   require('./012-drop-bill-styles'),
+  require('./013-platform-settings'),
+  require('./014-plan-prices'),
 ];

@@ -6,6 +6,7 @@ import LoginScreen from 'features/auth/components/LoginScreen';
 import StaffSetupScreen from 'features/auth/components/StaffSetupScreen';
 import OfflineBar from 'features/offline/components/OfflineBar';
 import WelcomePopup from 'features/notifications/components/WelcomePopup';
+import LeakAlerts from 'features/leakguard/LeakAlerts';
 import PlanEndedScreen from 'features/subscription/PlanEndedScreen';
 import PlanGraceBar from 'features/subscription/PlanGraceBar';
 import { isOnline } from 'lib/offline/connection';
@@ -89,6 +90,7 @@ export default function Shell() {
         )}
       </main>
       <WelcomePopup />
+      <LeakAlerts />
       <PlanEndedScreen />
     </div>
   );

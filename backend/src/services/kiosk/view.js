@@ -7,6 +7,8 @@ const menu = require('../../repositories/catalog/menu.repo');
 const orders = require('../../repositories/orders/orders.repo');
 const orderItems = require('../../repositories/orders/order-items.repo');
 const options = require('../catalog/menu-options');
+const priceLists = require('../catalog/price-lists');
+const daily = require('../catalog/daily-prices');
 const { billOf, liveAdjust, summaryOf } = require('../billing/bill-lines');
 const { currentSessionId } = require('../orders/session');
 
@@ -29,10 +31,11 @@ function tableInfo(table) {
 }
 
 /** Customers order from this list: portions and add-ons included; items sold by weight or at a typed price are for the staff only. */
-const menuForCustomer = () => ({
+const menuForCustomer = (table) => ({
   categories: categories.list(),
-  items: options.attach(menu.listAvailable().filter(i => i.sold_by !== 'weight' && (i.open_max === null || i.open_max === undefined)))
-    .map(i => ({ ...i, variants: i.variants.filter(v => v.available) })),
+  items: priceLists.overlay(daily.mark(options.attach(menu.listAvailable().filter(i => i.sold_by !== 'weight' && (i.open_max === null || i.open_max === undefined))))
+    .filter(i => !i.price_stale)   // a price of the day nobody has set yet is not offered to customers
+    .map(i => ({ ...i, variants: i.variants.filter(v => v.available) })), priceLists.listForTable(table.id)),
 });
 
 /** The running visit's orders (empty when the table is free). */

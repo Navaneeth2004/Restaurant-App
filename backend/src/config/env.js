@@ -38,7 +38,10 @@ module.exports = {
   MAX_OPEN_TENANTS: parseInt(process.env.MAX_OPEN_TENANTS || '100', 10),
   ENFORCE_TRIAL: bool(process.env.ENFORCE_TRIAL, false),
   // Days after "Plan ends" before a restaurant turns read-only (only when ENFORCE_TRIAL=true). 0 = right away.
-  PLAN_GRACE_DAYS: days(process.env.PLAN_GRACE_DAYS, 7),
+  PLAN_GRACE_DAYS: days(process.env.PLAN_GRACE_DAYS, 15),
+  // Read-only never starts in the middle of service: it waits for the first moment after the grace days when the server clock says this hour
+  // (default 4 am, like BACKUP_HOUR). -1 = the exact moment. Only used when there are grace days.
+  PLAN_LOCK_HOUR: IS_TEST ? -1 : Math.min(23, days(process.env.PLAN_LOCK_HOUR, 4)),
   // Shown on the "Your plan ended" screen (an email address, phone number or link).
   SUPPORT_CONTACT: process.env.SUPPORT_CONTACT || '',
 
@@ -50,6 +53,8 @@ module.exports = {
   BACKUP_AUTO: !IS_TEST && process.env.BACKUP_AUTO !== 'false',
   BACKUP_DIR: process.env.BACKUP_DIR ? path.resolve(process.env.BACKUP_DIR) : path.join(DATA_DIR, '..', 'pos-backups'),
   BACKUP_KEEP: days(process.env.BACKUP_KEEP, 14),
+  // A second place for every nightly copy and the photos: a USB drive or a synced cloud folder. Empty = none.
+  BACKUP_COPY_DIR: process.env.BACKUP_COPY_DIR ? path.resolve(process.env.BACKUP_COPY_DIR) : '',
   BACKUP_HOUR: Math.min(23, days(process.env.BACKUP_HOUR, 3)),   // server clock: the copy is taken once after this hour
   // Largest backup zip a restaurant can restore (the unpacked size may be three times that).
   MAX_RESTORE_MB: days(process.env.MAX_RESTORE_MB, 200) || 200,

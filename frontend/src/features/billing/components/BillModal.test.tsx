@@ -23,7 +23,7 @@ beforeEach(() => { mockClose.mockReset(); mockClose.mockResolvedValue(undefined)
 
 test('paying without opening the Payment tab asks first, then closes once with the bill total', async () => {
   const onClosed = jest.fn();
-  render(<BillModal orders={orders} table={table} onClose={jest.fn()} onClosed={onClosed} />);
+  render(<BillModal orders={orders} table={table} onClose={jest.fn()} onClosed={onClosed} onQueued={jest.fn()} />);
   await screen.findByText('GST (5%)');
   fireEvent.click(screen.getByRole('button', { name: /Mark Paid/ }));
   expect(await screen.findByText('No payment method selected', { selector: 'h3' })).toBeInTheDocument();
@@ -34,7 +34,7 @@ test('paying without opening the Payment tab asks first, then closes once with t
 });
 
 test('a big shortfall needs confirmation and can be cancelled', async () => {
-  render(<BillModal orders={orders} table={table} onClose={jest.fn()} onClosed={jest.fn()} />);
+  render(<BillModal orders={orders} table={table} onClose={jest.fn()} onClosed={jest.fn()} onQueued={jest.fn()} />);
   await screen.findByText('GST (5%)');
   fireEvent.click(screen.getByRole('tab', { name: 'Payment' }));
   fireEvent.change(screen.getByLabelText('Amount paid'), { target: { value: '5' } });
@@ -49,7 +49,7 @@ test('the bill shows the discount, charges and each tax line the server worked o
     ...quote, discount: 2, discount_info: { type: 'percent', value: 10, reason: 'Regular', by: 'Admin' }, charges: 1.8, tax: 0.99, total: 20.79,
     charge_lines: [{ label: 'Packing', type: 'fixed', value: 1.8, amount: 1.8 }],
   });
-  render(<BillModal orders={orders} table={table} onClose={jest.fn()} onClosed={jest.fn()} />);
+  render(<BillModal orders={orders} table={table} onClose={jest.fn()} onClosed={jest.fn()} onQueued={jest.fn()} />);
   expect(await screen.findByText('Discount (10%)')).toBeInTheDocument();
   expect(screen.getByText('Packing')).toBeInTheDocument();
   expect(screen.getAllByText('₹20.79').length).toBeGreaterThan(0);

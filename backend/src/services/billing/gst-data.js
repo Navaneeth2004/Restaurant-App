@@ -8,6 +8,9 @@ const { fail } = require('../../lib/http');
 const { dateOrNull } = require('../../lib/input');
 const { localToday } = require('../../lib/local-time');
 const { groupBills } = require('./bills');
+const credits = require('./credits');
+const deletedRecords = require('../../repositories/orders/deleted-records.repo');
+const { dayRangeUtc } = require('../../lib/local-time');
 
 const MAX_RANGE_DAYS = 400;
 
@@ -23,7 +26,7 @@ function profile() {
   };
 }
 
-/** @returns { dateFrom, dateTo, offset, currentRate, profile, rows, bills } */
+/** @returns { dateFrom, dateTo, offset, currentRate, profile, rows, bills, compBills, credits, deleted } (credits = the credit notes dated in the period; deleted = invoices deleted that were sold in it) */
 function loadRange({ from, to, offset, defaultFrom, withItems = true }) {
   const today = localToday(offset);
   const dateFrom = dateOrNull(from) || defaultFrom || `${today.slice(0, 7)}-01`;
@@ -34,7 +37,13 @@ function loadRange({ from, to, offset, defaultFrom, withItems = true }) {
   if (withItems) orderItems.attachTo(rows);
   const every = groupBills(rows, { currentRate, offset });
   // a complimentary bill has no invoice and no tax: it is reported on its own, never in a GST return
-  return { dateFrom, dateTo, offset, currentRate, profile: profile(), rows, bills: every.filter(b => !b.complimentary), compBills: every.filter(b => b.complimentary) };
+  return { dateFrom, dateTo, offset, currentRate, profile: profile(), rows, bills: every.filter(b => !b.complimentary), compBills: every.filter(b => b.complimentary), credits: credits.load(dateFrom, dateTo, offset), deleted: cancelledInvoices(dateFrom, dateTo, offset) };
+}
+
+/** Invoices that were issued and then deleted in the period, from the permanent deleted-bills log (so the first and last number of a period are counted too). */
+function cancelledInvoices(from, to, offset) {
+  const { lo, hi } = dayRangeUtc(from, to, offset);
+  return deletedRecords.invoicedBetween(lo, hi).map(r => ({ invoiceNo: r.invoice_no, at: r.visit_at, deletedAt: r.deleted_at, by: r.deleted_by, reason: r.reason }));
 }
 
 const itemQuantity = (rows) => orderItems.totalQuantity(rows.map(r => r.id));

@@ -37,6 +37,10 @@ function serveFrontend(app) {
 function createApp() {
   const app = express();
   const server = http.createServer(app);
+  // Node closes an idle connection after 5 s by default: a client (or a reverse proxy) that reuses it at that moment gets "connection reset" and the request fails.
+  // Staying open longer than a proxy's idle time (65 s is the usual advice) removes those random failures, in production and in the tests.
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
   const corsOn = cfg.CORS_ORIGINS.length > 0;
 
   app.disable('x-powered-by');

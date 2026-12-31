@@ -9,8 +9,9 @@ import type { Category, MenuItem } from 'types/restaurant/catalog';
 const NO_ITEMS: MenuItem[] = [];
 const NO_CATS: Category[] = [];
 
-export function useMenu() {
-  const loadItems = useCallback((s: AbortSignal) => listMenu(s), []);
+/** The menu with the prices of the price list the chosen table (or parcel) is on. */
+export function useMenu(tableId: string | null) {
+  const loadItems = useCallback((s: AbortSignal) => listMenu(s, tableId), [tableId]);
   const loadCats = useCallback((s: AbortSignal) => listCategories(s), []);
   const items = useAsync(loadItems);
   const cats = useAsync(loadCats);

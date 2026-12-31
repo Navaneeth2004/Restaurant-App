@@ -11,6 +11,8 @@ export const DEVICE_STATUS_POLL_MS = 60_000;
 /** Safety net for a customer phone whose live connection silently dropped. */
 export const KIOSK_POLL_MS = 30_000;
 export const KITCHEN_NOTICE_TTL_MS = 5 * 60_000;
+/** How often the customer ready screen asks the server for the latest tokens. */
+export const READY_SCREEN_REFRESH_MS = 5_000;
 export const REORDER_SETTLE_MS = 1_500;
 export const DEFAULT_OVERDUE_MINS = 20;
 /** Largest `limit` the history endpoint accepts. */

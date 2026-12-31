@@ -36,6 +36,6 @@ export default function NotificationsProvider({ children }: { children: ReactNod
     catch (e) { toast(errorMessage(e, 'Could not save your vote'), 'error'); return false; }
   }, [reload, toast]);
 
-  const value = useMemo(() => ({ items: data?.items ?? NONE, unread: data?.unread ?? 0, markRead, markAllRead, vote, reload }), [data, markRead, markAllRead, vote, reload]);
+  const value = useMemo(() => ({ items: data?.items ?? NONE, unread: data?.unread ?? 0, sender: data?.sender ?? 'Developer', markRead, markAllRead, vote, reload }), [data, markRead, markAllRead, vote, reload]);
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 }

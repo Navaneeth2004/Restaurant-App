@@ -1,6 +1,8 @@
 export interface TopItem { name: string; total_qty: number; total_rev: number }
 export interface ReportSummary {
   revenue: number; ordersCount: number; activeOrders: number; occupiedTables: number; topItems: TopItem[];
+  /** Money customers paid into their accounts today. Received, not sold, so it is not in `revenue`. */
+  collected?: { total: number; count: number; byMethod: { method: string; total: number; count: number }[] };
 }
 export interface RevenueDay { day: string; revenue: number; orders: number }
 

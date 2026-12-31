@@ -21,7 +21,7 @@ export function useItemPicker(item: MenuItem) {
   const price = Number.parseFloat(typed);
   const open = isOpenPrice(item);
   const missing = missingGroups(item, addonIds);
-  const priceBad = open && !(price > 0 && price <= (item.open_max ?? 0));
+  const priceBad = open && !(price > 0 && price >= (item.open_min ?? 0) && price <= (item.open_max ?? 0));
   const amountBad = isWeighed(item) && !(amount > 0 && amount <= 999.999);
   const ready = missing.length === 0 && !priceBad && !amountBad;
   const each = unitPrice(item, variant, addons, price || 0);

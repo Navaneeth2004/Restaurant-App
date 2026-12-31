@@ -3,6 +3,7 @@ import type { MobileTab, WaiterState } from '../hooks/useWaiter';
 import CategoryTabs from './menu/CategoryTabs';
 import MenuGrid from './menu/MenuGrid';
 import OrderPanel from './order/OrderPanel';
+import ShiftChip from 'features/shifts/components/ShiftChip';
 import TableList from './tables/TableList';
 
 export default function WaiterMobile({ w }: { w: WaiterState }) {
@@ -24,6 +25,7 @@ export default function WaiterMobile({ w }: { w: WaiterState }) {
       </div>
       {w.tab === 'tables' && (
         <div className="flex-1 overflow-y-auto p-4">
+          <div className="mb-3"><ShiftChip /></div>
           <p className="text-zinc-500 text-xs mb-3">Tap to select, then go to Menu</p>
           <TableList w={w} mobile />
         </div>

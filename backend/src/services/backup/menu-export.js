@@ -25,7 +25,7 @@ function createMenuArchive(rid) {
     items: items.map(i => ({
       name: i.name, description: i.description, price: i.price, category_name: i.category_name,
       available: i.available, stock_count: i.stock_count, stock_start: i.stock_start, sort_order: i.sort_order, image_path: i.image_path, kitchen_name: kitchenName(i.kitchen_id),
-      tax_mode: i.tax_mode, tax_percent: i.tax_percent, sold_by: i.sold_by, unit: i.unit, open_max: i.open_max,
+      tax_mode: i.tax_mode, tax_percent: i.tax_percent, sold_by: i.sold_by, unit: i.unit, open_max: i.open_max, open_min: i.open_min, short_code: i.short_code,
       variants: i.variants.map(v => ({ name: v.name, price: v.price, portion_factor: v.portion_factor, available: v.available })),
       addon_groups: i.addon_groups.map(g => g.name),
     })),

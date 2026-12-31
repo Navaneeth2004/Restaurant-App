@@ -2,7 +2,7 @@
 const express = require('express');
 const access = require('../../middleware/access');
 const feature = require('../../middleware/feature');
-const { handle } = require('../../lib/http');
+const { handle, fail } = require('../../lib/http');
 const { submitOrder } = require('../../services/orders/submit-order');
 const { directBill } = require('../../services/orders/direct-bill');
 const replay = require('../../services/orders/replay');
@@ -15,6 +15,11 @@ const router = express.Router();
 // `expect` (sent by orders queued while offline) refuses the order if the table moved on, see services/orders/session.js.
 router.post('/', access.floor, feature.of('waiter'), handle((req, res) => {
   const { table_id, items, request_id, expect } = req.body || {};
+  // an order saved on a phone longer ago than the server remembers request ids could be applied twice: refuse it, the waiter decides
+  const savedAt = Number(req.get('x-queued-at'));
+  if (savedAt && Date.now() - savedAt > replay.KEEP_DAYS * 86400_000 && !replay.get(request_id)) {
+    fail(409, `This order was saved on the phone more than ${replay.KEEP_DAYS} days ago. Check the table, then add it again if it is still needed.`, { code: 'queue_too_old' });
+  }
   const result = submitOrder({ tableId: table_id, items, source: 'staff', requestId: request_id, expect });
   if (result.replayed) return res.status(200).json(result.order);
   events.orderSubmitted(req.io, result);

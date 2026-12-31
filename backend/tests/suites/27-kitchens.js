@@ -48,6 +48,11 @@ module.exports = async (t) => {
   const part = r.data.order;
   check('one kitchen ready: the order is not delivered yet', r.status === 200 && r.data.delivered === false && part.status === 'active', r);
   check('only that kitchen\'s items are marked ready', !!part.items.find(i => i.name === 'Ice Cream').ready_at && !part.items.find(i => i.name === 'Crispy Wings').ready_at, part.items);
+  const cooked = part.items.find(i => i.name === 'Ice Cream');
+  r = await A.patch(`/api/orders/${orderId}/cancel-item`, { item_id: cooked.id });
+  check('food the kitchen marked ready cannot be cancelled without approval, even while the order is fresh', r.status === 403 && r.data.code === 'cancel_needs_approval' && r.data.why === 'ready', r);
+  r = await A.patch(`/api/orders/${orderId}/cancel`, {});
+  check('nor can the round while part of it is ready', r.status === 403 && r.data.why === 'ready', r);
 
   r = await A.post('/api/orders', { table_id: 'T1', items: [line(cream)] });
   check('more of a ready item reopens it for its kitchen', r.status === 200 && r.data.items.find(i => i.name === 'Ice Cream').ready_at === null, r.data);

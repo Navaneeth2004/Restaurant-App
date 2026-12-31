@@ -18,6 +18,8 @@ export const EVENTS = {
   notificationsUpdated: 'notifications_updated',
   kitchensUpdated: 'kitchens_updated',
   billRequested: 'bill_requested',
+  /** Leak Guard: something the owner asked to be told about happened (sent to admins only). */
+  leakAlert: 'leak_alert',
 } as const;
 
 export type EventName = typeof EVENTS[keyof typeof EVENTS];

@@ -20,6 +20,16 @@ const MIGRATIONS = [
   require('./015-bill-events'),
   require('./016-bill-adjustments-variants-tax'),
   require('./017-supervisor-and-staff-names'),
+  require('./018-shifts'),
+  require('./019-credit-notes'),
+  require('./020-open-min-and-codes'),
+  require('./021-customer-accounts'),
+  require('./022-price-lists'),
+  require('./023-daily-prices'),
+  require('./024-hold-and-fire'),
+  require('./025-price-list-addons'),
+  require('./026-shift-cash-in-out'),
+  require('./027-push-subscriptions'),
 ];
 
 module.exports = { migrate: (db) => runMigrations(db, MIGRATIONS), count: MIGRATIONS.length };

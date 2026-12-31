@@ -9,6 +9,8 @@ const History = lazy(() => import('../history/components/HistoryTab'));
 const Deleted = lazy(() => import('../deleted/components/DeletedTab'));
 const Changes = lazy(() => import('../changes/components/ChangesTab'));
 const Control = lazy(() => import('../control/components/ControlTab'));
+const Shifts = lazy(() => import('../shifts/components/ShiftsTab'));
+const Customers = lazy(() => import('../customers/components/CustomersTab'));
 
 const TABS = [
   { key: 'analytics', label: 'Analytics', feature: FEATURE.reportsAnalytics, Component: Analytics },
@@ -16,6 +18,8 @@ const TABS = [
   { key: 'deleted', label: 'Deleted', feature: FEATURE.reportsDeleted, Component: Deleted },
   { key: 'changes', label: 'Changes', feature: FEATURE.reportsDeleted, Component: Changes },
   { key: 'control', label: 'Control', feature: FEATURE.reportsDeleted, Component: Control },
+  { key: 'shifts', label: 'Shifts', feature: FEATURE.reportsHistory, Component: Shifts },
+  { key: 'customers', label: 'Customers', feature: FEATURE.reportsHistory, Component: Customers },
 ];
 
 export default function ReportsView() {

@@ -32,6 +32,7 @@ export default function SubscriptionEditor({ title, initial, features, limitKeys
           <Field label="Name" htmlFor="sub-name"><input id="sub-name" className="input" maxLength={60} value={form.name} onChange={e => set({ name: e.target.value })} autoFocus /></Field>
           <Field label="Description" htmlFor="sub-desc"><input id="sub-desc" className="input" maxLength={300} value={form.description} onChange={e => set({ description: e.target.value })} /></Field>
         </div>
+        <Field label="Price per month (empty = Contact us, 0 = free)" htmlFor="sub-price"><input id="sub-price" className="input font-mono" type="number" min={0} step="0.01" value={form.price} onChange={e => set({ price: e.target.value })} /></Field>
         <div>
           <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">Limits (blank = unlimited)</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

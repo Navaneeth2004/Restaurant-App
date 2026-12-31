@@ -37,6 +37,8 @@ const arpeggio = (freqs: number[], step: number, dur: number, peak: number): Ton
   freqs.map((freq, i) => ({ freq, start: i * step, dur, peak }));
 
 export const playNewOrder = (): void => play(arpeggio([523.25, 659.25, 783.99, 1046.5], 0.14, 0.55, 0.18));
+/** The chime of the customer ready screen when a new token turns ready. */
+export const playReady = (): void => play(arpeggio([659.25, 783.99, 1046.5], 0.2, 0.6, 0.22));
 export const playCancel = (): void => play(arpeggio([523.25, 415.3, 349.23], 0.15, 0.5, 0.15));
 export const playDelivered = (): void => play([
   { freq: 880, start: 0, dur: 0.35, peak: 0.22 },

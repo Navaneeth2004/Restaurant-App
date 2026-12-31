@@ -23,6 +23,13 @@ export interface MenuItem {
   sold_by?: 'unit' | 'weight'; unit?: string | null;
   /** Set = an open-price item: the price is typed when ordering, up to this amount. */
   open_max?: number | null;
+  /** 1 = the price changes every day and is set on the "Today's prices" screen. `price_stale` = it was not set today. */
+  daily_price?: number;
+  price_stale?: boolean;
+  /** The lowest price that may be typed for an open-price item (null = no lowest). */
+  open_min?: number | null;
+  /** What a waiter types, or a scanner reads, to add the item (letters and digits, unique). */
+  short_code?: string | null;
 }
 export interface VariantInput { id?: number; name: string; price: number; portion_factor: number; available: boolean }
 export interface AddonGroupInput { name: string; required: boolean; multiple: boolean; addons: { id?: number; name: string; price: number; available: boolean }[] }

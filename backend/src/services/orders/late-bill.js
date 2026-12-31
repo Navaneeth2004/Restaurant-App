@@ -17,6 +17,7 @@ const settings = require('../../repositories/catalog/settings.repo');
 const parcel = require('../catalog/parcel');
 const { round2 } = require('../../lib/money');
 const { normalizeItems } = require('./order-input');
+const priceLists = require('../catalog/price-lists');
 const { paymentFields } = require('./close-session');
 const billEvents = require('./bill-events');
 
@@ -32,7 +33,8 @@ function addLateBill(body = {}, adminName = null, restaurantId = null) {
   if (body.table_id && !table) fail(404, 'That table does not exist.');
   const saleDate = body.sale_date ? dateOrNull(body.sale_date) : null;
   if (body.sale_date && !saleDate) fail(400, 'The sale date is not valid.');
-  const lines = normalizeItems(body.items, { authoritative: true, historical: true });
+  // a missed bill is priced like the sale would have been: on the price list of its table (or the parcel list)
+  const lines = normalizeItems(body.items, { authoritative: true, historical: true, listId: priceLists.listFor(table && table.id, isParcel ? 'parcel' : 'dine_in') });
   const pay = paymentFields(body);
 
   return tx(() => {

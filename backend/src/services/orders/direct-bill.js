@@ -7,6 +7,7 @@ const orderItems = require('../../repositories/orders/order-items.repo');
 const tables = require('../../repositories/catalog/tables.repo');
 const { isParcelId } = require('../../lib/ids');
 const { normalizeItems } = require('./order-input');
+const priceLists = require('../catalog/price-lists');
 const { requireTable, sessionIdForNewOrder } = require('./session');
 const replay = require('./replay');
 const signedIn = require('../staff/current');
@@ -15,7 +16,7 @@ function directBill({ tableId, items, requestId = null }) {
   const table = requireTable(tableId);
   const dup = replay.get(requestId);
   if (dup) return dup;
-  const lines = normalizeItems(items);
+  const lines = normalizeItems(items, { listId: priceLists.listForTable(table.id) });
 
   return tx(() => {
     const id = uuidv4();

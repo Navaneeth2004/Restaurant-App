@@ -2,6 +2,8 @@ export interface OrderItem {
   id?: number; order_id?: string; menu_item_id: number; name: string; price: number; quantity: number; note: string;
   /** The kitchen that makes it (null = the main kitchen) and when that kitchen marked it ready. */
   kitchen_id?: number | null; ready_at?: string | null;
+  /** 1 = held: not started by the kitchen until fired. `fired_at` is when it was released. */
+  held?: number; fired_at?: string | null;
   variant_id?: number | null;
   /** JSON list of the add-ons chosen: [{ id, name, price }]. */
   addons_json?: string | null;
@@ -17,6 +19,10 @@ export interface BillComp { category: string; reason: string; by: string }
 export interface BillSummary {
   subtotal: number; discount: number; discount_info: BillDiscount | null; charges: number; charge_lines: BillChargeLine[];
   taxable: number; non_gst: number; tax: number; total: number; slabs: BillSlab[]; comp: BillComp | null; waived?: number;
+  /** What rounding added (+) or took off (−) to reach `total`; 0 or missing when the restaurant does not round. */
+  round_off?: number;
+  /** Added to a closed visit in History: what credit notes have refunded of it so far, tax included. */
+  credited?: number;
 }
 export interface BillQuote extends BillSummary { charges_waived: boolean }
 export type OrderStatus = 'active' | 'delivered' | 'billed_direct' | 'closed';
@@ -46,6 +52,8 @@ export interface Order {
 }
 export interface NewOrderItem {
   menu_item_id: number; name: string; price: number; quantity: number; note: string; kitchen_id?: number | null;
+  /** true = hold this line: the kitchen does not start it until the waiter fires it (the main course after the starter). */
+  hold?: boolean;
   /** The portion and add-ons chosen. `price` is then the portion's price plus the add-ons (the server checks it). */
   variant_id?: number | null; addon_ids?: number[];
   /** What the cart shows for the add-ons (the server reads `addon_ids`). */
@@ -68,8 +76,12 @@ export interface PaymentInput {
   payment_method: string; payment_details?: SplitPayment[] | { received: number; change: number } | null;
   change_amount?: number; customer_name?: string; customer_phone?: string; customer_gstin?: string;
   amount_paid?: number; order_type?: OrderType;
+  /** Only for a bill put on a customer's account: who owes it, and the approver's PIN. */
+  customer_id?: number; pin?: string;
   /** The rounds the bill was built from: the server refuses to close if another round was added meanwhile. */
   order_ids?: string[];
+  /** Only for a payment taken offline: the total the guest was shown (the server refuses if the bill is worth something else by now) and when they paid. */
+  expect_total?: number; offline_at?: string;
 }
 /** A bill's date never changes, so an edit carries the same fields as a payment. */
 export type PaymentEditInput = PaymentInput;
@@ -77,8 +89,13 @@ export type PaymentEditInput = PaymentInput;
 export interface CancelApproval { pin: string; reason: string }
 /** What the server answers when a bill is printed: `duplicate` is true for a closed bill printed again. */
 export interface BillMark { copy: number; duplicate: boolean }
-export type BillEventKind = 'print' | 'reprint' | 'edit' | 'delete' | 'late_entry' | 'cancel' | 'cancel_after_print' | 'short_paid' | 'discount' | 'charges_waived' | 'complimentary';
+export type BillEventKind = 'print' | 'reprint' | 'edit' | 'delete' | 'late_entry' | 'cancel' | 'cancel_after_print' | 'short_paid' | 'discount' | 'charges_waived' | 'complimentary' | 'offline_close' | 'credit_note' | 'split' | 'on_account';
 /** One line of the permanent bill log. `detail` holds the figures (before/after, totals, items). */
+/** One bill of a split: which items (and how many) go on it, and how it is paid. */
+export interface SplitPartInput { lines: ReadonlyArray<{ item_id: number; quantity: number }>; payment_method: string; customer_id?: number }
+/** The bills a split made, each closed with its own invoice number. */
+/** `bill` and `orders` are the closed bill with its items: what the app needs to print it straight away. */
+export interface SplitResult { parts: ReadonlyArray<{ order_id: string; invoice_no: number | null; total: number; payment_method: string; bill: BillSummary; orders: Order[] }> }
 export interface BillEvent {
   id: number; at: string; kind: BillEventKind; table_id: string | null; table_label: string | null; invoice_no: number | null;
   by_name: string | null; approved_by: string | null; reason: string | null; detail: Record<string, unknown> | null;
@@ -96,7 +113,8 @@ export interface DeletedRecord {
   visit_at: string | null; order_count: number; subtotal: number; bill_total: number; amount_paid: number | null;
   payment_method: string | null; order_type: string | null; customer_name: string | null;
   customer_phone: string | null; customer_gstin: string | null; was_edited: number; edited_at: string | null;
-  items: { name: string; price: number; quantity: number; note: string }[];
+  /** `addons` are the add-ons chosen; `unit` is 'kg' (or similar) for an item sold by weight, where `quantity` is the weight. */
+  items: { name: string; price: number; quantity: number; note: string; addons?: { name: string; price: number }[]; unit?: string | null }[];
   /** Why it was deleted (typed by the admin). Empty on records deleted before reasons were asked. */
   reason?: string | null;
   invoice_no?: number | null;

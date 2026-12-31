@@ -17,6 +17,7 @@ export default function RoundItems({ items, sym, muted = false, onCancelItem }: 
             <span className={`${muted ? 'text-zinc-400' : 'text-zinc-300'} text-xs font-medium`}>
               <span className={`${muted ? 'text-zinc-500' : 'text-brand-400'} font-bold`}>{qtyLead(item)}</span> {item.name}
             </span>
+            {item.held === 1 && <span className="ml-1.5 text-[9px] font-bold uppercase tracking-wide text-amber-300 bg-amber-500/10 px-1.5 py-0.5 rounded-full">Held</span>}
             {addonText(item) && <div className="text-zinc-500 text-[10px] truncate">{addonText(item)}</div>}
             {item.note && <div className="text-zinc-600 text-[10px] italic truncate">{item.note}</div>}
           </div>

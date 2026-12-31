@@ -6,17 +6,17 @@ import type { NewOrderItem } from 'types/restaurant/orders';
 import ChoiceGroup from './ChoiceGroup';
 import { useItemPicker } from './useItemPicker';
 
-interface Props { item: MenuItem; sym: string; onAdd: (line: NewOrderItem) => void; onClose: () => void }
+interface Props { item: MenuItem; sym: string; onAdd: (line: NewOrderItem) => void; onClose: () => void; z?: number }
 
 const FIELD = 'w-full bg-surface-raised border border-surface-border rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-brand-500/60';
 
 /** Asks for what an item needs before it can be added: a portion, add-ons, a weight, or a price. */
-export default function ItemPickerModal({ item, sym, onAdd, onClose }: Props) {
+export default function ItemPickerModal({ item, sym, onAdd, onClose, z }: Props) {
   const p = useItemPicker(item);
   const weighed = isWeighed(item);
   const unit = item.unit || 'kg';
   return (
-    <Modal title={item.name} onClose={onClose} className="max-w-md" showClose sheet>
+    <Modal title={item.name} onClose={onClose} className="max-w-md" showClose sheet z={z}>
       <div className="space-y-5">
         <header className="pr-10">
           <h3 className="font-bold text-white text-lg leading-tight break-words">{item.name}</h3>
@@ -36,7 +36,7 @@ export default function ItemPickerModal({ item, sym, onAdd, onClose }: Props) {
           </label>
         )}
         {p.open && (
-          <label className="block text-xs text-zinc-400">Price ({sym}, at most {formatMoney(item.open_max ?? 0, sym)})
+          <label className="block text-xs text-zinc-400">Price ({sym}{item.open_min ? `, from ${formatMoney(item.open_min, sym)}` : ''}, at most {formatMoney(item.open_max ?? 0, sym)})
             <input className={`${FIELD} mt-1`} type="number" inputMode="decimal" min="0.01" step="0.01" autoFocus value={p.typed}
               onChange={e => p.setTyped(e.target.value)} placeholder="Type the price" />
           </label>

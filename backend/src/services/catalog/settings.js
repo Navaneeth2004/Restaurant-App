@@ -11,6 +11,7 @@ const reportSettings = require('./report-settings');
 const daySettings = require('./day-settings');
 const chargeSettings = require('./charge-settings');
 const approvalSettings = require('./approval-settings');
+const leakSettings = require('./leak-settings');
 const countsSettings = require('./counts-settings');
 
 const KEY_RE = /^[a-z0-9_]{1,60}$/;
@@ -35,6 +36,7 @@ function update(body) {
     const n = parseFloat(accepted.tax_percent);
     if (!Number.isFinite(n) || n < 0 || n > 100) fail(400, 'Tax percent must be between 0 and 100.');
   }
+  if ('round_off' in accepted && !['', '0', '0.5', '1'].includes(accepted.round_off)) fail(400, 'Round the bill to 0 (off), 0.5 or 1 rupee.');
   if ('gstin' in accepted) {
     accepted.gstin = accepted.gstin.trim().toUpperCase();
     if (accepted.gstin && !isGstin(accepted.gstin)) fail(400, 'That GSTIN is not valid (15 characters, e.g. 32ABCDE1234F1Z5).');
@@ -51,6 +53,7 @@ function update(body) {
   daySettings.clean(accepted);
   chargeSettings.clean(accepted);
   approvalSettings.clean(accepted);
+  leakSettings.clean(accepted);
   kotSettings.clean(accepted);
   settings.setMany(accepted);
   return accepted;

@@ -5,7 +5,7 @@ export const KIND_LABEL: Record<TicketKind, string> = { new: 'NEW ORDER', added:
 /** The line under the table name that says what happened (empty for a plain order). */
 export function ticketNote(t: PrintTicket): string {
   if (t.kind === 'cancelled') return 'STOP MAKING THESE';
-  if (t.kind === 'added') return 'ONLY THE NEW ITEMS';
+  if (t.kind === 'added') return t.fired ? 'FIRED: START NOW' : 'ONLY THE NEW ITEMS';
   if (t.kind === 'moved') return `${t.mode === 'merge' ? 'MERGED' : 'MOVED'}: ${t.from ?? ''} > ${t.table}`;
   return '';
 }

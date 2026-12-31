@@ -9,7 +9,7 @@ const KIND = { update: 'Update', message: 'Message', poll: 'Poll' } as const;
 
 /** Full-screen list of every notification. Opening one marks it read for the whole restaurant. */
 export default function NotificationReader({ initialId, onClose }: { initialId: number | null; onClose: () => void }) {
-  const { items, unread, markRead, markAllRead } = useNotifications();
+  const { items, unread, sender, markRead, markAllRead } = useNotifications();
   const [openId, setOpenId] = useState<number | null>(initialId);
 
   useEffect(() => {
@@ -21,7 +21,7 @@ export default function NotificationReader({ initialId, onClose }: { initialId: 
     <Modal title="Notifications" className="max-w-xl" sheet showClose onClose={onClose}>
       <div className="flex items-center gap-3 mb-4 pr-10">
         <h3 className="font-bold text-white text-base">Notifications</h3>
-        <span className="text-zinc-500 text-xs">From Developer</span>
+        <span className="text-zinc-500 text-xs">From {sender}</span>
         {unread > 0 && <button type="button" className="ml-auto text-xs text-brand-400 hover:underline" onClick={() => { void markAllRead(); }}>Mark all read</button>}
       </div>
       {items.length === 0 && <p className="text-zinc-500 text-sm text-center py-10">Nothing here yet.</p>}

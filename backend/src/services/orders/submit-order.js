@@ -11,6 +11,7 @@ const orderItems = require('../../repositories/orders/order-items.repo');
 const tables = require('../../repositories/catalog/tables.repo');
 const { isParcelId } = require('../../lib/ids');
 const { normalizeItems } = require('./order-input');
+const priceLists = require('../catalog/price-lists');
 const { requireTable, sessionIdForNewOrder, assertTableUnchanged } = require('./session');
 const replay = require('./replay');
 const signedIn = require('../staff/current');
@@ -24,7 +25,7 @@ function submitOrder({ tableId, items, source = 'staff', requestId = null, expec
   const dup = replay.get(requestId); // seen before: answer it, apply nothing (checked first, before any stock rule)
   if (dup) return { order: dup, isNew: false, additions: [], replayed: true };
   assertTableUnchanged(table, expect);
-  const lines = normalizeItems(items, { authoritative: source === 'kiosk' });
+  const lines = normalizeItems(items, { authoritative: source === 'kiosk', allowHold: source !== 'kiosk', listId: priceLists.listForTable(table.id) });
 
   counts.assertEnough(lines);
   const result = tx(() => {
@@ -53,7 +54,7 @@ function submitOrder({ tableId, items, source = 'staff', requestId = null, expec
   });
   counts.afterSubmit(result);
   recipeStock.afterSubmit(result);
-  kot.afterSubmit(result);
+  kot.afterSubmit({ ...result, additions: result.additions.filter(l => !l.held) });
   return result;
 }
 

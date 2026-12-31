@@ -16,7 +16,7 @@ const events = require('../../realtime/order-events');
 const router = express.Router();
 
 // the screen tells the server a bill was printed: an open visit is marked (cancels now need approval), a closed bill is a duplicate
-router.post('/:id/bill-printed', access.floor, feature.of('waiter', 'admin.floor', 'reports.history'), handle((req, res) => res.json(billPrinted(req.params.id))));
+router.post('/:id/bill-printed', access.floor, feature.of('waiter', 'admin.floor', 'reports.history'), handle((req, res) => res.json(billPrinted(req.params.id, (req.body || {}).at))));
 
 // the bill as it stands now (discount, charges, tax per rate) and the admin-approved changes to it
 router.get('/:id/bill', access.floor, feature.of('waiter', 'admin.floor'), handle((req, res) => res.json(adjustments.quote(req.params.id, req.query.order_type))));

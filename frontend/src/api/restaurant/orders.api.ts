@@ -1,5 +1,5 @@
 import { request } from '../http';
-import type { BillAdjustInput, BillQuote, BillEvent, BillMark, CancelApproval, DeletedRecord, LateBillInput, LateBillResult, NewOrderItem, Order, OrderType, PaymentEditInput, PaymentInput } from 'types/restaurant/orders';
+import type { BillAdjustInput, BillQuote, BillEvent, SplitPartInput, SplitResult, BillMark, CancelApproval, DeletedRecord, LateBillInput, LateBillResult, NewOrderItem, Order, OrderType, PaymentEditInput, PaymentInput } from 'types/restaurant/orders';
 
 const oid = (id: string) => encodeURIComponent(id);
 
@@ -14,19 +14,22 @@ export interface SubmitExtras {
   /** What the waiter saw when the order was taken offline; the server refuses it if the table has since moved on. */
   expect?: { session_id: string | null; force?: boolean };
   timeoutMs?: number;
-  /** Only the offline queue sets this. */
-  fromQueue?: boolean;
+  /** Only the offline queue sets this: when the order was saved on this phone (ms). */
+  queuedAt?: number;
 }
 export const submitOrder = (tableId: string, items: ReadonlyArray<NewOrderItem>, requestId?: string, extra: SubmitExtras = {}) =>
   request<Order>('/orders', {
     method: 'POST', json: { table_id: tableId, items, request_id: requestId, expect: extra.expect },
-    timeoutMs: extra.timeoutMs, skipOfflineGuard: extra.fromQueue,
+    timeoutMs: extra.timeoutMs, skipOfflineGuard: extra.queuedAt !== undefined, queuedAt: extra.queuedAt,
   });
 export const directBill = (tableId: string, items: ReadonlyArray<NewOrderItem>, requestId?: string) =>
   request<Order>('/orders/direct-bill', { method: 'POST', json: { table_id: tableId, items, request_id: requestId } });
 
-export const deliverOrder = (id: string, fromQueue = false) =>
-  request<Order>(`/orders/${oid(id)}/deliver`, { method: 'PATCH', skipOfflineGuard: fromQueue });
+export const deliverOrder = (id: string, queuedAt?: number) =>
+  request<Order>(`/orders/${oid(id)}/deliver`, { method: 'PATCH', skipOfflineGuard: queuedAt !== undefined, queuedAt });
+/** Releases the held lines of a round (all of them, or just `itemIds`) so the kitchen starts them. */
+export const fireOrder = (id: string, itemIds?: ReadonlyArray<number>) =>
+  request<Order>(`/orders/${oid(id)}/fire`, { method: 'PATCH', json: { item_ids: itemIds } });
 /** One kitchen's part of the order is ready; `delivered` is true once every kitchen has said so. */
 export const markOrderReady = (id: string, kitchenId: number) =>
   request<{ order: Order; delivered: boolean }>(`/orders/${oid(id)}/ready`, { method: 'PATCH', json: { kitchen_id: kitchenId } });
@@ -36,8 +39,13 @@ export const cancelOrderItem = (orderId: string, itemId: number, approval?: Canc
 export const cancelOrder = (orderId: string, approval?: CancelApproval) =>
   request<void>(`/orders/${oid(orderId)}/cancel`, { method: 'PATCH', json: approval });
 /** Tells the server a bill was printed (an open visit is marked; a closed bill is a duplicate and gets a copy number). */
-export const billPrinted = (orderId: string) => request<BillMark>(`/orders/${oid(orderId)}/bill-printed`, { method: 'POST' });
-export const closeOrder = (id: string, p: PaymentInput) => request<void>(`/orders/${oid(id)}/close`, { method: 'PATCH', json: p });
+export const billPrinted = (orderId: string, at?: string, queuedAt?: number) =>
+  request<BillMark>(`/orders/${oid(orderId)}/bill-printed`, { method: 'POST', json: at ? { at } : undefined, skipOfflineGuard: queuedAt !== undefined, queuedAt });
+export const closeOrder = (id: string, p: PaymentInput, queuedAt?: number) =>
+  request<void>(`/orders/${oid(id)}/close`, { method: 'PATCH', json: p, skipOfflineGuard: queuedAt !== undefined, queuedAt });
+/** Splits the table's bill into several bills, each closed with its own invoice number and payment (online only: the server does all or nothing). A part on a customer's account needs an approver's `pin`. */
+export const splitCloseOrder = (id: string, parts: ReadonlyArray<SplitPartInput>, orderIds: ReadonlyArray<string>, orderType: OrderType, pin?: string) =>
+  request<SplitResult>(`/orders/${oid(id)}/split-close`, { method: 'POST', json: { parts, order_ids: orderIds, order_type: orderType, pin } });
 /** Editing a paid bill needs the admin PIN (the server checks it again). */
 export const updatePayment = (id: string, p: PaymentEditInput, pin: string) =>
   request<void>(`/orders/${oid(id)}/payment`, { method: 'PATCH', json: { ...p, pin } });

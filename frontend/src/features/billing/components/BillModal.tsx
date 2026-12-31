@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { checkApprover } from 'api/access/staff.api';
+import PinModal from 'components/pin/PinModal';
 import ConfirmDialog from 'components/ui/base/ConfirmDialog';
 import Icon from 'components/ui/base/Icon';
 import Modal from 'components/ui/base/Modal';
@@ -8,6 +10,7 @@ import { formatDate, formatTime } from 'lib/format/local-time';
 import { formatMoney } from 'lib/format/money';
 import { parseTaxPercent } from 'lib/orders/bill/bill';
 import { countQuantity, mergeItems } from 'lib/orders/items/order-items';
+import { billSignature } from 'lib/offline/quote/quote-cache';
 import { useSettings } from 'state/settings/useSettings';
 import type { Order, OrderType } from 'types/restaurant/orders';
 import type { Table } from 'types/restaurant/tables';
@@ -15,7 +18,7 @@ import AdjustBar from 'features/billing/adjust/AdjustBar';
 import { buildBill } from 'features/billing/bill-job';
 import BillDocument from '../document/BillDocument';
 import { useBillLook } from '../hooks/useBillLook';
-import { useBillSend } from '../hooks/useBillSend';
+import { useBillSend } from 'features/billing/hooks/print/useBillSend';
 import { useBillQuote } from 'features/billing/adjust/useBillQuote';
 import { useCloseBill } from '../hooks/useCloseBill';
 import { usePaymentForm } from '../hooks/usePaymentForm';
@@ -24,11 +27,12 @@ import BillHeader from './BillHeader';
 import BillItems from './BillItems';
 import BillWarnings, { Warning } from './BillWarnings';
 import PaymentTab from './payment/PaymentTab';
+import SplitBillModal from 'features/billing/split/SplitBillModal';
 
-interface Props { orders: ReadonlyArray<Order>; table: Table; onClose: () => void; onClosed: () => void }
+interface Props { orders: ReadonlyArray<Order>; table: Table; onClose: () => void; onClosed: () => void; onQueued: () => void }
 
 /** The bill of one table visit. `orders` is a snapshot taken when the bill was opened, so it cannot shift while paying. */
-export default function BillModal({ orders, table, onClose, onClosed }: Props) {
+export default function BillModal({ orders, table, onClose, onClosed, onQueued }: Props) {
   const settings = useSettings();
   const sym = settings.currency_symbol || '₹';
   const taxPercent = parseTaxPercent(settings.tax_percent);
@@ -38,24 +42,30 @@ export default function BillModal({ orders, table, onClose, onClosed }: Props) {
 
   const [tab, setTab] = useState<'bill' | 'payment'>('bill');
   const [visited, setVisited] = useState(false);
+  const [splitting, setSplitting] = useState(false);
   const [warning, setWarning] = useState<Warning>(null);
+  const [askPin, setAskPin] = useState(false);
   const [orderType, setOrderType] = useState<OrderType>(table.is_parcel ? 'parcel' : 'dine_in');
-  const { quote, error, reload } = useBillQuote(lastId, orderType);
+  const signature = useMemo(() => billSignature(orders, orderType), [orders, orderType]);
+  const { quote, error, saved, reload } = useBillQuote(lastId, orderType, signature);
   const total = quote?.total ?? 0;
   const pay = usePaymentForm(total, { orderType, customerName: table.customer_name ?? '', customerPhone: table.customer_phone ?? '' });
-  const { patch } = pay;
-  const { busy, close } = useCloseBill(orders, onClosed);
+  const { syncTotal } = pay;
+  const where = useMemo(() => ({ tableId: table.id, tableLabel: table.label }), [table.id, table.label]);
+  const { busy, close } = useCloseBill(orders, where, onClosed, onQueued);
   const look = useBillLook(pay.form.orderType);
-  const send = useBillSend(lastId);
+  const send = useBillSend(lastId, table.label);
 
   // the figures come from the server: when they change (discount, charges, order type) the amount to receive follows
-  useEffect(() => { if (quote) patch('received', quote.total.toFixed(2)); }, [quote, patch]);
+  useEffect(() => { if (quote) syncTotal(quote.total); }, [quote, syncTotal]);
   useEffect(() => { setOrderType(pay.form.orderType); }, [pay.form.orderType]);
 
   const showPayment = (): void => { setTab('payment'); setVisited(true); };
-  const submit = (): void => { setWarning(null); void close(buildPaymentInput(pay.form, total)); };
+  const onAccount = pay.form.method === 'account';
+  const submit = (pin?: string): void => { setWarning(null); void close({ ...buildPaymentInput(pay.form, total), pin }, total); };
   const markPaid = (): void => {
     if (!quote) return;
+    if (onAccount) { setAskPin(true); return; }
     if (!visited && !quote.comp) setWarning('no-method');
     else if (pay.bigShortfall) setWarning('short');
     else submit();
@@ -86,26 +96,30 @@ export default function BillModal({ orders, table, onClose, onClosed }: Props) {
               customerGstin={gstin || undefined} customerName={pay.form.customerName || undefined} customerPhone={pay.form.customerPhone || undefined} />
           )}
         </div>
-        {quote && tab === 'bill' && <AdjustBar quote={quote} orderId={lastId} orderType={orderType} sym={sym} hasCharges={quote.charge_lines.length > 0} onChanged={reload} />}
+        {saved && <p className="no-print mx-4 my-2 rounded-lg bg-amber-100 px-3 py-2 text-xs text-amber-800">No connection. This is the bill as it was last worked out. A payment is saved on this phone and recorded when the connection is back.</p>}
+        {quote && tab === 'bill' && !saved && <AdjustBar quote={quote} orderId={lastId} orderType={orderType} sym={sym} hasCharges={quote.charge_lines.length > 0} onChanged={reload} />}
         {tab === 'payment' && (
           <div className="bill-body payment-tab-print-hide">
             <PaymentTab pay={pay} total={total} sym={sym} tableLabel={table.label} itemCount={countQuantity(items)} />
           </div>
         )}
         <div className="bill-footer no-print">
-          <button type="button" className="bill-pay-btn" onClick={markPaid} disabled={busy || !quote}>
-            {busy ? <><Spinner />Processing…</> : <><Icon name="check" className="w-[18px] h-[18px]" strokeWidth={2.5} />Mark Paid &nbsp;·&nbsp; {quote?.comp ? 'Complimentary' : formatMoney(pay.paid, sym)}</>}
+          <button type="button" className="bill-pay-btn" onClick={markPaid} disabled={busy || !quote || (onAccount && !pay.form.account)}>
+            {busy ? <><Spinner />Processing…</> : <><Icon name="check" className="w-[18px] h-[18px]" strokeWidth={2.5} />Mark Paid &nbsp;·&nbsp; {quote?.comp ? 'Complimentary' : onAccount ? 'On account' : formatMoney(pay.paid, sym)}</>}
           </button>
           <div className="flex gap-2">
             <button type="button" className="bill-btn" disabled={!quote} onClick={() => send.print(job, `${table.label} · ${formatMoney(total, sym)}`)}><Icon name="printer" className="w-4 h-4" />Print Bill</button>
+            {!table.is_parcel && !saved && !quote?.comp && <button type="button" className="bill-btn" disabled={!quote || busy} onClick={() => setSplitting(true)}>Split</button>}
             <button type="button" className="bill-btn" onClick={onClose} disabled={busy}>Close</button>
           </div>
           <p style={{ textAlign: 'center', fontSize: 10, color: '#aaa', margin: '6px 0 0' }}>For thermal printer: set paper size to <strong>{look.paper}</strong></p>
         </div>
       </Modal>
       {send.dialog && <ConfirmDialog {...send.dialog} />}
+      {askPin && <PinModal title="Approval needed" subtitle="An admin or a supervisor must approve putting this bill on account" verify={checkApprover} onSuccess={pin => { setAskPin(false); submit(pin); }} onCancel={() => setAskPin(false)} />}
+      {splitting && <SplitBillModal orders={orders} orderType={orderType} sym={sym} onClose={() => setSplitting(false)} onDone={onClosed} />}
       <BillWarnings warning={warning} busy={busy} sym={sym} total={total} paid={pay.paid} split={pay.form.method === 'split'}
-        onAddDetails={() => { setWarning(null); showPayment(); }} onPayDefault={submit} onPayAnyway={submit} onDismiss={() => setWarning(null)} />
+        onAddDetails={() => { setWarning(null); showPayment(); }} onPayDefault={() => submit()} onPayAnyway={() => submit()} onDismiss={() => setWarning(null)} />
     </>
   );
 }

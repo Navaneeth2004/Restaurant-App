@@ -4,7 +4,7 @@ import Modal from 'components/ui/base/Modal';
 import { useSettings } from 'state/settings/useSettings';
 import type { BillPaper, BillStyleSpec } from 'types/core/bill-style';
 import BillDocument from '../document/BillDocument';
-import { useBillPrint } from '../hooks/useBillPrint';
+import { useBillPrint } from 'features/billing/hooks/print/useBillPrint';
 import { useBillStyleSheet } from '../hooks/useBillStyleSheet';
 import { previewKind, sampleBillData } from './sample-data';
 

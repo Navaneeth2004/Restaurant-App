@@ -10,10 +10,10 @@ const note = (id: number, over: Partial<NotificationItem> = {}): NotificationIte
   ({ id, kind: 'message', title: `Title ${id}`, body: `Body ${id}`, popup: false, created_at: new Date().toISOString(), read: true, poll: null, ...over });
 const poll = note(3, { kind: 'poll', title: 'Which day?', body: '', poll: { options: ['Mon', 'Fri'], closed: false, my_vote: null, results: null } });
 
-function setup(items: NotificationItem[], unread = items.filter(i => !i.read).length) {
+function setup(items: NotificationItem[], unread = items.filter(i => !i.read).length, sender = 'Developer') {
   const fns = { markRead: jest.fn(), markAllRead: jest.fn(), vote: jest.fn(), reload: jest.fn() };
   fns.markRead.mockResolvedValue(undefined); fns.markAllRead.mockResolvedValue(undefined); fns.vote.mockResolvedValue(true);
-  render(<NotificationsContext.Provider value={{ items, unread, ...fns }}><NotificationBell /></NotificationsContext.Provider>);
+  render(<NotificationsContext.Provider value={{ items, unread, sender, ...fns }}><NotificationBell /></NotificationsContext.Provider>);
   return fns;
 }
 beforeEach(() => { mockRole = 'admin'; });
@@ -82,4 +82,10 @@ test('a closed poll takes no votes', () => {
   openPoll();
   expect(screen.getByRole('button', { name: /Mon/ })).toBeDisabled();
   expect(screen.getByText('This poll is closed.')).toBeInTheDocument();
+});
+
+test('the sender is the company name root set', () => {
+  setup([note(1)], 0, 'Acme Software');
+  fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+  expect(screen.getByText(/from Acme Software/)).toBeInTheDocument();
 });

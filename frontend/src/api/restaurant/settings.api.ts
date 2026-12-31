@@ -11,3 +11,9 @@ export const uploadLogo = (file: File) => {
   form.append('logo', file);
   return request<{ logo_url: string }>('/settings/logo', { method: 'POST', form });
 };
+
+/** The highest invoice number issued so far (0 = none) and the number the next bill gets. */
+export interface InvoiceNumbers { last: number; next: number }
+export const getInvoiceNumbers = (signal?: AbortSignal) => request<InvoiceNumbers>('/settings/invoice-number', { signal });
+/** Continue the numbering from `next` (only upwards). */
+export const setInvoiceNext = (next: number) => request<InvoiceNumbers>('/settings/invoice-number', { method: 'PUT', json: { next } });

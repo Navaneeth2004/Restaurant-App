@@ -3,7 +3,9 @@
   "version": "3.0.0",
   "private": true,
   "main": "server.js",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server.js",
     "import-legacy": "node scripts/import-legacy.js",
@@ -23,7 +25,8 @@
     "qrcode": "^1.5.4",
     "sharp": "^0.33.5",
     "socket.io": "^4.7.4",
-    "uuid": "^9.0.0"
+    "uuid": "^9.0.0",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "socket.io-client": "^4.7.4"

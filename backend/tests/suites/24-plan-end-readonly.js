@@ -22,7 +22,7 @@ module.exports = async (t) => {
   r = await addCategory('Before');
   check('with ENFORCE_TRIAL off an ended plan changes nothing', r.status === 201, r);
 
-  const saved = { enforce: cfg.ENFORCE_TRIAL, grace: cfg.PLAN_GRACE_DAYS, contact: cfg.SUPPORT_CONTACT };
+  const saved = { enforce: cfg.ENFORCE_TRIAL, grace: cfg.PLAN_GRACE_DAYS, lock: cfg.PLAN_LOCK_HOUR, contact: cfg.SUPPORT_CONTACT };
   try {
     cfg.ENFORCE_TRIAL = true;
     cfg.PLAN_GRACE_DAYS = 0;
@@ -75,6 +75,11 @@ module.exports = async (t) => {
     check('and warns that read-only starts soon', items.some(i => i.title === 'Read-only mode starts soon' && /1 day left/.test(i.body)), items);
     await titles();
     check('each grace notice is written once', (await titles()).filter(i => i.title === 'Your plan has ended' || i.title === 'Read-only mode starts soon').length === 2);
+    cfg.PLAN_LOCK_HOUR = 4;
+    r = await X.A.get('/api/auth/device/status');
+    const stop = new Date(r.data.plan_grace.read_only_at);
+    check('read-only waits for the lock hour, never the middle of service', stop.getHours() === 4 && stop.getMinutes() === 0 && stop.getTime() >= Date.parse(past) + 2 * DAY && stop.getTime() < Date.parse(past) + 3 * DAY, r.data);
+    cfg.PLAN_LOCK_HOUR = -1;
     cfg.PLAN_GRACE_DAYS = 0;
     r = await X.A.get('/api/auth/device/status');
     check('once the grace days are over the status is read-only and carries no grace', !!r.data.plan_ended && !r.data.plan_grace, r.data);
@@ -96,6 +101,6 @@ module.exports = async (t) => {
     r = await X.A.post('/api/auth/device/unlink', { pin: X.pin });
     check('a device can still be unlinked', r.status === 200, r);
   } finally {
-    cfg.ENFORCE_TRIAL = saved.enforce; cfg.PLAN_GRACE_DAYS = saved.grace; cfg.SUPPORT_CONTACT = saved.contact;
+    cfg.ENFORCE_TRIAL = saved.enforce; cfg.PLAN_GRACE_DAYS = saved.grace; cfg.PLAN_LOCK_HOUR = saved.lock; cfg.SUPPORT_CONTACT = saved.contact;
   }
 };

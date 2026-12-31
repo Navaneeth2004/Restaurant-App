@@ -14,7 +14,7 @@ jest.mock('state/toast/useToast', () => ({ useToast: () => jest.fn() }));
 const job: BillJob = { paper: '58mm', spec: null, data: null, classic: null };
 
 function Button() {
-  const send = useBillSend('7');
+  const send = useBillSend('7', 'Table 4');
   return <><button type="button" onClick={() => send.print(job, 'Table 4 · ₹105')}>Print Bill</button>{send.dialog && <ConfirmDialog {...send.dialog} />}</>;
 }
 

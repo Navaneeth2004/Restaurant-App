@@ -24,4 +24,4 @@ function set(id, value) {
   if (now - lastPurge > 3600_000) { lastPurge = now; log.purgeBefore(new Date(now - KEEP_DAYS * 86400_000).toISOString()); }
 }
 
-module.exports = { get, set };
+module.exports = { get, set, KEEP_DAYS };

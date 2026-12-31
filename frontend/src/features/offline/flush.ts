@@ -1,5 +1,5 @@
 import { errorMessage, isApiError } from 'api/errors';
-import { deliverOrder, submitOrder } from 'api/restaurant/orders.api';
+import { billPrinted, closeOrder, deliverOrder, submitOrder } from 'api/restaurant/orders.api';
 import { listQueue, patchItem, removeItem, type QueueItem } from 'lib/offline/queue';
 
 /**
@@ -24,10 +24,14 @@ export function verdictOf(e: unknown): Verdict {
 async function sendOne(item: QueueItem): Promise<void> {
   if (item.kind === 'order') {
     await submitOrder(item.tableId, item.items, item.id, {
-      expect: { session_id: item.sessionId, force: item.force }, fromQueue: true, timeoutMs: 20_000,
+      expect: { session_id: item.sessionId, force: item.force }, queuedAt: item.createdAt, timeoutMs: 20_000,
     });
+  } else if (item.kind === 'serve') {
+    await deliverOrder(item.orderId, item.createdAt);
+  } else if (item.kind === 'print') {
+    await billPrinted(item.orderId, item.at, item.createdAt);
   } else {
-    await deliverOrder(item.orderId, true);
+    await closeOrder(item.orderId, { ...item.payment, order_ids: item.orderIds, expect_total: item.total, offline_at: item.paidAt }, item.createdAt);
   }
 }
 

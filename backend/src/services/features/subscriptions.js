@@ -18,11 +18,13 @@ function clean(body = {}) {
   if (!name) fail(400, 'Give the subscription a name.');
   let limits;
   try { limits = validateLimits(body.limits); } catch (e) { return fail(400, e.message); }
+  const price = body.price_monthly === undefined || body.price_monthly === null || body.price_monthly === '' ? null : Number(body.price_monthly);
+  if (price !== null && (!Number.isFinite(price) || price < 0 || price > 10000000)) fail(400, 'The monthly price must be 0 or more (or empty for "Contact us").');
   const disabled = Array.isArray(body.disabled) ? body.disabled : [];
   const unknown = disabled.find(key => !KEYS.has(key));
   if (unknown !== undefined) fail(400, `Unknown feature: ${unknown}`);
   return {
-    name, description: clip(body.description, 300),
+    name, description: clip(body.description, 300), price_monthly: price === null ? null : Math.round(price * 100) / 100,
     limits_json: JSON.stringify(limits), disabled_json: JSON.stringify([...new Set(disabled)]),
   };
 }
@@ -31,7 +33,7 @@ function clean(body = {}) {
 function list() {
   const used = new Map(features.planUsage().map(r => [r.plan, r.n]));
   return [...catalog.load().subs.values()].map(s => ({
-    slug: s.slug, name: s.name, description: s.description, limits: s.limits, disabled: [...s.disabled], restaurants: used.get(s.slug) || 0,
+    slug: s.slug, name: s.name, description: s.description, price_monthly: s.price_monthly, limits: s.limits, disabled: [...s.disabled], restaurants: used.get(s.slug) || 0,
   }));
 }
 

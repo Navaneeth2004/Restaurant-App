@@ -3,13 +3,14 @@
  * The server's own copy of every database: accounts.db + each restaurant's database, in BACKUP_DIR/<timestamp>/, once a day
  * after BACKUP_HOUR, newest BACKUP_KEEP kept. The same code runs from the CLI (`backup-all`). A copy is written under a
  * ".partial" name and renamed when complete, so a crash never leaves something that looks like a good backup.
- * Photos are not part of it (they live in DATA_DIR/files).
+ * Photos are not part of it (they live in DATA_DIR/files); BACKUP_COPY_DIR, when set, gets the copies and the photos too (offsite.js).
  */
 const fs = require('fs');
 const path = require('path');
 const cfg = require('../../config/env');
 const restaurants = require('../../repositories/central/restaurants.repo');
 const { snapshotRestaurant, snapshotCentral } = require('./snapshot');
+const offsite = require('./offsite');
 
 const TICK_MS = 15 * 60000;
 const RETRY_MS = 60 * 60000;
@@ -46,6 +47,7 @@ async function runBackup(dest = cfg.BACKUP_DIR, keep = cfg.BACKUP_KEEP) {
   const dir = path.join(dest, name);
   await renameWhenFree(work, dir);
   if (keep > 0) finished(dest).slice(0, -keep).forEach(n => fs.rmSync(path.join(dest, n), { recursive: true, force: true }));
+  if (dest === cfg.BACKUP_DIR) offsite.mirror(dir);
   return { dir, restaurants: ids.length };
 }
 
@@ -53,12 +55,13 @@ async function runBackup(dest = cfg.BACKUP_DIR, keep = cfg.BACKUP_KEEP) {
 function status(dest = cfg.BACKUP_DIR, now = Date.now()) {
   const names = finished(dest);
   const newest = names[names.length - 1];
-  if (!newest) return { at: null, size_mb: 0, age_hours: null, stale: true, count: 0, keep: cfg.BACKUP_KEEP, dir: dest, auto: cfg.BACKUP_AUTO };
+  const copy = offsite.status();
+  if (!newest) return { at: null, size_mb: 0, age_hours: null, stale: true, count: 0, keep: cfg.BACKUP_KEEP, dir: dest, auto: cfg.BACKUP_AUTO, copy };
   const at = fs.statSync(path.join(dest, newest)).mtime;
   return {
     at: at.toISOString(), size_mb: Math.round(dirSize(path.join(dest, newest)) / 104857.6) / 10,
     age_hours: Math.round((now - at.getTime()) / 360000) / 10, stale: now - at.getTime() > STALE_AFTER_MS,
-    count: names.length, keep: cfg.BACKUP_KEEP, dir: dest, auto: cfg.BACKUP_AUTO,
+    count: names.length, keep: cfg.BACKUP_KEEP, dir: dest, auto: cfg.BACKUP_AUTO, copy,
   };
 }
 

@@ -25,6 +25,10 @@ export default function ApprovalsSection({ s }: { s: SettingsFormState }) {
         <Toggle enabled={form.supervisor_comp !== 'false'} label="A supervisor may make a bill complimentary" onChange={() => set('supervisor_comp', form.supervisor_comp === 'false' ? 'true' : 'false')} />
         <span className="text-sm text-zinc-300">A supervisor may make a bill complimentary (free)</span>
       </div>
+      <div className="flex items-center gap-2.5 mt-3">
+        <Toggle enabled={form.require_open_shift === 'true'} label="A cash shift must be open to close a bill" onChange={() => set('require_open_shift', form.require_open_shift === 'true' ? 'false' : 'true')} />
+        <span className="text-sm text-zinc-300">A cash shift must be open before a bill can be closed</span>
+      </div>
     </SectionCard>
   );
 }

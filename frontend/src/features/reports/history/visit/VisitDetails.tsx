@@ -4,6 +4,7 @@ import { formatMoney, round2 } from 'lib/format/money';
 import type { Visit } from 'lib/orders/visits';
 import PaymentBadge from '../../components/PaymentBadge';
 import { OrderTypeBadge } from './VisitBadges';
+import CreditNotes from '../credit/CreditNotes';
 import VisitLog from './VisitLog';
 import { qtyLead } from 'lib/orders/items/item-text';
 import { compLabel } from 'lib/orders/bill/bill-events';
@@ -12,7 +13,7 @@ import { totalRows } from 'lib/orders/bill/bill-rows';
 const Label = ({ children }: { children: ReactNode }) => <p className="text-[9px] font-bold uppercase tracking-widest text-zinc-600 mb-2">{children}</p>;
 
 /** Everything about a visit that is not in its summary line. Money is the server's per-order totals at the visit's own tax rate. */
-export default function VisitDetails({ visit: v, sym }: { visit: Visit; sym: string }) {
+export default function VisitDetails({ visit: v, sym, creditVersion = 0 }: { visit: Visit; sym: string; creditVersion?: number }) {
   const diff = round2(v.amountPaid - v.total);
   const off = Math.abs(diff) >= 0.01;
   const tone = !off ? 'text-emerald-400' : diff < 0 ? 'text-red-400' : 'text-blue-400';
@@ -95,6 +96,7 @@ export default function VisitDetails({ visit: v, sym }: { visit: Visit; sym: str
           </div>
         </div>
       )}
+      <CreditNotes orderId={v.orders[0].id} sym={sym} version={creditVersion} />
       <VisitLog orderId={v.orders[0].id} sym={sym} />
     </div>
   );

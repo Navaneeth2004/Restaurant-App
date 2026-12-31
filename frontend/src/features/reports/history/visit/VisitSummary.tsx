@@ -13,6 +13,7 @@ interface Props { visit: Visit; sym: string; expanded: boolean; onToggle: () => 
 export default function VisitSummary({ visit: v, sym, expanded, onToggle }: Props) {
   const diff = round2(v.amountPaid - v.total);
   const hasDiff = Math.abs(diff) >= 0.01;
+  const credited = v.bill?.credited ?? 0;
   const rounds = v.kitchenRounds.length;
   const items = countQuantity(v.items);
   return (
@@ -41,6 +42,7 @@ export default function VisitSummary({ visit: v, sym, expanded, onToggle }: Prop
             <><div className="font-mono text-zinc-500 text-[10px] line-through">{formatMoney(v.total, sym)}</div>
               <div className={`font-mono font-bold text-sm ${diff < 0 ? 'text-red-400' : 'text-blue-400'}`}>{formatMoney(v.amountPaid, sym)}</div></>
           ) : <div className="font-mono font-bold text-white text-sm pt-0.5">{formatMoney(v.total, sym)}</div>}
+          {credited > 0 && <div className="text-[10px] font-semibold text-amber-400 mt-0.5">Refunded {formatMoney(credited, sym)}</div>}
         </div>
         <Icon name="chevronDown" className={`w-4 h-4 text-zinc-500 transition-transform mt-1 ${expanded ? 'rotate-180' : ''}`} />
       </div>

@@ -32,3 +32,11 @@ test('a bill of only non-GST items has no GST line', () => {
   const rows = totalRows({ subtotal: 300, tax: 0, total: 300, non_gst: 300, slabs: [slab(0, 'none')] }, 5, false);
   expect(rows.map(r => r.label)).toEqual(['Subtotal', 'Not under GST']);
 });
+
+test('a rounded bill shows its round-off as its own line: added, or taken off', () => {
+  const up = totalRows({ subtotal: 100, tax: 5, total: 105.3, round_off: 0.3 }, 5, false);
+  expect(up.find(r => r.label === 'Round off')).toEqual({ label: 'Round off', amount: 0.3, kind: 'plain' });
+  const down = totalRows({ subtotal: 100, tax: 5, total: 104.7, round_off: -0.3 }, 5, false);
+  expect(down.find(r => r.label === 'Round off')).toEqual({ label: 'Round off', amount: 0.3, kind: 'minus' });
+  expect(totalRows({ subtotal: 100, tax: 5, total: 105, round_off: 0 }, 5, false).some(r => r.label === 'Round off')).toBe(false);
+});

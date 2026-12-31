@@ -15,6 +15,11 @@ const listActive = () => items.attachTo(db.prepare("SELECT * FROM orders WHERE s
 /** The kitchen screen: rounds still being made, plus PAID parcels the kitchen has not handed over yet. */
 const listKitchen = () => items.attachTo(db.prepare(
   "SELECT * FROM orders WHERE status = 'active' OR kitchen_pending = 1 ORDER BY created_at ASC").all());
+/** The parcel board: parcels still being made, parcels ready and waiting, and ones that became ready since `sinceIso` (a paid parcel is handed over at once). */
+const parcelBoard = (sinceIso) => db.prepare(`
+  SELECT table_id, status, kitchen_pending, delivered_at, created_at FROM orders
+  WHERE table_id GLOB 'P[0-9]*' AND (status IN ('active', 'delivered') OR kitchen_pending = 1 OR (status = 'closed' AND delivered_at >= ?))
+  ORDER BY created_at ASC`).all(sinceIso);
 const activeForTable = (tableId) => db.prepare("SELECT * FROM orders WHERE table_id = ? AND status = 'active'").get(tableId);
 const lastDeliveredForTable = (tableId) =>
   db.prepare("SELECT * FROM orders WHERE table_id = ? AND status = 'delivered' ORDER BY delivered_at DESC LIMIT 1").get(tableId);
@@ -133,7 +138,7 @@ const clearPaymentElsewhere = (tableId, sessionId, keepId) => db.prepare(`
   WHERE table_id = ? AND session_id IS ? AND id != ?`).run(tableId, sessionId, keepId);
 
 module.exports = {
-  byId, withItems, listActive, listKitchen, holdInKitchen, releaseFromKitchen, activeForTable, lastDeliveredForTable, activeIdsForTable, history,
+  byId, withItems, listActive, listKitchen, parcelBoard, holdInKitchen, releaseFromKitchen, activeForTable, lastDeliveredForTable, activeIdsForTable, history,
   latestSessionId, sessionOrders, sessionRows, openInSession, closedInSession, countOpenAtTable,
   sessionHasInvoice, canonicalOfSession, insert, recalcTotal, markDelivered, deleteById, deleteAll,
   closeSession, setPaymentOnClose, nextInvoiceNo, setInvoiceNo, editPayment, setOrderTypeForSession,

@@ -3,6 +3,8 @@ export interface TaxBucket { taxable_value: number; central_tax: number; state_u
 /** One GST rate of the period (a menu can have items at 5%, 18% ...). */
 export interface RateBucket extends TaxBucket { rate: number }
 
+/** A deleted invoice of the period (dates are as shown on the bill, DD/MM/YYYY). */
+export interface CancelledInvoice { invoice_no: string; sold_on: string; deleted_on: string; deleted_by: string; reason: string }
 export interface Gstr1Preview {
   period: GstPeriod; return_period: string; gstin: string; legal_name: string; state_name: string; state_code: string;
   sac_code: string;
@@ -14,6 +16,8 @@ export interface Gstr1Preview {
   totals: TaxBucket & { total_tax: number; total_incl_tax: number };
   hsn_summary: { hsn_sc: string; desc: string; uqc: string; qty: number; taxable: number; central_tax: number; state_ut_tax: number }[];
   doc_issued: number;
+  /** Invoices that were issued and then deleted in the period, with who deleted them and why. */
+  cancelled_invoices: CancelledInvoice[];
   /** One bucket per GST rate, and what was sold outside GST (liquor ...: reported in the nil / non-GST table of the return). */
   rate_wise: RateBucket[];
   non_gst_value: number;
@@ -52,6 +56,14 @@ export interface Gstr9 {
 export interface MenuImportResult {
   success: boolean; categories_added: number; items_added: number; items_skipped: number; images_imported?: number; kitchens_added?: number; groups_added?: number;
 }
+
+/** `POST /export/menu/sheet`: what a spreadsheet would add (a preview writes nothing). `skipped` and `warnings` list the first 100; rows are the sheet's own row numbers. */
+export interface SheetReport {
+  items_to_add: number; new_categories: string[]; skipped_count: number; warnings_count: number;
+  skipped: { row: number; name: string; reason: string }[];
+  warnings: { row: number; name: string; text: string }[];
+}
+export type SheetImportResult = SheetReport & MenuImportResult;
 
 /** `POST /export/bill-styles/import`: `skipped` says why a style in the file was not added. A name that is already used gets a number. */
 export interface BillStylesImportResult { success: boolean; added: number; renamed: number; skipped: string[] }

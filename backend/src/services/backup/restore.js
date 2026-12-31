@@ -112,9 +112,29 @@ function restoreFromZip(rid, buffer) {
   });
 }
 
-/** Restores one restaurant from a database file of a server copy (nightly/`backup-all`). Same checks and invoice rule as a zip; no photos. */
+/**
+ * Puts back the photos the live folder is missing from the second place's mirror (BACKUP_COPY_DIR/files/<id>/uploads): after a disk
+ * failure the photos exist only there. A photo that is already live is never overwritten. @returns how many were put back
+ */
+function restorePhotosFromCopy(rid) {
+  const from = cfg.BACKUP_COPY_DIR && path.join(cfg.BACKUP_COPY_DIR, 'files', rid, 'uploads');
+  if (!from || !fs.existsSync(from)) return 0;
+  const dir = files.uploadsDir(rid);
+  let restored = 0;
+  for (const name of fs.readdirSync(from)) {
+    const target = path.join(dir, name);
+    const source = path.join(from, name);
+    if (!files.isAllowedName(name) || fs.existsSync(target) || !fs.statSync(source).isFile() || fs.statSync(source).size > MAX_ITEM_IMAGE) continue;
+    try { files.assertQuota(rid); } catch (_) { break; }
+    fs.copyFileSync(source, target);
+    restored++;
+  }
+  return restored;
+}
+
+/** Restores one restaurant from a database file of a server copy (nightly/`backup-all`). Same checks and invoice rule as a zip; the photos come back separately (restorePhotosFromCopy). */
 function restoreFromDbFile(rid, file) {
   return withStagedDb(rid, (stage) => fs.copyFileSync(file, stage), ({ stage }) => replaceDatabase(rid, stage));
 }
 
-module.exports = { restoreFromZip, restoreFromDbFile, previewRestore };
+module.exports = { restoreFromZip, restoreFromDbFile, restorePhotosFromCopy, previewRestore };

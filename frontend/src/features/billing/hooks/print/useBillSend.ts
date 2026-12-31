@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { isApiError } from 'api/errors';
+import { enqueue, newRequestId } from 'lib/offline/queue';
 import { billPrinted } from 'api/restaurant/orders.api';
 import { billJobStatus, helperStatus, sendBillJob } from 'api/restaurant/print.api';
 import { useConfirmAction } from 'hooks/async/useConfirmAction';
@@ -17,9 +18,10 @@ const pause = (ms: number): Promise<void> => new Promise(done => { setTimeout(do
  * "Print Bill". With a print helper's bill printer connected, the waiter is ASKED first and the bill is sent (no print window).
  * Without one, the browser's own print window opens, as before. Every print is reported to the server (`orderId` = any round of the
  * visit): an open visit is marked as printed (a later cancel then needs an admin), and a closed bill printed again is a duplicate.
- * Ctrl+P counts too. A bill still prints when the server cannot be reached.
+ * Ctrl+P counts too. A bill still prints when the server cannot be reached: the print is then saved on this phone with the time it happened and
+ * reported when the connection is back (a cancel is only sent after that report, so printing offline never makes a cancel free).
  */
-export function useBillSend(orderId: string | undefined) {
+export function useBillSend(orderId: string | undefined, label: string) {
   const browserPrint = useBillPrint();
   const confirm = useConfirmAction();
   const toast = useToast();
@@ -28,8 +30,13 @@ export function useBillSend(orderId: string | undefined) {
 
   const report = useCallback(async (): Promise<BillMark | null> => {
     if (!orderId) return null;
-    try { return await billPrinted(orderId); } catch { return null; }
-  }, [orderId]);
+    try { return await billPrinted(orderId); } catch (e) {
+      if (isApiError(e) && e.status === 0) {
+        await enqueue({ kind: 'print', id: newRequestId(), orderId, tableLabel: label, at: new Date().toISOString(), createdAt: Date.now(), status: 'pending', attempts: 0 });
+      }
+      return null;
+    }
+  }, [orderId, label]);
 
   useEffect(() => {
     const before = (): void => { if (!reported.current) void report(); };

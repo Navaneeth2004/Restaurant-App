@@ -1,9 +1,9 @@
-import { PAYMENT_METHODS } from 'config/payment';
+import { METHOD_LABELS } from 'config/payment';
 import { toDateInput, toTimeInput } from 'lib/format/local-time';
 import type { RevenueReport, RevenueVisit } from 'types/office/export';
 import { Cell, count, money, toCsv } from './csv';
 
-const methodLabel = (key: string): string => PAYMENT_METHODS.find(m => m.key === key)?.label ?? key;
+const methodLabel = (key: string): string => METHOD_LABELS.find(m => m.key === key)?.label ?? key;
 
 const itemsText = (v: RevenueVisit): string =>
   v.items.map(i => `${i.qty} x ${i.name}${i.note ? ` (${i.note})` : ''}`).join('; ');

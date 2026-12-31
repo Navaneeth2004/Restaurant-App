@@ -9,6 +9,8 @@
  *  - Charges (packing, service, delivery) are taxed like the items: shared over the rates in proportion to the items left after the discount.
  *  - Tax is computed once per rate on that rate's taxable value; CGST is half of it, SGST the rest. Items with no GST carry no tax.
  *  - A complimentary bill waives everything: nothing to pay, no tax.
+ *  - Round-off (optional, `roundTo` = 1 or 0.5 rupees): the total is rounded to the nearest step AFTER tax; the difference is shown as its own line
+ *    (`roundOff`) and is not part of any taxable value or tax.
  *  - A bill with one rate, no discount and no charges gives exactly the numbers the app always gave: tax on the subtotal, total = subtotal + tax.
  */
 const { round2, splitGst } = require('./money');
@@ -37,10 +39,11 @@ const slabKey = (line) => (line.mode === 'none' ? 'none' : String(Number(line.ra
  * @param discount rupees off before tax (already worked out), 0 for none
  * @param charges  [{ amount }]
  * @param comp     true = complimentary
+ * @param roundTo  rupees to round the total to (0 = no rounding)
  * @returns { subtotal, discount, charges, slabs: [{ key, rate, mode, items, discount, charge, taxable, cgst, sgst, tax }],
- *            taxable (GST items only), nonGst, cgst, sgst, tax, total, waived }
+ *            taxable (GST items only), nonGst, cgst, sgst, tax, total, roundOff, roundTo, waived }
  */
-function calcBill({ lines, discount = 0, charges = [], comp = false }) {
+function calcBill({ lines, discount = 0, charges = [], comp = false, roundTo = 0 }) {
   const byKey = new Map();
   for (const l of lines) {
     const key = slabKey(l);
@@ -68,9 +71,12 @@ function calcBill({ lines, discount = 0, charges = [], comp = false }) {
   const taxable = sum(x => (x.mode === 'gst' ? x.taxable : 0));
   const nonGst = sum(x => (x.mode === 'none' ? x.taxable : 0));
   const tax = sum(x => x.tax);
+  const exact = round2(taxable + nonGst + tax);
+  const step = comp ? 0 : paise(roundTo);
+  const total = step > 0 ? Math.round(paise(exact) / step) * step / 100 : exact;
   return {
     subtotal, discount: off, charges: chargeSum, slabs, taxable, nonGst, cgst: sum(x => x.cgst), sgst: sum(x => x.sgst), tax,
-    total: round2(taxable + nonGst + tax), waived: comp ? subtotal : 0,
+    total: round2(total), roundOff: round2(total - exact), roundTo: step > 0 ? roundTo : 0, waived: comp ? subtotal : 0,
   };
 }
 

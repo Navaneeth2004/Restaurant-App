@@ -85,7 +85,9 @@ function insertGroups(list, results) {
 /** The item's GST/selling options and portions, or null when the file's values are not valid (the item is then skipped, not half-added). */
 function optionsOf(item) {
   try {
-    return { sale: parseSale(item), variants: Array.isArray(item.variants) && item.variants.length ? options.cleanVariants(item.variants) : [] };
+    const sale = parseSale(item);
+    if (sale.short_code && menu.codeTaken(sale.short_code)) sale.short_code = null;     // codes are unique: the first item keeps it
+    return { sale, variants: Array.isArray(item.variants) && item.variants.length ? options.cleanVariants(item.variants) : [] };
   } catch (_) { return null; }
 }
 

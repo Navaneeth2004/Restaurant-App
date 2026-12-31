@@ -12,7 +12,7 @@ const RECENT = 6;
 
 /** Top-bar bell: unread badge, a short dropdown, and the full-screen reader. Every role sees it. */
 export default function NotificationBell() {
-  const { items, unread } = useNotifications();
+  const { items, unread, sender } = useNotifications();
   const [open, setOpen] = useState(false);
   const [reader, setReader] = useState<{ id: number | null } | null>(null);
   const { user } = useAuth();
@@ -33,7 +33,7 @@ export default function NotificationBell() {
           {/* phone: pinned under the top bar across the screen (the bell is not at the edge, so an anchored box would be cut off) */}
           <div className="fixed left-3 right-3 top-[3.75rem] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 z-50 rounded-xl border border-surface-border bg-surface-card shadow-2xl overflow-hidden">
             <PrintProblems {...printing} />
-            <p className="px-4 py-2.5 border-b border-surface-border text-[10px] font-bold uppercase tracking-widest text-zinc-500">Notifications · from Developer</p>
+            <p className="px-4 py-2.5 border-b border-surface-border text-[10px] font-bold uppercase tracking-widest text-zinc-500">Notifications · from {sender}</p>
             {items.length === 0 && <p className="px-4 py-6 text-center text-zinc-500 text-xs">Nothing here yet.</p>}
             <ul className="max-h-[60dvh] sm:max-h-72 overflow-y-auto">
               {items.slice(0, RECENT).map(i => (
