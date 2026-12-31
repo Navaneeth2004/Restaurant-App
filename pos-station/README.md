@@ -41,19 +41,25 @@ The POS answers to `http://restaurant.local` on the restaurant network (multicas
 
 ### Updating a restaurant that runs the POS on its own computer
 The app updates itself; nobody installs anything by hand.
-1. You release: raise `version` in `package.json`, run `npm run dist`, then `npm run release -- "What is new, in one sentence"`. That writes `dist/latest.json` (version, file name, size and sha256).
-2. Upload `latest.json` and the installer (`POS Station Setup x.y.z.exe`) to the address in `package.json` `"updateUrl"` (https, any web host; empty means automatic updates are off).
-3. Each restaurant PC looks at `<updateUrl>/latest.json` at start-up and every 6 hours. A newer version shows a bar at the top: **Update now** (admin PIN first).
-4. The app makes a safety backup, downloads the installer, checks its size and sha256 (a damaged file is never run), stops the POS, runs the installer quietly and opens the new version. If the download or start fails, the old version carries on. Data is in `C:\ProgramData\POS Station`, which the installer never touches.
 
-Printers-only computers still take their update from the POS server, as before. The installer is not code-signed, so the sha256 protects against damage and mix-ups, not against someone who controls the update address: keep that address under your control, and sign the installer when you have a certificate.
+**One-time set-up (yours):** make a public GitHub repo that holds only installers (never source), install GitHub's `gh` program and sign in once (`gh auth login`). In `package.json` set `"releaseRepo": "<you>/<repo>"` and `"updateUrl": "https://github.com/<you>/<repo>/releases/latest/download"`. Both must be set before the first installers go out: the address is built into each installer.
+
+**Each release:**
+1. Raise `version` in `package.json` and run `npm run dist`.
+2. Run `npm run release -- "What is new, in one sentence"`. It writes `dist/latest.json` (version, file name, size, sha256) and uploads it with the installer as a GitHub release (add `--dry` to only see what would be uploaded).
+
+**At the restaurant:** each PC reads `<updateUrl>/latest.json` at start-up and every 6 hours. A newer version shows a bar at the top: **Update now** (admin PIN first). The app makes a safety backup, downloads the installer, checks its size and sha256 (a damaged file is never run), stops the POS, runs the installer quietly and opens the new version. If anything fails the old version carries on. Data is in `C:\ProgramData\POS Station`, which the installer never touches.
+
+**Moving the files to another home later:** add `"moved": "https://new-address"` to `latest.json` and release once more. Each PC follows it once (only if the new address answers with a proper list), remembers it, and uses it from then on. If the remembered address stops answering, the built-in one is tried again.
+
+Printers-only computers still take their update from the POS server, as before. The installer is not code-signed, so the sha256 protects against damage and mix-ups, not against someone who controls the update address: keep that repo under your control, and sign the installer when you have a certificate. The installer holds the backend as readable JavaScript, so a public repo makes it easy for anyone to read.
 
 ### Moving the restaurant to another computer
 Tools, **Move to another computer**, **Make the file** (admin PIN): the POS stops for a minute, everything in `C:\ProgramData\POS Station\data` (accounts, every restaurant, photos) is zipped to the Desktop, and the POS starts again. On the new computer install POS Station, and on the first screen press **Use the file**. It checks the file, puts the data in place and starts the POS. A computer that already has a restaurant can also load a file (Tools, **Use a file from another computer**, PIN and a confirmation): its old data is put aside in `data.before-move-<time>`, never deleted. Printers and the Windows firewall are set up again on the new computer. Install the same or a newer POS Station there, never an older one.
 
 ## For a restaurant that prints only
 1. In the POS: Admin → Restaurant → Kitchen Output → **Get a code for a helper**.
-2. On the printer computer, install **POS Station Setup.exe**, open it and choose **Only print**.
+2. On the printer computer, install **the POS Station installer**, open it and choose **Only print**.
 3. Type the server address and the code, then **Connect**.
 4. For each kitchen, and for **Customer bills**, choose a printer: one installed in Windows, or a network printer by address (port 9100). Press **Test print**, then **Save**.
 
@@ -84,7 +90,7 @@ npm test          # core: API client, poller, ESC/POS encoder, settings (node:te
 npm start         # runs the helper (set-up window + tray)
 npm run smoke     # draws a ticket (with Malayalam) and sends it to a pretend network printer on this computer
 npx electron scripts/smoke-bill.js info.json <folder>   # the same for bills, against a running POS (see the file for what info.json holds)
-npm run dist      # stages the server (build-server/), then builds dist/POS Station Setup <version>.exe (NSIS)
+npm run dist      # stages the server (build-server/), then builds dist/POS-Station-Setup-<version>.exe (NSIS)
 npm run smoke-station -- <folder> [--exe <path>]   # runs the real app through set-up, a crash, backup and restore, and saves pictures
 ```
 `npx electron scripts/smoke-ui.js <folder> [--joined]` saves a picture of the set-up window with made-up data.
@@ -101,6 +107,6 @@ npm run smoke-station -- <folder> [--exe <path>]   # runs the real app through s
 
 ## Releasing a new version
 1. Raise `version` in `package.json` (for example 2.0.0 to 2.1.0) and run `npm run dist` (it needs the same Node.js the backend is tested with: the installer carries a copy of it).
-2. Copy `dist/POS Station Setup <version>.exe` to the server's helper folder: `HELPER_DIR` (default `<DATA_DIR>/helper`). Keep the "Setup x.y.z.exe" name.
+2. Copy `dist/POS-Station-Setup-<version>.exe` to the server's helper folder: `HELPER_DIR` (default `<DATA_DIR>/helper`). Keep the "Setup x.y.z.exe" name.
 3. The admin's **Download the helper** button serves the newest file there, and every helper that is already installed shows an **Update now** banner (it checks at start and every 6 hours).
 4. The installer holds no secret. A helper does nothing until a restaurant's admin makes a code for it, and that needs the root feature `print.helper`. Switching the feature off stops every helper of that restaurant (it keeps checking slowly and resumes by itself when switched back on).

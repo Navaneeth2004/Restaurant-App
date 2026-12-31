@@ -5,7 +5,7 @@ const path = require('path');
 
 /** mode: '' (not chosen yet), 'helper' (printers only), 'server' (runs the POS here), 'both' (runs the POS here and prints from here). */
 const STATION_DEFAULTS = { port: 4000, copyDir: '', backupHour: 3, lastIp: '', name: 'restaurant', notice: '' };
-const DEFAULTS = { serverUrl: '', deviceKey: '', restaurant: null, deviceName: '', printers: {}, mode: '', theme: 'dark', size: null, station: STATION_DEFAULTS };
+const DEFAULTS = { serverUrl: '', deviceKey: '', restaurant: null, deviceName: '', printers: {}, mode: '', theme: 'dark', size: null, updateUrl: '', station: STATION_DEFAULTS };
 
 /** Which printer a ticket or bill uses. Keys: 'none' for the only kitchen, the kitchen id, or 'bill' for customer bills. */
 const PRINTER_DEFAULTS = { mode: 'windows', name: '', host: '', port: 9100, copies: 1, cut: true, drawer: false };

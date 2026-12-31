@@ -5,6 +5,7 @@
   "description": "Runs the restaurant POS on this computer and prints kitchen tickets and bills silently.",
   "main": "src/main.js",
   "updateUrl": "",
+  "releaseRepo": "",
   "private": true,
   "scripts": {
     "start": "electron .",
@@ -43,7 +44,7 @@
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
     },
-    "artifactName": "POS Station Setup ${version}.exe",
+    "artifactName": "POS-Station-Setup-${version}.exe",
     "extraResources": [
       {
         "from": "build-server",

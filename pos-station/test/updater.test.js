@@ -9,7 +9,7 @@ const { check, download, compare, baseOf } = require('../src/core/updater');
 
 const bytes = Buffer.from('pretend installer '.repeat(500));
 const sha = crypto.createHash('sha256').update(bytes).digest('hex');
-const list = { version: '1.1.0', file: 'POS Station Setup 1.1.0.exe', sha256: sha, bytes: bytes.length, notes: 'Faster start' };
+const list = { version: '1.1.0', file: 'POS-Station-Setup-1.1.0.exe', sha256: sha, bytes: bytes.length, notes: 'Faster start' };
 const serve = (over = {}, file = bytes) => async (url) => (String(url).endsWith('latest.json')
   ? { ok: true, json: async () => ({ ...list, ...over }) }
   : { ok: true, body: new Response(file).body });
@@ -47,4 +47,17 @@ test('the installer is kept only when its size and checksum match', async () => 
   await assert.rejects(download({ fetchImpl: serve({}, Buffer.from('tampered'.repeat(100))), address: 'https://x.test/u', info: list, dest }), /damaged/);
   assert.ok(!fs.existsSync(dest), 'a bad file is deleted');
   await assert.rejects(download({ fetchImpl: serve({}, Buffer.concat([bytes, Buffer.from('!')])), address: 'https://x.test/u', info: list, dest }), /damaged/);
+});
+
+test('a "moved" address is followed once, only when it answers with a proper list', async () => {
+  const there = { ...list, version: '1.2.0' };
+  const feeds = { 'https://old.test/u/latest.json': { ...list, moved: 'https://new.test/pos' }, 'https://new.test/pos/latest.json': { ...there, moved: 'https://third.test' } };
+  const fetchImpl = async (url) => (feeds[url] ? { ok: true, json: async () => feeds[url] } : { ok: false });
+  const r = await check({ fetchImpl, address: 'https://old.test/u', current: '1.0.0' });
+  assert.deepEqual([r.version, r.from, r.movedTo], ['1.2.0', 'https://new.test/pos', 'https://new.test/pos'], 'one step only: the third address is not followed');
+  feeds['https://new.test/pos/latest.json'] = null;   // the new place is not there yet: stay on the old one
+  const stay = await check({ fetchImpl, address: 'https://old.test/u', current: '1.0.0' });
+  assert.deepEqual([stay.version, stay.movedTo], ['1.1.0', '']);
+  feeds['https://old.test/u/latest.json'] = { ...list, moved: 'http://evil.test' };   // not https: ignored
+  assert.equal((await check({ fetchImpl, address: 'https://old.test/u', current: '1.0.0' })).movedTo, '');
 });

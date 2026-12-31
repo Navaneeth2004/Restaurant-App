@@ -3,6 +3,7 @@
  * Finding and fetching a newer POS Station installer, for a restaurant that runs the POS on its own computer. No Electron in here.
  * The update address holds two things: latest.json (version, file name, sha256, size, notes) and the installer file it names.
  * The file is used only when its size and sha256 match latest.json, so a damaged or half-finished download is never run.
+ * latest.json may also say "moved": a new address to use from now on (one step only, and only when that address answers with a proper list).
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -33,18 +34,28 @@ function baseOf(address) {
 
 const fileUrl = (base, file) => `${base}/${encodeURIComponent(file)}`;
 
-/** @returns { available, version, file, sha256, bytes, notes } ('available' is false when this version is the newest) */
-async function check({ fetchImpl = fetch, address, current }) {
-  const base = baseOf(address);
-  if (!base) throw new Error('Automatic updates are not set up in this version.');
+/** The version list at one address. */
+async function read(fetchImpl, base) {
   let res;
   try { res = await fetchImpl(`${base}/latest.json`, { signal: AbortSignal.timeout(15000), headers: { accept: 'application/json' } }); } catch { throw new Error('Could not reach the update server. Check the internet connection.'); }
   if (!res.ok) throw new Error('The update server did not give a version list.');
   let info;
   try { info = await res.json(); } catch { throw new Error('The update server\'s version list is not readable.'); }
   if (!info || !VERSION.test(String(info.version)) || !FILE.test(String(info.file)) || !/^[0-9a-f]{64}$/i.test(String(info.sha256))) throw new Error('The update server\'s version list is not complete.');
-  const available = compare(info.version, current) > 0;
-  return { available, version: String(info.version), file: info.file, sha256: info.sha256.toLowerCase(), bytes: Number(info.bytes) || 0, notes: String(info.notes || '').slice(0, 500) };
+  return { version: String(info.version), file: info.file, sha256: info.sha256.toLowerCase(), bytes: Number(info.bytes) || 0, notes: String(info.notes || '').slice(0, 500), moved: String(info.moved || '') };
+}
+
+/** @returns { available, version, file, sha256, bytes, notes, from, movedTo } ('available' is false when this version is the newest; `from` is the address it was read at) */
+async function check({ fetchImpl = fetch, address, current }) {
+  const base = baseOf(address);
+  if (!base) throw new Error('Automatic updates are not set up in this version.');
+  let info = await read(fetchImpl, base); let from = base;
+  if (info.moved) {
+    let next = '';
+    try { next = baseOf(info.moved); } catch { /* a pointer that is not a good address is ignored */ }
+    if (next && next !== base) { try { info = await read(fetchImpl, next); from = next; } catch { /* the new place does not answer yet: stay here */ } }
+  }
+  return { ...info, available: compare(info.version, current) > 0, from, movedTo: from === base ? '' : from };
 }
 
 /** Downloads the installer to `dest` and checks it. A file that does not match is deleted and refused. */

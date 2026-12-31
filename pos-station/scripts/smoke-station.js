@@ -193,12 +193,16 @@ const click = (text) => ev(`[...document.querySelectorAll('button')].find(b => b
   log('updating');
   const installer = Buffer.from('this is not a real installer');
   const sha = require('crypto').createHash('sha256').update(installer).digest('hex');
-  const feed = require('http').createServer((req, res) => {
-    if (req.url === '/latest.json') { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ version: '9.9.9', file: 'POS Station Setup 9.9.9.exe', sha256: sha, bytes: installer.length, notes: 'A test update' })); } else if (/9\.9\.9/.test(req.url)) res.end(installer); else { res.statusCode = 404; res.end(); }
-  });
-  await new Promise((resolve) => feed.listen(UPDATES, '127.0.0.1', resolve));
+  const serve = (port, extra) => {
+    const server = require('http').createServer((req, res) => {
+      if (req.url === '/latest.json') { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ version: '9.9.9', file: 'POS-Station-Setup-9.9.9.exe', sha256: sha, bytes: installer.length, notes: 'A test update', ...extra })); } else if (/9\.9\.9/.test(req.url)) res.end(installer); else { res.statusCode = 404; res.end(); }
+    });
+    return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
+  };
+  const feeds = [await serve(UPDATES, { moved: `http://127.0.0.1:${UPDATES + 1}` }), await serve(UPDATES + 1, {})];   // the first says "we have moved" to the second
   const found = await ev('window.station.checkUpdate()');
   check('a newer version is found at the update address', found.available && found.version === '9.9.9', found);
+  check('a "moved" address is followed and remembered', JSON.parse(fs.readFileSync(path.join(T, 'ud', 'config.json'), 'utf8')).updateUrl === `http://127.0.0.1:${UPDATES + 1}`);
   check('the banner offers it', await waitFor("!document.getElementById('update').hidden && document.getElementById('updateText').textContent.includes('9.9.9')", 8000));
   await shot('11-update-banner');
   const overflow = await ev("(() => { const b = document.getElementById('update'); return b.scrollWidth > b.clientWidth + 1; })()");
@@ -207,7 +211,7 @@ const click = (text) => ev(`[...document.querySelectorAll('button')].find(b => b
   check('the installer that cannot start is reported, and the old version carries on', refused !== 'ok', refused);
   check('the POS is running again after a failed update', await waitFor("window.station.info().then(i => i.snapshot.server.state === 'running')", 90000));
   check('a safety copy was made before the update', (await ev('window.station.info()')).snapshot.backup.count >= 2);
-  feed.close();
+  feeds.forEach(f => f.close());
   try { fs.rmSync(path.join(os.tmpdir(), 'POS-Station-Update-9.9.9.exe'), { force: true }); } catch { /* gone */ }
 
   log('port in use');

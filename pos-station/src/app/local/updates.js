@@ -4,16 +4,19 @@
  * of the data, download and check the installer, stop the POS, run the installer quietly, and open the new version. (A computer that only prints
  * takes its update from the POS server instead: see loop.js.)
  */
+const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { app } = require('electron');
 const updater = require('../../core/updater');
+const { save } = require('../../core/config');
 const ctx = require('../ctx');
 const { log, flush } = require('../log');
 const lock = require('./lock');
 
-const address = () => String(process.env.STATION_UPDATE_URL || require('../../../package.json').updateUrl || '');   // the variable is for tests
-const configured = () => !!address();
+/** Where to look, best first: an address an earlier version list moved us to, then the one built into this program (the variable is for tests). */
+const addresses = () => [...new Set([ctx.cfg && ctx.cfg.updateUrl, process.env.STATION_UPDATE_URL || require('../../../package.json').updateUrl].filter(Boolean).map(String))];
+const configured = () => addresses().length > 0;
 let latest = null;
 let installing = false;
 
@@ -24,7 +27,12 @@ function announce(step = '') {
 }
 
 async function check() {
-  latest = await updater.check({ address: address(), current: app.getVersion() });
+  let failure;
+  for (const where of addresses()) {   // if the moved-to address stops answering, the built-in one is still tried
+    try { latest = await updater.check({ address: where, current: app.getVersion() }); failure = null; break; } catch (e) { failure = e; }
+  }
+  if (failure) throw failure;
+  if (latest.movedTo) { ctx.cfg = { ...ctx.cfg, updateUrl: latest.movedTo }; save(ctx.configFile, ctx.cfg); log(`updates now come from ${latest.movedTo}`); }
   announce();
   return { available: latest.available, version: latest.version, notes: latest.notes };
 }
@@ -45,8 +53,10 @@ async function install() {
   let stopped = false;
   try {
     if (ctx.station) { announce('Making a safety copy of your data…'); await ctx.station.backupNow(); }
+    const free = (() => { try { const f = fs.statfsSync(app.getPath('temp')); return f.bavail * f.bsize; } catch { return Infinity; } })();
+    if (latest.bytes && free < latest.bytes * 2) throw new Error('There is not enough free space on this computer for the update. Free up some space (about 1 GB) and try again.');
     announce(`Downloading version ${latest.version}…`);
-    await updater.download({ address: address(), info: latest, dest: file, onProgress: (got, total) => { if (total) announce(`Downloading version ${latest.version}… ${Math.round((got / total) * 100)}%`); } });
+    await updater.download({ address: latest.from, info: latest, dest: file, onProgress: (got, total) => { if (total) announce(`Downloading version ${latest.version}… ${Math.round((got / total) * 100)}%`); } });
     announce('Installing. The POS is off for about a minute…');
     if (ctx.station) { await ctx.station.end(); stopped = true; }
     await launch(file);
